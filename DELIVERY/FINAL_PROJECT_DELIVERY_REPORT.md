@@ -120,7 +120,7 @@
 
 ## 10. Git 提交和远程推送情况
 
-- 功能提交：`{{COMMIT}}`
+- 功能提交：`aa937b8f5a4d1f259deb9bedc9db051408b36c20`
   信息：`feat(platform): 插件 SDK、学院模型路由、部分成功语义与只读看板（2.2）`
 - 推送：`develop` → Gitee `origin` + GitHub `JavaKing84/00_skiill_ku`
 - 核验：`git ls-remote origin` 与 GitHub REST API `commits/develop` 返回同一 SHA
