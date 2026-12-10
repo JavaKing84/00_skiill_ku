@@ -1,6 +1,6 @@
 {
   "name": "skiill-ku",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Agent 插件平台 + AI 视频导演：MCP Server、DAG 调度、能力注册、插件管理、Story Brief/EDL/双层 QC",
   "homepage": "https://github.com/JavaKing84/00_skiill_ku",

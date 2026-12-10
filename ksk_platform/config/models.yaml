@@ -51,10 +51,47 @@ providers:
         price_in: 0.15
         price_out: 0.60
         tier: cheap
+  # ---------------------------------------------------------------- campus LLMs
+  # Two campus-hosted OpenAI-compatible services.  Base URL, key and model id
+  # come from the environment only.  Prices are internal accounting placeholders
+  # (0.0), not a claim about the service's real cost.  Vision support is NOT
+  # declared: it must be proven by a real multimodal call before being enabled.
+  qwen_primary:
+    type: openai_compatible
+    base_url: http://202.204.64.234:11434/v1
+    base_url_env: KSK_QWEN_PRIMARY_BASE_URL
+    api_key_env: KSK_QWEN_PRIMARY_API_KEY
+    timeout_sec: 90
+    models:
+      qwen3.8-27b:
+        kind: text
+        supports_vision: false
+        context: 32768
+        price_in: 0.0
+        price_out: 0.0
+        tier: campus
+        description: campus service A; verified only by live probe, never by model name
+  qwen_fallback:
+    type: openai_compatible
+    base_url: http://59.65.232.180:18000/v1
+    base_url_env: KSK_QWEN_FALLBACK_BASE_URL
+    api_key_env: KSK_QWEN_FALLBACK_API_KEY
+    timeout_sec: 60
+    models:
+      qwen3.6-35b-a3b:
+        kind: text
+        supports_vision: false
+        context: 32768
+        price_in: 0.0
+        price_out: 0.0
+        tier: campus
+        description: campus service B; larger parameter count is not treated as stronger
 routes:
-  text.easy: [deepseek/deepseek-chat, openai_compatible/gpt-4o-mini, local/rule-based]
-  text.planning: [deepseek/deepseek-reasoner, deepseek/deepseek-chat, openai_compatible/gpt-4o-mini, local/rule-based]
-  text.summarize: [deepseek/deepseek-chat, local/rule-based]
+  text.easy: [qwen_primary/qwen3.8-27b, qwen_fallback/qwen3.6-35b-a3b, deepseek/deepseek-chat, openai_compatible/gpt-4o-mini, local/rule-based]
+  text.planning: [qwen_primary/qwen3.8-27b, qwen_fallback/qwen3.6-35b-a3b, deepseek/deepseek-reasoner, deepseek/deepseek-chat, local/rule-based]
+  text.code: [qwen_fallback/qwen3.6-35b-a3b, qwen_primary/qwen3.8-27b, deepseek/deepseek-chat, local/rule-based]
+  text.doc: [qwen_primary/qwen3.8-27b, deepseek/deepseek-chat, local/rule-based]
+  text.summarize: [qwen_primary/qwen3.8-27b, deepseek/deepseek-chat, local/rule-based]
   vision.image: [openai_compatible/gpt-4o-mini]
   batch.local: [local/rule-based]
   fallback: [local/rule-based]

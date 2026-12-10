@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -85,8 +86,9 @@ class ModelRouter:
         return os.environ.get(env) if env else None
 
     def _base_url(self, provider: dict) -> str | None:
-        if provider.get("base_url_env"):
-            return os.environ.get(provider["base_url_env"])
+        env_name = provider.get("base_url_env")
+        if env_name and os.environ.get(env_name):
+            return os.environ[env_name]
         return provider.get("base_url")
 
     def model_available(self, ref: str) -> bool:
@@ -142,7 +144,11 @@ class ModelRouter:
         return out
 
     def probe(self) -> dict:
-        """Query provider /models endpoints when keys exist. No secret is printed."""
+        """Query provider /models endpoints when keys exist. No secret is printed.
+
+        Each failure is classified into a stage (dns / network / http) so an
+        unreachable campus host is not mistaken for bad credentials.
+        """
         if self._probe_cache is not None:
             return self._probe_cache
         results = []
@@ -150,28 +156,49 @@ class ModelRouter:
             if provider.get("type") != "openai_compatible":
                 results.append({"provider": pname, "status": "LOCAL_OK"})
                 continue
-            key, base = self._api_key(provider), self._base_url(provider)
-            if not key or not base:
-                results.append({"provider": pname, "status": "UNCONFIGURED",
-                                "detail": f"missing {provider.get('api_key_env') or 'base_url'}"})
-                continue
-            url = base.rstrip("/") + "/models"
-            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"})
-            try:
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                ids = [m.get("id") for m in data.get("data", []) if m.get("id")]
-                configured = list((provider.get("models") or {}).keys())
-                results.append({
-                    "provider": pname, "status": "CONNECTED",
-                    "models_returned": ids[:50],
-                    "configured_models_found": [m for m in configured if m in ids],
-                    "configured_models_missing": [m for m in configured if m not in ids],
-                })
-            except Exception as exc:
-                results.append({"provider": pname, "status": "FAIL", "error": str(exc)[:300]})
+            results.append(self.probe_provider(pname, provider))
         self._probe_cache = {"providers": results, "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
         return self._probe_cache
+
+    def probe_provider(self, pname: str, provider: dict) -> dict:
+        key, base = self._api_key(provider), self._base_url(provider)
+        if not key or not base:
+            return {"provider": pname, "status": "UNCONFIGURED",
+                    "stage": "config",
+                    "detail": f"missing {provider.get('api_key_env') or 'base_url'}"}
+        url = base.rstrip("/") + "/models"
+        timeout = float(provider.get("timeout_sec", 20))
+        started = time.time()
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                status = getattr(resp, "status", 200)
+                data = json.loads(resp.read().decode("utf-8"))
+            ids = [m.get("id") for m in data.get("data", []) if m.get("id")]
+            configured = list((provider.get("models") or {}).keys())
+            return {
+                "provider": pname, "status": "CONNECTED", "stage": "http",
+                "http_status": status,
+                "latency_ms": int((time.time() - started) * 1000),
+                "models_returned": ids[:50],
+                "configured_models_found": [m for m in configured if m in ids],
+                "configured_models_missing": [m for m in configured if m not in ids],
+            }
+        except urllib.error.HTTPError as exc:
+            return {"provider": pname, "status": "FAIL", "stage": "http",
+                    "http_status": exc.code,
+                    "latency_ms": int((time.time() - started) * 1000),
+                    "error": f"HTTP {exc.code} {exc.reason}"}
+        except urllib.error.URLError as exc:
+            reason = exc.reason
+            stage = "dns" if isinstance(reason, socket.gaierror) else "network"
+            return {"provider": pname, "status": "FAIL", "stage": stage,
+                    "latency_ms": int((time.time() - started) * 1000),
+                    "error": f"{type(reason).__name__}: {reason}"}
+        except Exception as exc:
+            return {"provider": pname, "status": "FAIL", "stage": "unknown",
+                    "latency_ms": int((time.time() - started) * 1000),
+                    "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
 
     # ------------------------------------------------------------------ costs
     @staticmethod
@@ -296,7 +323,8 @@ class ModelRouter:
             method="POST",
         )
         started = time.time()
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(
+                req, timeout=float(provider.get("timeout_sec", 120))) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         text = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}

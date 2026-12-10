@@ -72,13 +72,13 @@ MCP Server (ksk_platform/mcp_server.py, 15 tools, stdio JSON-RPC)
 Global Orchestrator (intent → capability plan → workflow)
         ↓
 DAG Scheduler (SQLite: PENDING/READY/RUNNING/WAITING_APPROVAL/PAUSED/
-               RETRYING/SUCCEEDED/FAILED/CANCELLED/BLOCKED)
+               RETRYING/SUCCEEDED/PARTIAL_SUCCESS/FAILED/CANCELLED/BLOCKED)
         ↓
-Capability Registry (CAPABILITY_REGISTRY.yaml, runtime-read)
+Capability Registry (CAPABILITY_REGISTRY.yaml + ksk_plugins/*/plugin.yaml)
         ↓
 Python executors + subprocess adapters (既有脚本不改)
         ↓
-Plugin Manager · Model Router · Video Director
+Plugin SDK · Model Router · Video Director · Licensing · Web Dashboard
 ```
 
 关键事实：
@@ -91,7 +91,7 @@ Plugin Manager · Model Router · Video Director
 
 ---
 
-## 4. 视频导演 2.1
+## 4. 视频导演
 
 ```text
 素材理解 + 授权台账 → Story Brief → Music（BPM/节拍）→ 可解释选镜
@@ -125,6 +125,19 @@ Editorial 100 分制：叙事逻辑 25 / 镜头相关性 20 / 连续性 20 / 节
 
 真实对比：同一 30s 素材，旧式文件名等长拼接 46.0 分 / 0 节点；导演链路 93.0 分 / 7 节点。
 见 [`AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md`](./AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md)。
+
+### 4.1 插件、模型与看板（2.2）
+
+```bash
+ksk plugins sdk                 # 插件 SDK 健康与能力
+ksk serve --port 8787           # 只读控制台：工作流/任务/失败节点
+ksk models --probe              # 模型路由与探测（不打印密钥）
+```
+
+第三方能力只需 `ksk_plugins/<id>/plugin.yaml` + `plugin.py`，无需修改调度核心；
+详见 `DELIVERY/PLUGIN_SDK.md`。学院模型通过 `KSK_QWEN_PRIMARY_*` /
+`KSK_QWEN_FALLBACK_*` 环境变量接入，主备切换与超时降级见 `DELIVERY/MODEL_ROUTING.md`。
+可选任务失败记为 `SKIPPED`，工作流降为 `PARTIAL_SUCCESS`，不会伪装成全成功。
 
 ---
 

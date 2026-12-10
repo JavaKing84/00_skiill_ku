@@ -263,8 +263,11 @@ class WorkflowRunner:
                     if self._try_fallback(cap, task, ctx, input_data if 'input_data' in locals() else {},
                                           last_error):
                         return
-                self.store.mark_status(task_id, "FAILED", error=last_error,
-                                      finished=True, trace="task.failed")
+                self.store.mark_status(
+                    task_id, "SKIPPED" if task["optional"] else "FAILED",
+                    error=last_error, finished=True,
+                    trace=("task.skipped_optional_failure" if task["optional"]
+                           else "task.failed"))
                 return
 
     @staticmethod

@@ -1,0 +1,51 @@
+{
+  "schema": "college-models-probe-v1",
+  "checked_at": "2026-12-11T01:30:35",
+  "note": "no credential is written; absent key => authenticated stages BLOCKED",
+  "services": {
+    "primary": {
+      "label": "模型 A · qwen3.8-27b（学院）",
+      "base_url": "http://202.204.64.234:11434/v1",
+      "model": "qwen3.8-27b",
+      "api_key_present": false,
+      "stages": {
+        "dns": {
+          "status": "PASS",
+          "addresses": [
+            "202.204.64.234"
+          ]
+        },
+        "tcp": {
+          "status": "PASS"
+        },
+        "http": {
+          "status": "FAIL",
+          "http_status": 401,
+          "error": "HTTP 401 Unauthorized"
+        }
+      },
+      "verdict": "UNAUTHORIZED",
+      "elapsed_ms": 3
+    },
+    "fallback": {
+      "label": "模型 B · qwen3.6-35b-a3b（学院）",
+      "base_url": "http://59.65.232.180:18000/v1",
+      "model": "qwen3.6-35b-a3b",
+      "api_key_present": false,
+      "stages": {
+        "dns": {
+          "status": "PASS",
+          "addresses": [
+            "59.65.232.180"
+          ]
+        },
+        "tcp": {
+          "status": "FAIL",
+          "error": "TimeoutError: timed out"
+        }
+      },
+      "verdict": "UNREACHABLE_TCP",
+      "elapsed_ms": 6006
+    }
+  }
+}

@@ -19,7 +19,7 @@ from .orchestrator import Orchestrator, _trae_config_candidate
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "00-skill-ku-platform"
-SERVER_VERSION = "2.0.0"
+SERVER_VERSION = "2.2.0"
 
 
 def _jsonable(value: Any) -> Any:

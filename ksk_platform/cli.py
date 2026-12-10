@@ -88,8 +88,12 @@ def main(argv: list[str] | None = None) -> int:
     p_appr.add_argument("--note", default="")
     p_lic = sub.add_parser("license", help="asset rights ledger + publish gate")
     p_lic.add_argument("workflow")
+    p_serve = sub.add_parser("serve", help="read-only agent dashboard")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8787)
 
-    sub.add_parser("models", help="model routes, probe and token/cost stats")
+    p_models = sub.add_parser("models", help="model routes, probe and token/cost stats")
+    p_models.add_argument("--probe", action="store_true", help="probe /models endpoints")
 
     p_pl = sub.add_parser("plugins", help="plugin manager")
     pl_sub = p_pl.add_subparsers(dest="plug_cmd", required=True)
@@ -99,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     pl_sub.add_parser("health")
     pl_sub.add_parser("conflicts")
     pl_sub.add_parser("lock")
+    pl_sub.add_parser("sdk")
     p_ref = pl_sub.add_parser("refresh")
     p_ref.add_argument("--ids", nargs="+", default=[])
     p_info = pl_sub.add_parser("check")
@@ -188,11 +193,22 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "license":
         _print(orch.license_report(a.workflow))
         return 0
+    if a.cmd == "serve":
+        from .webui import serve
+        serve(orch.store, host=a.host, port=a.port)
+        return 0
     if a.cmd == "models":
-        _print(orch.model_status())
+        payload = orch.model_status()
+        if a.probe:
+            payload["probe"] = orch.router.probe()
+        _print(payload)
         return 0
     if a.cmd == "plugins":
         pm = orch.plugins
+        if a.plug_cmd == "sdk":
+            from .plugins import sdk_health
+            _print(sdk_health())
+            return 0
         if a.plug_cmd == "list":
             _print({"plugins": pm.list(), "conflicts": pm.conflicts()})
         elif a.plug_cmd == "search":

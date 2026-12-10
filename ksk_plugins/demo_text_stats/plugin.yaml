@@ -1,0 +1,31 @@
+api_version: "1"
+plugin:
+  id: demo.text_stats
+  name: 文本统计（SDK 示例插件）
+  version: 0.1.0
+  description: 统计中文字符/英文词/行数，作为第三方能力插件的最小可运行示例
+  author: 00_skill_ku
+  license: MIT
+  homepage: https://github.com/JavaKing84/00_skiill_ku
+  enabled: true
+  permissions: []
+  requires: []
+  domain: text
+  capabilities:
+    - id: demo.word_count
+      name: 文本统计
+      description: 输入 text，输出字符数、中文数、英文词数、行数与估算 token
+      entrypoint: python:ksk_plugins.demo_text_stats.plugin:word_count
+      input_schema:
+        text: string
+      output_schema:
+        chars: integer
+        cjk_chars: integer
+        latin_words: integer
+        lines: integer
+        tokens_estimate: integer
+      timeout: 30
+      permissions: []
+      tags:
+        - text
+        - demo

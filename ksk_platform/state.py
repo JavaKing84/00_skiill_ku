@@ -249,7 +249,9 @@ class TaskStore:
             elif any(s in ACTIVE for s in statuses):
                 status = "RUNNING"
             elif statuses and statuses <= {"SUCCEEDED", "SKIPPED"}:
-                status = "SUCCEEDED"
+                # A skipped optional task is a non-critical failure, not a full
+                # success: surface it as PARTIAL_SUCCESS.
+                status = "PARTIAL_SUCCESS" if "SKIPPED" in statuses else "SUCCEEDED"
             elif any(s in {"READY", "RETRYING"} for s in statuses):
                 status = "RUNNING"
             elif statuses <= {"CANCELLED"}:

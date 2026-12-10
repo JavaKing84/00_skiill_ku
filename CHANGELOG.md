@@ -1,5 +1,30 @@
 # CHANGELOG.md
 
+## 2026-12-11 · 2.2 插件 SDK、学院模型路由、部分成功与操作看板
+
+### 新增
+- `ksk_platform/plugins.py`：`ksk_plugins/*/plugin.yaml` 自动发现、api_version 校验、依赖检查、禁用开关、核心 ID 防遮蔽；插件能力与内置能力同权进入 DAG。
+- `ksk_plugins/demo_text_stats/`：可运行示例插件（文本统计），由 `test_ksk_plugin_sdk.py` 通过真实 DAG 执行验证。
+- `ksk_platform/webui.py` + `ksk serve`：stdlib 只读控制台，展示工作流、任务状态、失败节点；`/api/workflows` JSON。
+- `scripts/probe_college_models.py`：学院模型分阶段探测（dns/tcp/http/auth/basic/json/stream/tools），证据落 `DELIVERY/evidence/`。
+- 模型路由：`qwen_primary`（qwen3.8-27b）/ `qwen_fallback`（qwen3.6-35b-a3b）providers 与 `text.code`/`text.doc` 路由；provider 级 `timeout_sec`；probe 返回 `stage/http_status/latency_ms`。
+- 状态机：可选任务失败 → `SKIPPED`，工作流 → `PARTIAL_SUCCESS`（不再伪装成整体 SUCCEEDED/FAILED）。
+- CLI：`ksk plugins`、`ksk serve`、`ksk models --probe`；`ksk license <wf>`。
+- 测试：`test_ksk_college_models.py`（主备/超时/401/探测）、`test_ksk_plugin_sdk.py`（16 项）、`test_ksk_webui.py`（7 项）、`test_ksk_partial.py`（4 项）。
+
+### 修复
+- 可选任务失败曾标记 `FAILED` 并拖垮工作流；现按 `optional` 区分。
+- 模型请求超时从固定 120s 改为 provider 配置，才可验证切换行为。
+- 探测不再把“网络不可达/401/缺 Key”混为一类。
+
+### 实测记录
+- 模型 A：TCP 可达，`GET /v1/models` → 401（环境无 `KSK_QWEN_*` 密钥，认证后能力 BLOCKED）。
+- 模型 B：TCP 超时，当前网络不可达。
+- 未伪造任何模型能力；详见 `DELIVERY/MODEL_ROUTING.md`。
+
+### 交付
+- `DELIVERY/` 下 12 份设计与交付文档 + `FINAL_PROJECT_DELIVERY_REPORT.md`。
+
 ## 2026-12-11 · 2.1 授权状态与导演流水线解耦
 
 ### 新增

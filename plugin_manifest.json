@@ -2,7 +2,7 @@
   "schema": "ksk-plugin-manifest-v2",
   "name": "00-skill-ku",
   "display_name": "00_skiill_ku Plugin Platform",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Agent plugin runtime + DAG orchestrator + AI video director for Trae / MCP clients.",
   "license": "Personal repository; third-party components keep their own licenses.",
   "runtime": {

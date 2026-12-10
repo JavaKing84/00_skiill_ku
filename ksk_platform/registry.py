@@ -51,6 +51,8 @@ class Capability:
     status: str = "DISCOVERED"
     runtime_enabled: bool = False
     tags: list = field(default_factory=list)
+    plugin_id: str = ""
+    plugin_version: str = ""
     raw: dict = field(default_factory=dict)
 
     @property
@@ -65,6 +67,7 @@ class Capability:
             "timeout": self.timeout, "fallback": self.fallback,
             "permissions": self.permissions, "required_plugins": self.required_plugins,
             "required_models": self.required_models, "tags": self.tags,
+            "plugin_id": self.plugin_id, "plugin_version": self.plugin_version,
         }
 
 
@@ -75,6 +78,7 @@ class CapabilityRegistry:
         self._errors: list[str] = []
         self._warnings: list[str] = []
         self._mtime: float | None = None
+        self._plugin_report: dict = {"plugins": [], "capabilities": [], "errors": []}
         self.load()
 
     def load(self) -> "CapabilityRegistry":
@@ -101,6 +105,24 @@ class CapabilityRegistry:
                 self._errors.append(f"duplicate capability id: {cap.id}")
                 continue
             self._caps[cap.id] = cap
+        # Plugin capabilities are merged after the core registry.  A plugin can
+        # add a capability but can never shadow a core one.
+        try:
+            from .plugins import load_plugins
+            self._plugin_report = load_plugins()
+        except Exception as exc:
+            self._plugin_report = {"plugins": [], "capabilities": [], "errors": []}
+            self._errors.append(f"plugin sdk unavailable: {exc}")
+        for raw in self._plugin_report.get("capabilities") or []:
+            cap = self._parse(raw)
+            if cap.id in self._caps:
+                self._errors.append(f"duplicate capability id from plugin: {cap.id}")
+                continue
+            self._caps[cap.id] = cap
+        for err in self._plugin_report.get("errors") or []:
+            # A broken third-party plugin is reported and skipped; it must not
+            # invalidate the core capability set.
+            self._warnings.append(f"plugin: {err}")
         self._mtime = self.path.stat().st_mtime
         return self
 
@@ -108,6 +130,7 @@ class CapabilityRegistry:
         runtime = raw.get("runtime") or {}
         entrypoint = raw.get("entrypoint")
         enabled = bool(entrypoint) and bool(runtime.get("enabled", True))
+        plugin_info = raw.get("_plugin") or {}
         return Capability(
             id=raw["id"],
             name=raw.get("name", raw["id"]),
@@ -128,8 +151,13 @@ class CapabilityRegistry:
             status=raw.get("status", "DISCOVERED"),
             runtime_enabled=enabled,
             tags=raw.get("tags") or [],
+            plugin_id=str(plugin_info.get("id", "")),
+            plugin_version=str(plugin_info.get("version", "")),
             raw=raw,
         )
+
+    def plugin_report(self) -> dict:
+        return self._plugin_report
 
     # ------------------------------------------------------------------ query
     def all(self) -> list[Capability]:
@@ -175,6 +203,13 @@ class CapabilityRegistry:
             "ok": not errors,
             "capabilities": len(self._caps),
             "runtime_capabilities": len(self.executables()),
+            "plugins": {
+                "count": len(self._plugin_report.get("plugins") or []),
+                "ok": not (self._plugin_report.get("errors") or []),
+                "errors": self._plugin_report.get("errors") or [],
+                "loaded": [p["id"] for p in self._plugin_report.get("plugins") or []
+                           if p.get("status") == "READY"],
+            },
             "errors": errors,
             "warnings": warnings,
         }
