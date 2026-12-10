@@ -1,0 +1,185 @@
+version: 1
+plugins:
+- id: pyyaml
+  name: PyYAML
+  type: pip
+  module: yaml
+  spec: PyYAML>=6,<7
+  license: MIT
+  source: https://github.com/yaml/pyyaml
+  permissions: []
+  provides:
+  - config.yaml
+  required_by:
+  - ksk_platform
+  install_policy: auto
+  github: yaml/pyyaml
+- id: pillow
+  name: Pillow
+  type: pip
+  module: PIL
+  spec: Pillow>=11,<13
+  license: HPND
+  source: https://github.com/python-pillow/Pillow
+  permissions: []
+  provides:
+  - image.io
+  required_by:
+  - ksk_platform.video
+  install_policy: auto
+  github: python-pillow/Pillow
+- id: numpy
+  name: NumPy
+  type: pip
+  module: numpy
+  spec: numpy>=2,<3
+  license: BSD-3-Clause
+  source: https://github.com/numpy/numpy
+  permissions: []
+  provides:
+  - numeric
+  required_by:
+  - ksk_platform.video
+  install_policy: auto
+  github: numpy/numpy
+- id: opencv-headless
+  name: OpenCV headless
+  type: pip
+  module: cv2
+  spec: opencv-python-headless>=4.10,<5
+  license: Apache-2.0
+  source: https://github.com/opencv/opencv-python
+  permissions: []
+  provides:
+  - vision.face
+  required_by:
+  - ksk_platform.video
+  install_policy: recommended
+  github: opencv/opencv-python
+- id: pyscenedetect
+  name: PySceneDetect
+  type: pip
+  module: scenedetect
+  spec: scenedetect>=0.6.6,<0.7
+  license: BSD-3-Clause
+  source: https://github.com/Breakthrough/PySceneDetect
+  github: Breakthrough/PySceneDetect
+  permissions: []
+  provides:
+  - video.scene_detection
+  required_by:
+  - ksk_platform.video
+  install_policy: recommended
+- id: ffmpeg-static
+  name: FFmpeg + ffprobe
+  type: system
+  command:
+  - ffmpeg
+  - ffprobe
+  license: GPL/LGPL depending on build
+  source: https://ffmpeg.org/
+  permissions:
+  - shell
+  provides:
+  - video.decode
+  - video.encode
+  - audio.decode
+  required_by:
+  - ksk_platform.video
+  install_policy: system
+  github: FFmpeg/FFmpeg
+- id: yt-dlp
+  name: yt-dlp
+  type: pip
+  module: yt_dlp
+  spec: yt-dlp
+  license: Unlicense
+  source: https://github.com/yt-dlp/yt-dlp
+  github: yt-dlp/yt-dlp
+  permissions:
+  - network
+  provides:
+  - material.download
+  required_by:
+  - video.material_search
+  install_policy: optional
+  notes: Only used for lawful, permitted material acquisition; never bypass DRM.
+- id: faster-whisper
+  name: faster-whisper
+  type: pip
+  module: faster_whisper
+  spec: faster-whisper
+  license: MIT
+  source: https://github.com/SYSTRAN/faster-whisper
+  github: SYSTRAN/faster-whisper
+  permissions:
+  - network
+  provides:
+  - asr.word_timestamps
+  required_by:
+  - video.speech_continuity
+  install_policy: optional
+- id: mcp-python-sdk
+  name: MCP Python SDK
+  type: pip
+  module: mcp
+  spec: mcp
+  license: MIT
+  source: https://github.com/modelcontextprotocol/python-sdk
+  github: modelcontextprotocol/python-sdk
+  permissions: []
+  provides:
+  - mcp.client
+  required_by: []
+  install_policy: optional
+- id: deepseek-api
+  name: DeepSeek API
+  type: remote_api
+  env:
+  - DEEPSEEK_API_KEY
+  license: Commercial terms
+  source: https://platform.deepseek.com/
+  permissions:
+  - network
+  - secrets
+  provides:
+  - model.text
+  required_by:
+  - ksk_platform.router
+  install_policy: configured_only
+  notes: Text-only by default. A vision model must be declared explicitly; never fake
+    vision.
+- id: openai-compatible-vision
+  name: OpenAI-compatible vision endpoint
+  type: remote_api
+  env:
+  - OPENAI_API_KEY
+  - OPENAI_BASE_URL
+  license: Provider terms
+  source: https://platform.openai.com/
+  permissions:
+  - network
+  - secrets
+  provides:
+  - model.vision
+  required_by:
+  - video.vision_understanding
+  install_policy: configured_only
+- id: aitoearn-mcp
+  name: aitoearn MCP (remote)
+  type: remote_mcp
+  url: https://aitoearn.cn/api/ai/agent/mcp
+  env:
+  - AITOEARN_API_KEY
+  license: Commercial terms
+  source: https://aitoearn.cn/
+  permissions:
+  - network
+  - secrets
+  - publish
+  provides:
+  - video.cloud_edit
+  - video.publish
+  required_by: []
+  install_policy: configured_only
+  notes: Publishing remains manual-approval only; the platform never auto-publishes.

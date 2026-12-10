@@ -1,0 +1,15 @@
+{
+  "schema": "mcp-server-manifest-v1",
+  "name": "00-skill-ku",
+  "version": "2.0.0",
+  "protocolVersion": "2024-11-05",
+  "transport": "stdio",
+  "command": "python -m ksk_platform.mcp_server",
+  "capabilities": {
+    "tools": {"listChanged": false},
+    "resources": {"supported": false},
+    "prompts": {"supported": false}
+  },
+  "toolCount": 15,
+  "notes": "Real JSON-RPC stdio server implemented in ksk_platform/mcp_server.py; verified by tests/test_ksk_mcp.py and tests/test_ksk_mcp_video.py."
+}

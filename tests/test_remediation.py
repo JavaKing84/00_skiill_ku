@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "_shared"))
 sys.path.insert(0, str(ROOT / "tests"))
+from _preconditions import BLOCKED_EXIT, apply_tool_env, techradar_db_ready  # noqa: E402
 
 from skillkit.inteldb import IntelDB, content_hash_for  # noqa: E402
 from skillkit import search as sx  # noqa: E402
@@ -68,11 +69,14 @@ def seed(conn) -> None:
 
 
 def main() -> int:
+    apply_tool_env()
     # ---- 1. 规则结构与同步 ----
     p = subprocess.run([sys.executable, str(ROOT / "tests" / "skill_sync_check.py")],
                        capture_output=True, text=True, cwd=str(ROOT))
     pending = "PENDING" in (p.stdout or "")
-    if p.returncode == 0:
+    if p.returncode == BLOCKED_EXIT:
+        print("BLOCKED: 客户端 Skill 壳/全局规则未安装，跳过同步检查（不计 PASS/FAIL）")
+    elif p.returncode == 0:
         check(True, "canonical/壳/规则一致性：PASS"
                     + ("（PENDING: 壳版本声明 2 项，按 Expected Warning 处理）" if pending else ""))
     else:
@@ -83,7 +87,12 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
         db = tdp / "t.db"
-        shutil.copy2(REAL_DB, db)
+        if REAL_DB.exists():
+            shutil.copy2(REAL_DB, db)
+        else:
+            # 真实情报库不随仓库分发；本套件只需要 schema，用临时空库即可。
+            with IntelDB(db):
+                pass
         with IntelDB(db) as d:
             seed(d.conn)
             n = sx.rebuild_fts(d.conn)
@@ -145,17 +154,22 @@ def main() -> int:
                 check(True, "非法状态被拒绝")
 
         # ---- 4. scheduler status 只读 ----
-        before_mtime = REAL_DB.stat().st_mtime
-        before_rows = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True).execute(
-            "SELECT COUNT(*) FROM entries").fetchone()[0]
-        p2 = subprocess.run([sys.executable, str(SCHED), "--action", "status"],
-                            capture_output=True, text=True, cwd=str(ROOT), timeout=180)
-        after_mtime = REAL_DB.stat().st_mtime
-        after_rows = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True).execute(
-            "SELECT COUNT(*) FROM entries").fetchone()[0]
-        check(p2.returncode == 0, f"scheduler status 退出码 {p2.returncode}")
-        check(before_mtime == after_mtime, f"status 未改真实库 mtime（{before_mtime} == {after_mtime}）")
-        check(before_rows == after_rows, f"status 未改真实库行数（{before_rows} == {after_rows}）")
+        db_ready, db_detail = techradar_db_ready()
+        if db_ready:
+            before_mtime = REAL_DB.stat().st_mtime
+            before_rows = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True).execute(
+                "SELECT COUNT(*) FROM entries").fetchone()[0]
+            p2 = subprocess.run([sys.executable, str(SCHED), "--action", "status"],
+                                capture_output=True, text=True, cwd=str(ROOT), timeout=180)
+            after_mtime = REAL_DB.stat().st_mtime
+            after_rows = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True).execute(
+                "SELECT COUNT(*) FROM entries").fetchone()[0]
+            check(p2.returncode == 0, f"scheduler status 退出码 {p2.returncode}")
+            check(before_mtime == after_mtime, f"status 未改真实库 mtime（{before_mtime} == {after_mtime}）")
+            check(before_rows == after_rows, f"status 未改真实库行数（{before_rows} == {after_rows}）")
+        else:
+            print(f"BLOCKED: 真实情报库不可用（{db_detail}），跳过 scheduler 只读校验"
+                  "（临时库逻辑已覆盖）")
 
         # ---- 5. 生命周期四周期隔离运行 ----
         for job in ("daily", "weekly", "monthly", "quarterly"):
@@ -182,13 +196,17 @@ def main() -> int:
                              "--aspect", "9:16", "--subtitle", "整改测试字幕", "--qc"],
                             capture_output=True, text=True, cwd=str(ROOT), timeout=900)
         ok = pr.returncode == 0 and out.exists()
-        check(ok, f"render.py 产出真实成片：exit={pr.returncode} exists={out.exists()}")
-        if ok:
-            json_part = pr.stdout[: pr.stdout.rindex("}") + 1]
-            probe = json.loads(json_part)["probe"]
-            check(probe["video"]["width"] == 1080 and probe["video"]["height"] == 1920,
-                  f"成片画幅 {probe['video']['width']}x{probe['video']['height']}")
-            check("QC PASS" in pr.stdout, "render 后自动 QC PASS")
+        if pr.returncode == 2 and "BLOCKED" in (pr.stdout or ""):
+            print("PENDING: render.py 需要 drawtext 与中文字体，本机不满足；"
+                  "跳过画幅/QC 断言（不是代码断言失败）")
+        else:
+            check(ok, f"render.py 产出真实成片：exit={pr.returncode} exists={out.exists()}")
+            if ok:
+                json_part = pr.stdout[: pr.stdout.rindex("}") + 1]
+                probe = json.loads(json_part)["probe"]
+                check(probe["video"]["width"] == 1080 and probe["video"]["height"] == 1920,
+                      f"成片画幅 {probe['video']['width']}x{probe['video']['height']}")
+                check("QC PASS" in pr.stdout, "render 后自动 QC PASS")
 
         pb = subprocess.run([sys.executable, str(RENDER), "--inputs", str(a), "--out", str(tdp / "b.mp4"),
                              "--bgm", str(a)], capture_output=True, text=True, cwd=str(ROOT), timeout=300)
@@ -196,10 +214,14 @@ def main() -> int:
               f"未登记 BGM 被拒绝：exit={pb.returncode} {(pb.stdout or '').strip()[:60]}")
 
     # ---- 7. 真实库完整性（只读） ----
-    c = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
-    check(c.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "真实库 integrity_check=ok")
-    check(c.execute("SELECT COUNT(*) FROM entries").fetchone()[0] >= 103, "真实库条目未减少")
-    c.close()
+    db_ready, db_detail = techradar_db_ready()
+    if db_ready:
+        c = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
+        check(c.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "真实库 integrity_check=ok")
+        check(c.execute("SELECT COUNT(*) FROM entries").fetchone()[0] >= 103, "真实库条目未减少")
+        c.close()
+    else:
+        print(f"BLOCKED: 真实情报库不可用（{db_detail}），跳过完整性校验（临时库逻辑已覆盖）")
 
     print()
     if failures:

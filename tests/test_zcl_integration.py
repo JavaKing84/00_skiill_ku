@@ -18,6 +18,8 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+from _preconditions import require_techradar_db  # noqa: E402
 REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
 # 默认隔离：真实库只读复制到临时目录后所有写入都落在副本上
 ALLOW_REAL_DB = "--allow-real-db" in sys.argv
@@ -47,6 +49,9 @@ def first_line(text: str) -> str:
 
 
 def main() -> int:
+    blocked = require_techradar_db()
+    if blocked is not None:
+        return blocked
     global DB
     session = requests.Session()
     session.trust_env = False

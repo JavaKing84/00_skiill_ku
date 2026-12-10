@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "_shared"))
 
 from skillkit import lifecycle as lc  # noqa: E402
 from skillkit.inteldb import IntelDB, content_hash_for  # noqa: E402
+from _preconditions import require_techradar_db  # noqa: E402
 
 REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
 # 默认隔离：所有写入都落在临时库副本上，真实库只做只读校验
@@ -82,6 +83,9 @@ def insert_entry(conn: sqlite3.Connection, title: str, *, days_old: float,
 
 
 def main() -> int:
+    blocked = require_techradar_db()
+    if blocked is not None:
+        return blocked
     real_db_guard()
     with tempfile.TemporaryDirectory() as td:
         tmp_db = Path(td) / "techradar.db"

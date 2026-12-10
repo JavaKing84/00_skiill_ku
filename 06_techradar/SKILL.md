@@ -5,11 +5,15 @@ version: 1.4.0
 language: zh-CN
 triggers: [技术选型, 开源项目, 技术趋势, 新模型, 新框架, 情报, 订阅源, 收录, 情报库, 上周收集, 跨领域研究, 持续跟踪]
 not_triggers: [普通报错修复, 基础概念解释, 普通翻译写作, 单篇文档总结, 网页打开, 视频剪辑, 素材采集]
-execution_entry: D:/00_skiill_ku/06_techradar/scripts (radar_query / collect_public / collect_zcl / lifecycle_run / scheduler)
-db: D:/00_skiill_ku/06_techradar/data/techradar.db
+execution_entry: 06_techradar/scripts (radar_query / collect_public / collect_zcl / lifecycle_run / scheduler)
+db: 06_techradar/data/techradar.db
 ---
 
 # TechRadar 技术情报系统（Canonical）
+
+> 2.0 运行时：优先用 `scripts/ksk run "..." --text <查询>` 或 MCP `ksk_run`；`techradar.query` 在缺少
+> `06_techradar/data/techradar.db` 时按 BLOCKED 处理，不伪造情报。
+> 路径说明：文中历史命令含 Windows 绝对路径，仅作 Windows 客户端示例；Linux/macOS 请用仓库相对路径或 `scripts/ksk`。
 
 > 与 Trae 内 `~\.trae-cn\skills\tech-radar\SKILL.md` 的关系：那份是会话触发版（模式 A–D 路由），
 > 本文件是**带本地数据库、可执行脚本、定时任务与生命周期治理的工程版**，两份的模式 A 协议（A0–A7）保持一致。

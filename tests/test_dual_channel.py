@@ -21,7 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "_shared"))
+sys.path.insert(0, str(ROOT / "tests"))
 from skillkit.inteldb import IntelDB  # noqa: E402
+from _preconditions import require_techradar_db  # noqa: E402
 
 REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
 SCRIPTS = ROOT / "06_techradar" / "scripts"
@@ -71,6 +73,9 @@ FAST_SOURCES = "hn_frontpage,github_search,cisa_kev"
 
 
 def main() -> int:
+    blocked = require_techradar_db()
+    if blocked is not None:
+        return blocked
     before = entries_count(str(REAL_DB))
     # 认证源用例统一在临时副本上跑，避免把真实库 registry 写成测试状态
     auth_tmp = Path(tempfile.mkdtemp(prefix="dual_auth_"))

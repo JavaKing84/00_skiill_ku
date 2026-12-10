@@ -1,5 +1,50 @@
 # CHANGELOG.md
 
+## 2026-12-10 · 2.0 验收复跑：跨平台测试语义 + 真实 30s 成片复核
+
+### 修复
+- 旧测试跨平台前置条件：新增 `tests/_preconditions.py`，缺 `techradar.db` / 未安装客户端壳时返回退出码 3（BLOCKED），不再伪装 FAIL 或 PASS。
+- `tests/run_all.py`：支持 BLOCKED 状态；为子进程注入 `tool_env()` 的 ffmpeg/ffprobe，可在无系统 ffmpeg 的 Ubuntu 上跑旧视频测试。
+- `test_triggers`：移除硬编码 `C:\Users\26808\...` 路径，改为 `~/.trae-cn/user_rules/*`；未安装时 BLOCKED；新增 `test_ksk_intent.py` 用真实 planner 覆盖 9 步视频 DAG。
+- `06_techradar/scripts/lifecycle_run.py`：weekly/monthly 备份与 quarterly 统计改用 `--db` 参数，不再误建/误写默认真实库（测试在临时库上复现并修复）。
+- `test_remediation`：真实库缺失时用临时 schema 库继续测 FTS/状态机/四周期；字幕渲染缺 drawtext/中文字体时记 PENDING。
+
+### 验收
+- 全量：PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0（`_reports/TEST_REPORT_20261210_235244.md`）。
+- 3 类 30s 竖屏成片（540x960，PyAV 独立复核）：promo 93.0 / interview 92.3 / narrative 92.4，技术 QC 全 PASS，交付批准。
+- 工作流：`wf_20261210234752_84407ee9`、`wf_20261210234811_4529f6d2`、`wf_20261210234830_a6f429ae`。
+- MCP 复验：15 tools、`ksk_doctor.ok=true`、protocol `2024-11-05`（`AUDIT_REPORTS/MCP_VERIFICATION.json`）。
+- 证据：`AUDIT_REPORTS/ACCEPTANCE_20261210.json`、`AUDIT_REPORTS/ACCEPTANCE_VERIFY_20261210.json`、`AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md`（46.0 → 93.0）。
+
+## 2026-12-09 · 2.0：Agent 插件运行时 + AI 视频导演引擎
+
+### 新增运行时
+- `ksk_platform/`：能力注册表运行时、SQLite 任务状态、DAG 调度（并发/依赖/重试/超时/暂停/恢复/取消/审批/断点恢复）、模型路由、插件管理器、MCP stdio Server、CLI。
+- `ksk_platform/video/`：素材理解、Story Brief、可解释选镜、连续性检查、Storyboard/EDL、低清粗剪、Editorial QC、交付清单。
+- `scripts/`：`ksk`、`ksk-mcp`、install/update/uninstall/healthcheck/install_tools。
+- `mcp/`：MCP manifest 与 Trae 配置模板；`plugin_manifest.json` 插件清单。
+- `CAPABILITY_REGISTRY.yaml` 升级到 v2：46 项能力，17 项 runtime entrypoint；旧条目保留兼容，历史 Windows PASS 降级 NOT_TESTED。
+- `tests/`：新增 9 套平台/视频测试与前后对比脚本；真实 MCP 协议与 MCP 视频生产测试。
+
+### 视频剪辑决策链
+- 强制 `素材理解 → Story Brief → 选镜 → Storyboard → EDL → 粗剪 → 精剪 → 技术/Editorial QC`，不再从素材列表直接进 FFmpeg。
+- 每个镜头必须携带 `story_beat/shot_role/reason/score/evidence`；重复镜头、缺节点、时间轴断裂、授权未确认、技术 FAIL 均硬阻断。
+- 粗剪不合格自动重排（最多 2 次）；渲染逐段与 EDL 一致性校验。
+- Editorial 100 分制：叙事 25 / 相关 20 / 连续 20 / 节奏 15 / 声音 10 / 技术 10。
+- 同一 30s 素材实测：旧式等长拼接 46.0 分，导演链路 93.0 分（技术均 PASS）。
+
+### 环境与兼容
+- 固定本机依赖版本；修复 `requirements.txt` 重复的 imageio-ffmpeg 版本。
+- ffmpeg 优先 imageio-ffmpeg 完整构建；ffprobe 使用 Trae 自带构建；`tool_env()` 为旧脚本注入 PATH，避免裁剪版 ffmpeg 造成 `volume/setpts/mjpeg` 失败。
+- 修复 `montage_edit.py` 相对路径 concat 解析缺陷（列表内改用绝对路径）。
+- `README.md` / `AGENTS.md` / `INSTALLATION_GUIDE.md` / `VERIFICATION_RULES.md` / `03_video/SKILL.md` / `skills/video/03-video-pipeline/SKILL.md` 同步 2.0。
+
+### 真实阻塞
+- `04_design/`、`05_school/` 不在当前克隆；相关能力 BLOCKED，不伪造。
+- `06_techradar/data/techradar.db` 未被 git 跟踪；`techradar.query` BLOCKED。
+- 未配置 DeepSeek/OpenAI 密钥；本地规则规划可用，真实模型费用为 0；视觉能力未启用。
+- 未安装 faster-whisper；无词级 ASR 时对白切点检查如实 UNKNOWN。
+
 ## 2026-11-24 · 治理补课：文档对齐 / 台账纠偏 / 阅读状态闭环 / BOSS 域升级
 
 ### 为什么

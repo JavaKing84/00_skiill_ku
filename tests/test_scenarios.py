@@ -21,6 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "_shared"))
+sys.path.insert(0, str(ROOT / "tests"))
+from _preconditions import require_techradar_db  # noqa: E402
 from skillkit.inteldb import IntelDB  # noqa: E402
 from skillkit.manifest import CollectionManifest, CollectionRecord  # noqa: E402
 from skillkit.policy import CrawlPolicy  # noqa: E402
@@ -55,6 +57,9 @@ def serve_fixture(tmp: Path):
 
 
 def main() -> int:
+    blocked = require_techradar_db()
+    if blocked is not None:
+        return blocked
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
         httpd, url = serve_fixture(tdp)

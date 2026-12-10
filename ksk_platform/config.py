@@ -1,0 +1,163 @@
+"""Runtime paths and external tool discovery.
+
+No Windows-only constants: every path is derived from the repository root or
+from environment variables.  FFmpeg is resolved from (in order):
+KSK_FFMPEG / KSK_FFPROBE, PATH, .ksk/bin, imageio-ffmpeg.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from pathlib import Path
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+ROOT = PACKAGE_DIR.parent
+RUNTIME_DIR = Path(os.environ.get("KSK_RUNTIME_DIR", ROOT / ".ksk"))
+WORKSPACE_DIR = RUNTIME_DIR / "workspaces"
+CACHE_DIR = RUNTIME_DIR / "cache"
+BIN_DIR = RUNTIME_DIR / "bin"
+DB_PATH = Path(os.environ.get("KSK_DB", RUNTIME_DIR / "ksk.db"))
+REGISTRY_PATH = Path(os.environ.get("KSK_REGISTRY", ROOT / "CAPABILITY_REGISTRY.yaml"))
+MODEL_CONFIG_PATH = Path(os.environ.get("KSK_MODEL_CONFIG", PACKAGE_DIR / "config" / "models.yaml"))
+PLUGIN_CATALOG_PATH = Path(os.environ.get("KSK_PLUGIN_CATALOG", PACKAGE_DIR / "config" / "plugins.yaml"))
+VIDEO_SCRIPTS = ROOT / "03_video" / "scripts"
+
+
+def ensure_runtime_dirs() -> None:
+    for p in (RUNTIME_DIR, WORKSPACE_DIR, CACHE_DIR, BIN_DIR):
+        p.mkdir(parents=True, exist_ok=True)
+
+
+def _local_binary(name: str) -> str | None:
+    p = BIN_DIR / name
+    if p.exists() and os.access(p, os.X_OK):
+        return str(p)
+    return None
+
+
+def _known_trae_binary(name: str) -> str | None:
+    # Trae CN ships a stripped ffmpeg for screen capture.  It is a last-resort
+    # fallback because it may lack encoders/filters (e.g. mjpeg, volume).
+    for candidate in (
+        Path("/usr/share/trae-cn/resources/app/bin") / name,
+        Path("/Applications/Trae.app/Contents/Resources/app/bin") / name,
+    ):
+        if candidate.exists() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def resolve_ffmpeg() -> str:
+    env = os.environ.get("KSK_FFMPEG")
+    if env and Path(env).exists():
+        return env
+    local = _local_binary("ffmpeg")
+    if local:
+        return local
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg  # type: ignore
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        pass
+    known = _known_trae_binary("ffmpeg")
+    if known:
+        return known
+    raise RuntimeError(
+        "ffmpeg not found. Install ffmpeg, set KSK_FFMPEG, or pip install imageio-ffmpeg"
+    )
+
+
+def resolve_ffprobe() -> str:
+    env = os.environ.get("KSK_FFPROBE")
+    if env and Path(env).exists():
+        return env
+    local = _local_binary("ffprobe")
+    if local:
+        return local
+    found = shutil.which("ffprobe")
+    if found:
+        return found
+    # Some static ffmpeg builds keep ffprobe next to ffmpeg.
+    try:
+        ff = Path(resolve_ffmpeg())
+        sibling = ff.with_name("ffprobe")
+        if sibling.exists():
+            return str(sibling)
+    except Exception:
+        pass
+    known = _known_trae_binary("ffprobe")
+    if known:
+        return known
+    raise RuntimeError(
+        "ffprobe not found. Install ffmpeg/ffprobe, set KSK_FFPROBE, "
+        "or run scripts/install_tools.sh"
+    )
+
+
+def python_exe() -> str:
+    return os.environ.get("KSK_PYTHON", sys.executable)
+
+
+def _ensure_tool_link(name: str, target: str) -> None:
+    """Expose a resolved binary as ``<runtime>/bin/ffmpeg`` for legacy scripts."""
+    BIN_DIR.mkdir(parents=True, exist_ok=True)
+    link = BIN_DIR / name
+    if link.exists() or link.is_symlink():
+        return
+    try:
+        os.symlink(target, link)
+    except Exception:
+        if os.name == "nt":
+            # Windows without symlink privilege: a .cmd shim works with PATH.
+            (BIN_DIR / f"{name}.cmd").write_text(f'@"{target}" %*\r\n', encoding="utf-8")
+
+
+def tool_env() -> dict[str, str]:
+    """Environment for child processes so existing scripts see ffmpeg/ffprobe."""
+    env = dict(os.environ)
+    path_parts = [str(BIN_DIR)]
+    try:
+        ff = resolve_ffmpeg()
+        fp = resolve_ffprobe()
+        env.setdefault("KSK_FFMPEG", ff)
+        env.setdefault("KSK_FFPROBE", fp)
+        _ensure_tool_link("ffmpeg", ff)
+        _ensure_tool_link("ffprobe", fp)
+        path_parts += [str(Path(ff).parent), str(Path(fp).parent)]
+    except RuntimeError:
+        pass
+    env["PATH"] = os.pathsep.join(dict.fromkeys(path_parts)) + os.pathsep + env.get("PATH", "")
+    return env
+
+
+def doctor() -> dict:
+    """Real environment checks; never prints secrets."""
+    import importlib.util
+    import platform
+
+    checks: list[dict] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    add("python", sys.version_info >= (3, 10), platform.python_version())
+    add("platform", sys.platform.startswith("linux") or sys.platform == "win32", sys.platform)
+    for tool, resolver in (("ffmpeg", resolve_ffmpeg), ("ffprobe", resolve_ffprobe)):
+        try:
+            add(tool, True, resolver())
+        except Exception as exc:
+            add(tool, False, str(exc))
+    for module in ("yaml", "numpy", "PIL", "cv2", "scenedetect", "imageio_ffmpeg"):
+        add(f"python:{module}", importlib.util.find_spec(module) is not None,
+            "installed" if importlib.util.find_spec(module) else "missing")
+    add("runtime_dir", os.access(RUNTIME_DIR.parent if not RUNTIME_DIR.exists() else RUNTIME_DIR, os.W_OK),
+        str(RUNTIME_DIR))
+    add("video_scripts", VIDEO_SCRIPTS.exists(), str(VIDEO_SCRIPTS))
+    add("registry", REGISTRY_PATH.exists(), str(REGISTRY_PATH))
+    add("model_config", MODEL_CONFIG_PATH.exists(), str(MODEL_CONFIG_PATH))
+    ok = all(c["ok"] for c in checks if c["name"] not in {"python:cv2", "python:scenedetect"})
+    return {"ok": ok, "checks": checks, "root": str(ROOT), "runtime_dir": str(RUNTIME_DIR)}

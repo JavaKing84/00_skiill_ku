@@ -5,18 +5,22 @@ version: 2.2.0
 type: entry
 audience: llm-agent
 language: zh-CN
-library_root: D:/00_skiill_ku/01_crawler
+library_root: 01_crawler
 skills_dir: skills/web-scraping
 protocol: P0-P5
 hard_constraints: 12
 triggers: [抓取, 采集, 爬取, 爬虫, 批量下载, 翻页, 反爬, 403, 429, 验证码, XHR, 签名参数, 登录态, 断点续采, 去重, 找素材]
 not_triggers: [打开网页, 阅读单篇文章, 总结已有文章, 普通搜索, 网页技术概念解释, 视频剪辑, 技术选型与趋势研究]
-executor: D:/00_skiill_ku/03_video/material-sourcing-crawler/scripts/material_crawler.py（库内源；~/.trae-cn/skills 下为安装壳）
-browser_runtime: D:/00_skiill_ku/01_crawler/runtime (Playwright + Camoufox；PLAYWRIGHT_BROWSERS_PATH 指向此目录)
-browser_ready: 2026-11-19 实测可用 —— playwright SDK 已装（pip install playwright），chromium 直连 D:/00_skiill_ku/01_crawler/runtime/Playwright/chromium-1243/chrome-win64/chrome.exe（chrome 153）验证 200；Camoufox 内核在但 Python SDK 未装
+executor: 03_video/material-sourcing-crawler/scripts/material_crawler.py（库内源；安装壳可选）
+browser_runtime: 01_crawler/runtime（Playwright + Camoufox；由 PLAYWRIGHT_BROWSERS_PATH 指定）
+browser_ready: Playwright SDK 与 chromium 已实测可用；Camoufox 内核在，Python SDK 未装
 ---
 
 # 爬虫执行协议（入口文件）
+
+> 2.0 运行时：优先用 `scripts/ksk run "..." --url <URL>` 或 MCP `ksk_run`（统一任务/DAG）；
+> 本文件的 P0–P5 协议与 `scripts/` 仍作为确定性执行层，不被替换。
+> 路径说明：文中历史命令含 Windows 绝对路径，仅作 Windows 客户端示例；Linux/macOS 请用仓库相对路径或 `scripts/ksk`。
 
 > 这份文件是**给模型看的**，不是给人看的教程。
 > 人类读者请去 [README.md](./README.md)；本文件回答的是「拿到一个爬虫任务，我该按什么顺序做、什么时候停、怎么证明我做成了」。

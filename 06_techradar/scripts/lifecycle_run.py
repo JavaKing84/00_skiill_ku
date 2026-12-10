@@ -193,7 +193,7 @@ def job_weekly(conn: sqlite3.Connection, cfg: dict, args, apply: bool) -> dict:
     for c in plan:
         detail["purge_plan"]["by_reason"][c.reason] = detail["purge_plan"]["by_reason"].get(c.reason, 0) + 1
     if apply and plan:
-        backup = backup_db(DB_DEFAULT, "weekly", datetime.now().strftime("%Y%m%d_%H%M%S"))
+        backup = backup_db(Path(args.db), "weekly", datetime.now().strftime("%Y%m%d_%H%M%S"))
         detail["backup"] = str(backup)
         res = lc.apply_purge(conn, plan, run_id=args.run_id, batch_limit=500)
         detail["purged"] = res["deleted"]
@@ -208,7 +208,7 @@ def job_weekly(conn: sqlite3.Connection, cfg: dict, args, apply: bool) -> dict:
 def job_monthly(conn: sqlite3.Connection, cfg: dict, args, apply: bool) -> dict:
     detail = {"steps": []}
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    backup = backup_db(DB_DEFAULT, "monthly", ts)
+    backup = backup_db(Path(args.db), "monthly", ts)
     detail["backup"] = {"path": str(backup), "sha256": sha256_file(backup),
                         "bytes": backup.stat().st_size}
     integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
@@ -262,7 +262,7 @@ def job_quarterly(conn: sqlite3.Connection, cfg: dict, args) -> dict:
         "skill_version": cfg.get("skill_version"),
         "sources": sources, "tiers": tiers, "categories": cats[:15], "growth": growth,
         "retention_policy": policy, "schema_summary": schema,
-        "db_bytes": DB_DEFAULT.stat().st_size,
+        "db_bytes": Path(args.db).stat().st_size,
         "recommendations": _quarterly_recommendations(conn, cfg),
         "status": "PASS",
     })

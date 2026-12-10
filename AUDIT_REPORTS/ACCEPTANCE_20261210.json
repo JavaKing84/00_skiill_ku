@@ -1,0 +1,569 @@
+{
+  "schema": "ksk-acceptance-v2",
+  "generated_at": "2026-12-10T23:49:13",
+  "note": "3 类合成素材（owned fixtures）30s 竖屏；成片经 PyAV 独立探测；所有任务 SUCCEEDED",
+  "cases": [
+    {
+      "case": "promo",
+      "workflow_id": "wf_20261210234752_84407ee9",
+      "goal": "制作30秒竖屏科技产品宣传片，突出快和省",
+      "status": "SUCCEEDED",
+      "total_seconds": 18.4,
+      "materials": [
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_brand_team.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_cta_brand.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_hook_energy.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_problem_dark.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_proof_data.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_reveal_cyan.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_scenario_city.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_value_detail.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/promo/promo_value_speed.mp4"
+      ],
+      "material_count": 9,
+      "final_video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/06_final/final.mp4",
+      "final_bytes": 51885761,
+      "video_sha256": "5a0c9970909c773f99d377c722856136e821a3b7d5b1b7f3d10cfb3a76e2626b",
+      "technical_verdict": "PASS",
+      "technical_findings": [
+        {
+          "level": "INFO",
+          "message": "时长守卫通过：成片 29.988s ≈ 计划 30.0s"
+        }
+      ],
+      "editorial_score": 93.0,
+      "editorial_verdict": "PASS",
+      "delivery_approved": true,
+      "dimensions": [
+        {
+          "name": "叙事逻辑",
+          "score": 25,
+          "max": 25,
+          "evidence": [
+            "节点覆盖 7/7",
+            "顺序=正确",
+            "开场=hook",
+            "结尾=cta"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "镜头相关性",
+          "score": 18.0,
+          "max": 20,
+          "evidence": [
+            "平均选镜分 86.6",
+            "最低选镜分 77.2",
+            "镜头数 10"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "连续性",
+          "score": 18.0,
+          "max": 20,
+          "evidence": [
+            "连续性 verdict=WARN",
+            "unknown=5（不伪造 PASS）"
+          ],
+          "deductions": [
+            "1 个连续性警告"
+          ]
+        },
+        {
+          "name": "节奏",
+          "score": 15,
+          "max": 15,
+          "evidence": [
+            "时长 CV=0.35",
+            "短镜头比例=0%",
+            "节点时长偏差=0%"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "声音设计",
+          "score": 7.0,
+          "max": 10,
+          "evidence": [
+            "含原声轨",
+            "未发现源音轨结构性缺失（详细静音段见技术 QC）"
+          ],
+          "deductions": [
+            "旁白/字幕规划覆盖不足"
+          ]
+        },
+        {
+          "name": "技术质量",
+          "score": 10,
+          "max": 10,
+          "evidence": [
+            "技术 QC verdict=PASS"
+          ],
+          "deductions": []
+        }
+      ],
+      "beats": 7,
+      "segments": 10,
+      "storyboard_rows": 10,
+      "rough_attempts": 1,
+      "rough_video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/rough_v1.mp4",
+      "contact_sheet": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/work_v1/contact_sheet.jpg",
+      "edl_match": true,
+      "delivery_manifest": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/09_delivery/delivery_manifest.json",
+      "delivery_report": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/09_delivery/DELIVERY_REPORT.md",
+      "model_stats": {
+        "calls": 1,
+        "prompt_tokens": 635,
+        "completion_tokens": 0,
+        "cost_usd": 0.0,
+        "cached_calls": 0
+      },
+      "workspace": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9",
+      "probe": {
+        "duration_sec": 29.988,
+        "width": 540,
+        "height": 960,
+        "fps": 29.733,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_rate": 48000
+      },
+      "artifacts": {
+        "story_brief": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/02_story/story_brief.json",
+          "exists": true,
+          "bytes": 5810
+        },
+        "shot_selection": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/03_selection/shot_selection.json",
+          "exists": true,
+          "bytes": 33020
+        },
+        "storyboard": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/04_storyboard/storyboard.json",
+          "exists": true,
+          "bytes": 23713
+        },
+        "edl": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/04_storyboard/edl.json",
+          "exists": true,
+          "bytes": 21191
+        },
+        "rough_video": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/rough_v1.mp4",
+          "exists": true,
+          "bytes": 2828619
+        },
+        "contact_sheet": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/work_v1/contact_sheet.jpg",
+          "exists": true,
+          "bytes": 123149
+        },
+        "edl_approved": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/edl_approved.json",
+          "exists": true,
+          "bytes": 21191
+        },
+        "render_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/06_final/render_report.json",
+          "exists": true,
+          "bytes": 5901
+        },
+        "technical_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/07_qc/technical_qc.json",
+          "exists": true,
+          "bytes": 1357
+        },
+        "editorial_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/08_editorial/editorial_qc.json",
+          "exists": true,
+          "bytes": 2030
+        },
+        "delivery_manifest": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/09_delivery/delivery_manifest.json",
+          "exists": true,
+          "bytes": 1888
+        },
+        "delivery_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/09_delivery/DELIVERY_REPORT.md",
+          "exists": true,
+          "bytes": 1301
+        }
+      }
+    },
+    {
+      "case": "interview",
+      "workflow_id": "wf_20261210234811_4529f6d2",
+      "goal": "把这段人物访谈素材剪成30秒竖屏人物故事，突出低谷、行动和重新开始",
+      "status": "SUCCEEDED",
+      "total_seconds": 19.8,
+      "materials": [
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_action_work.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_background_room.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_conflict_tension.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_extra_context.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_extra_detail.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_intro_person.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_resolution_sunset.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_result_calm.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/interview/interview_turn_light.mp4"
+      ],
+      "material_count": 9,
+      "final_video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/06_final/final.mp4",
+      "final_bytes": 51900563,
+      "video_sha256": "1c9b1b0da475f78531b9a9d62e29911093aef8688595e9c25cbd3eae06200fea",
+      "technical_verdict": "PASS",
+      "technical_findings": [
+        {
+          "level": "INFO",
+          "message": "时长守卫通过：成片 29.821s ≈ 计划 29.8s"
+        }
+      ],
+      "editorial_score": 92.3,
+      "editorial_verdict": "PASS",
+      "delivery_approved": true,
+      "dimensions": [
+        {
+          "name": "叙事逻辑",
+          "score": 25,
+          "max": 25,
+          "evidence": [
+            "节点覆盖 7/7",
+            "顺序=正确",
+            "开场=intro",
+            "结尾=resolution"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "镜头相关性",
+          "score": 15.4,
+          "max": 20,
+          "evidence": [
+            "平均选镜分 71.8",
+            "最低选镜分 56.0",
+            "镜头数 9"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "连续性",
+          "score": 20,
+          "max": 20,
+          "evidence": [
+            "连续性 verdict=PASS",
+            "unknown=5（不伪造 PASS）"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "节奏",
+          "score": 14.9,
+          "max": 15,
+          "evidence": [
+            "时长 CV=0.38",
+            "短镜头比例=0%",
+            "节点时长偏差=1%"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "声音设计",
+          "score": 7.0,
+          "max": 10,
+          "evidence": [
+            "含原声轨",
+            "未发现源音轨结构性缺失（详细静音段见技术 QC）"
+          ],
+          "deductions": [
+            "旁白/字幕规划覆盖不足"
+          ]
+        },
+        {
+          "name": "技术质量",
+          "score": 10,
+          "max": 10,
+          "evidence": [
+            "技术 QC verdict=PASS"
+          ],
+          "deductions": []
+        }
+      ],
+      "beats": 7,
+      "segments": 9,
+      "storyboard_rows": 9,
+      "rough_attempts": 1,
+      "rough_video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/rough_v1.mp4",
+      "contact_sheet": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/work_v1/contact_sheet.jpg",
+      "edl_match": true,
+      "delivery_manifest": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/09_delivery/delivery_manifest.json",
+      "delivery_report": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/09_delivery/DELIVERY_REPORT.md",
+      "model_stats": {
+        "calls": 1,
+        "prompt_tokens": 745,
+        "completion_tokens": 0,
+        "cost_usd": 0.0,
+        "cached_calls": 0
+      },
+      "workspace": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2",
+      "probe": {
+        "duration_sec": 29.821,
+        "width": 540,
+        "height": 960,
+        "fps": 29.731,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_rate": 48000
+      },
+      "artifacts": {
+        "story_brief": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/02_story/story_brief.json",
+          "exists": true,
+          "bytes": 5243
+        },
+        "shot_selection": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/03_selection/shot_selection.json",
+          "exists": true,
+          "bytes": 30615
+        },
+        "storyboard": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/04_storyboard/storyboard.json",
+          "exists": true,
+          "bytes": 21056
+        },
+        "edl": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/04_storyboard/edl.json",
+          "exists": true,
+          "bytes": 19062
+        },
+        "rough_video": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/rough_v1.mp4",
+          "exists": true,
+          "bytes": 2921537
+        },
+        "contact_sheet": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/work_v1/contact_sheet.jpg",
+          "exists": true,
+          "bytes": 112493
+        },
+        "edl_approved": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/edl_approved.json",
+          "exists": true,
+          "bytes": 19062
+        },
+        "render_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/06_final/render_report.json",
+          "exists": true,
+          "bytes": 5504
+        },
+        "technical_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/07_qc/technical_qc.json",
+          "exists": true,
+          "bytes": 1275
+        },
+        "editorial_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/08_editorial/editorial_qc.json",
+          "exists": true,
+          "bytes": 1999
+        },
+        "delivery_manifest": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/09_delivery/delivery_manifest.json",
+          "exists": true,
+          "bytes": 1888
+        },
+        "delivery_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/09_delivery/DELIVERY_REPORT.md",
+          "exists": true,
+          "bytes": 1301
+        }
+      }
+    },
+    {
+      "case": "narrative",
+      "workflow_id": "wf_20261210234830_a6f429ae",
+      "goal": "把这段有故事线的素材剪成30秒竖屏叙事短片，情绪从平静到冲突再到收束",
+      "status": "SUCCEEDED",
+      "total_seconds": 20.2,
+      "materials": [
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_build_chase.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_climax_burst.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_conflict_storm.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_establish_morning.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_extra_journey.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_extra_quiet.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_resolution_night.mp4",
+        "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/test_media/narrative/story_theme_city.mp4"
+      ],
+      "material_count": 8,
+      "final_video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/06_final/final.mp4",
+      "final_bytes": 52177478,
+      "video_sha256": "b42bd05b4e9ba69cabd7858b8d5869c9eff0191ed435a4e6d19d8fe40e36b8de",
+      "technical_verdict": "PASS",
+      "technical_findings": [
+        {
+          "level": "INFO",
+          "message": "时长守卫通过：成片 30.021s ≈ 计划 30.0s"
+        }
+      ],
+      "editorial_score": 92.4,
+      "editorial_verdict": "PASS",
+      "delivery_approved": true,
+      "dimensions": [
+        {
+          "name": "叙事逻辑",
+          "score": 25,
+          "max": 25,
+          "evidence": [
+            "节点覆盖 6/6",
+            "顺序=正确",
+            "开场=establish",
+            "结尾=resolution"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "镜头相关性",
+          "score": 15.4,
+          "max": 20,
+          "evidence": [
+            "平均选镜分 70.3",
+            "最低选镜分 58.2",
+            "镜头数 8"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "连续性",
+          "score": 20,
+          "max": 20,
+          "evidence": [
+            "连续性 verdict=PASS",
+            "unknown=5（不伪造 PASS）"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "节奏",
+          "score": 15,
+          "max": 15,
+          "evidence": [
+            "时长 CV=0.39",
+            "短镜头比例=0%",
+            "节点时长偏差=0%"
+          ],
+          "deductions": []
+        },
+        {
+          "name": "声音设计",
+          "score": 7.0,
+          "max": 10,
+          "evidence": [
+            "含原声轨",
+            "未发现源音轨结构性缺失（详细静音段见技术 QC）"
+          ],
+          "deductions": [
+            "旁白/字幕规划覆盖不足"
+          ]
+        },
+        {
+          "name": "技术质量",
+          "score": 10,
+          "max": 10,
+          "evidence": [
+            "技术 QC verdict=PASS"
+          ],
+          "deductions": []
+        }
+      ],
+      "beats": 6,
+      "segments": 8,
+      "storyboard_rows": 8,
+      "rough_attempts": 1,
+      "rough_video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/rough_v1.mp4",
+      "contact_sheet": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/work_v1/contact_sheet.jpg",
+      "edl_match": true,
+      "delivery_manifest": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/09_delivery/delivery_manifest.json",
+      "delivery_report": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/09_delivery/DELIVERY_REPORT.md",
+      "model_stats": {
+        "calls": 1,
+        "prompt_tokens": 698,
+        "completion_tokens": 0,
+        "cost_usd": 0.0,
+        "cached_calls": 0
+      },
+      "workspace": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae",
+      "probe": {
+        "duration_sec": 30.021,
+        "width": 540,
+        "height": 960,
+        "fps": 29.766,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_rate": 48000
+      },
+      "artifacts": {
+        "story_brief": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/02_story/story_brief.json",
+          "exists": true,
+          "bytes": 4626
+        },
+        "shot_selection": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/03_selection/shot_selection.json",
+          "exists": true,
+          "bytes": 26706
+        },
+        "storyboard": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/04_storyboard/storyboard.json",
+          "exists": true,
+          "bytes": 18548
+        },
+        "edl": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/04_storyboard/edl.json",
+          "exists": true,
+          "bytes": 16767
+        },
+        "rough_video": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/rough_v1.mp4",
+          "exists": true,
+          "bytes": 2958065
+        },
+        "contact_sheet": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/work_v1/contact_sheet.jpg",
+          "exists": true,
+          "bytes": 92976
+        },
+        "edl_approved": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/edl_approved.json",
+          "exists": true,
+          "bytes": 16767
+        },
+        "render_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/06_final/render_report.json",
+          "exists": true,
+          "bytes": 5116
+        },
+        "technical_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/07_qc/technical_qc.json",
+          "exists": true,
+          "bytes": 1275
+        },
+        "editorial_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/08_editorial/editorial_qc.json",
+          "exists": true,
+          "bytes": 2001
+        },
+        "delivery_manifest": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/09_delivery/delivery_manifest.json",
+          "exists": true,
+          "bytes": 1887
+        },
+        "delivery_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/09_delivery/DELIVERY_REPORT.md",
+          "exists": true,
+          "bytes": 1300
+        }
+      }
+    }
+  ]
+}

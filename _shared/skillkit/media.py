@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ def _run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
 def ffprobe(path: str | Path) -> dict[str, Any]:
     """返回 ffprobe JSON（format + streams）。失败抛 ProbeError。"""
     cmd = [
-        "ffprobe", "-v", "error", "-print_format", "json",
+        os.environ.get("KSK_FFPROBE") or "ffprobe", "-v", "error", "-print_format", "json",
         "-show_format", "-show_streams", str(path),
     ]
     p = _run(cmd)

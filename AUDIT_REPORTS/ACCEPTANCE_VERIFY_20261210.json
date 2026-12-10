@@ -1,0 +1,237 @@
+{
+  "schema": "ksk-acceptance-verify-v2",
+  "generated_at": "2026-12-10T23:49:13",
+  "cases": [
+    {
+      "case": "promo",
+      "workflow_id": "wf_20261210234752_84407ee9",
+      "probe": {
+        "duration_sec": 29.988,
+        "width": 540,
+        "height": 960,
+        "fps": 29.733,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_rate": 48000
+      },
+      "sha256_match": true,
+      "all_artifacts_exist": true,
+      "artifacts": {
+        "story_brief": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/02_story/story_brief.json",
+          "exists": true,
+          "bytes": 5810
+        },
+        "shot_selection": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/03_selection/shot_selection.json",
+          "exists": true,
+          "bytes": 33020
+        },
+        "storyboard": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/04_storyboard/storyboard.json",
+          "exists": true,
+          "bytes": 23713
+        },
+        "edl": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/04_storyboard/edl.json",
+          "exists": true,
+          "bytes": 21191
+        },
+        "rough_video": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/rough_v1.mp4",
+          "exists": true,
+          "bytes": 2828619
+        },
+        "contact_sheet": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/work_v1/contact_sheet.jpg",
+          "exists": true,
+          "bytes": 123149
+        },
+        "edl_approved": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/05_rough/edl_approved.json",
+          "exists": true,
+          "bytes": 21191
+        },
+        "render_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/06_final/render_report.json",
+          "exists": true,
+          "bytes": 5901
+        },
+        "technical_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/07_qc/technical_qc.json",
+          "exists": true,
+          "bytes": 1357
+        },
+        "editorial_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/08_editorial/editorial_qc.json",
+          "exists": true,
+          "bytes": 2030
+        },
+        "delivery_manifest": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/09_delivery/delivery_manifest.json",
+          "exists": true,
+          "bytes": 1888
+        },
+        "delivery_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/09_delivery/DELIVERY_REPORT.md",
+          "exists": true,
+          "bytes": 1301
+        }
+      }
+    },
+    {
+      "case": "interview",
+      "workflow_id": "wf_20261210234811_4529f6d2",
+      "probe": {
+        "duration_sec": 29.821,
+        "width": 540,
+        "height": 960,
+        "fps": 29.731,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_rate": 48000
+      },
+      "sha256_match": true,
+      "all_artifacts_exist": true,
+      "artifacts": {
+        "story_brief": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/02_story/story_brief.json",
+          "exists": true,
+          "bytes": 5243
+        },
+        "shot_selection": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/03_selection/shot_selection.json",
+          "exists": true,
+          "bytes": 30615
+        },
+        "storyboard": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/04_storyboard/storyboard.json",
+          "exists": true,
+          "bytes": 21056
+        },
+        "edl": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/04_storyboard/edl.json",
+          "exists": true,
+          "bytes": 19062
+        },
+        "rough_video": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/rough_v1.mp4",
+          "exists": true,
+          "bytes": 2921537
+        },
+        "contact_sheet": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/work_v1/contact_sheet.jpg",
+          "exists": true,
+          "bytes": 112493
+        },
+        "edl_approved": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/05_rough/edl_approved.json",
+          "exists": true,
+          "bytes": 19062
+        },
+        "render_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/06_final/render_report.json",
+          "exists": true,
+          "bytes": 5504
+        },
+        "technical_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/07_qc/technical_qc.json",
+          "exists": true,
+          "bytes": 1275
+        },
+        "editorial_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/08_editorial/editorial_qc.json",
+          "exists": true,
+          "bytes": 1999
+        },
+        "delivery_manifest": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/09_delivery/delivery_manifest.json",
+          "exists": true,
+          "bytes": 1888
+        },
+        "delivery_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234811_4529f6d2/09_delivery/DELIVERY_REPORT.md",
+          "exists": true,
+          "bytes": 1301
+        }
+      }
+    },
+    {
+      "case": "narrative",
+      "workflow_id": "wf_20261210234830_a6f429ae",
+      "probe": {
+        "duration_sec": 30.021,
+        "width": 540,
+        "height": 960,
+        "fps": 29.766,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_rate": 48000
+      },
+      "sha256_match": true,
+      "all_artifacts_exist": true,
+      "artifacts": {
+        "story_brief": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/02_story/story_brief.json",
+          "exists": true,
+          "bytes": 4626
+        },
+        "shot_selection": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/03_selection/shot_selection.json",
+          "exists": true,
+          "bytes": 26706
+        },
+        "storyboard": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/04_storyboard/storyboard.json",
+          "exists": true,
+          "bytes": 18548
+        },
+        "edl": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/04_storyboard/edl.json",
+          "exists": true,
+          "bytes": 16767
+        },
+        "rough_video": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/rough_v1.mp4",
+          "exists": true,
+          "bytes": 2958065
+        },
+        "contact_sheet": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/work_v1/contact_sheet.jpg",
+          "exists": true,
+          "bytes": 92976
+        },
+        "edl_approved": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/05_rough/edl_approved.json",
+          "exists": true,
+          "bytes": 16767
+        },
+        "render_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/06_final/render_report.json",
+          "exists": true,
+          "bytes": 5116
+        },
+        "technical_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/07_qc/technical_qc.json",
+          "exists": true,
+          "bytes": 1275
+        },
+        "editorial_qc": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/08_editorial/editorial_qc.json",
+          "exists": true,
+          "bytes": 2001
+        },
+        "delivery_manifest": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/09_delivery/delivery_manifest.json",
+          "exists": true,
+          "bytes": 1887
+        },
+        "delivery_report": {
+          "path": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234830_a6f429ae/09_delivery/DELIVERY_REPORT.md",
+          "exists": true,
+          "bytes": 1300
+        }
+      }
+    }
+  ]
+}

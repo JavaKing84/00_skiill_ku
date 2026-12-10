@@ -23,6 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "_shared"))
 sys.path.insert(0, str(ROOT / "06_techradar" / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
+from _preconditions import require_techradar_db  # noqa: E402
 
 from skillkit.inteldb import IntelDB, content_hash_for  # noqa: E402
 from skillkit import search as sx  # noqa: E402
@@ -156,6 +158,9 @@ def seed_entry(db, title, url, origin="fixture", extra=None, state="title_scanne
 
 
 def main() -> int:
+    blocked = require_techradar_db()
+    if blocked is not None:
+        return blocked
     httpd, base = start_server(ROOT)
     tmp_root = Path(tempfile.mkdtemp(prefix="qr_"))
 

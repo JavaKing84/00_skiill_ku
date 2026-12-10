@@ -1,18 +1,63 @@
-# Trae 适配说明（已验证：本机实测）
+# Trae 适配说明（2.0 实测口径）
 
-## 技能发现
-- 目录扫描：`C:\Users\<user>\.trae-cn\skills\<name>\SKILL.md`，按 frontmatter 的 `name`/`description` 自动触发。
-- 用户级规则：`~\.trae-cn\user_rules\*.md`，`alwaysApply: true` 的规则每条会话注入。
-- 库内 canonical 技能（`D:\00_skiill_ku\03_video` 等）不在扫描目录时，靠根 `AGENTS.md` + 规则中的显式路径 Read 触发。
+## 1. 技能发现
 
-## MCP 配置
-- 文件：`~\.trae-cn\mcp.json`，键 `mcpServers`。
-- 支持 stdio（command/args/env）与 HTTP（url/headers）两种；本机 4 个服务器均已注册。
-- 禁令：无人值守不得修改该活动文件；变更只能生成候选片段 + 备份说明。
+- Trae CN 技能目录：`~/.trae-cn/skills/<name>/SKILL.md`，按 frontmatter `name`/`description` 触发。
+- 库内 `skills/` 是标准入口；`03_video/SKILL.md` 是 canonical 规则。
+- 2.0 起，视频/任务/能力优先通过 **MCP 工具**调用，不再依赖模型手工读几十个 SKILL.md。
 
-## 插件
-- 插件市场提供 lark / github / office / deployment 等，能力随插件安装出现；插件不可拷出本生态，迁移时查 CAPABILITY_REGISTRY 的 alternatives。
+## 2. MCP Server（本仓库实现）
 
-## 本机实测证据
-- folo MCP 调用返回缺 session token；reddit MCP 返回匿名 RSS 终止（2026-11-17，见 _reports/AUDIT_REPORT.md §3）。
-- ffmpeg/python/node 均在 PATH，版本见审计报告 §1。
+```bash
+# 手工启动（stdio；Trae 会以同样方式拉起）
+scripts/ksk-mcp
+```
+
+- 协议：JSON-RPC 2.0 / MCP `2024-11-05`，newline-delimited stdio。
+- 工具：15 个（doctor/capabilities/plan/run/video_produce/video_analyze/status/resume/pause/cancel/approve/model_status/plugin_*）。
+- 证据：`tests/test_ksk_mcp.py`（initialize/tools list/tools call/ping/error）与
+  `tests/test_ksk_mcp_video.py`（真实视频生产到 SUCCEEDED）。
+
+## 3. Trae 配置
+
+```bash
+scripts/ksk install-trae          # 只写候选
+scripts/ksk install-trae --apply  # 备份并合并 ~/.trae-cn/mcp.json
+```
+
+候选结构：
+
+```json
+{
+  "mcpServers": {
+    "00-skill-ku": {
+      "command": "<repo>/.venv/bin/python",
+      "args": ["-m", "ksk_platform.mcp_server"],
+      "cwd": "<repo>",
+      "env": {"KSK_RUNTIME_DIR": "<repo>/.ksk", "PYTHONPATH": "<repo>"}
+    }
+  }
+}
+```
+
+- 部分 Trae 版本在 UI/globalStorage 管理 MCP，不直接读 `~/.trae-cn/mcp.json`；此时按相同
+  command/args/env 在 MCP 设置中添加即可。
+- 不修改活动配置，除非显式 `--apply`（有 `.bak` 备份）。
+- 重启 Trae 后检查工具列表；未出现时先看 MCP 日志与 `scripts/ksk-mcp` stderr。
+
+## 4. 推荐使用
+
+```text
+检查所有专业能力              -> ksk_capabilities / ksk_doctor
+分析这个参考视频              -> ksk_video_analyze
+使用我的素材做 60 秒宣传片     -> ksk_video_produce
+检查任务执行状态              -> ksk_status
+恢复上次失败的工作流          -> ksk_resume --retry-failed
+安装/检查插件                 -> ksk_plugin_list / ksk_plugin_check
+```
+
+## 5. 边界
+
+- 不自动公开发布视频；发布只 dry-run/人工批准。
+- 没有视觉模型时不看帧；没有 ASR 时不假装知道台词切点。
+- 真实素材授权状态必须由用户给出；测试 sidecar 的 `owned` 只适用于合成素材。

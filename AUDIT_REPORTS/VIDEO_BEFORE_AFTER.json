@@ -1,0 +1,47 @@
+{
+  "schema": "video-before-after-v2",
+  "workflow_id": "wf_20261210234752_84407ee9",
+  "case": "30s vertical tech promo",
+  "before": {
+    "description": "filename-order equal-duration concatenation (pre-upgrade behavior)",
+    "video": "/home/user/Dev/Projects/pyproject/00_skill_ku/_reports/video_comparison/baseline.mp4",
+    "segments": 8,
+    "beats_covered": 0,
+    "technical_qc": "PASS",
+    "editorial_score": 46.0,
+    "editorial_verdict": "FAIL",
+    "delivery_approved": false,
+    "dimensions": {
+      "叙事逻辑": 0.0,
+      "镜头相关性": 11.7,
+      "连续性": 10.0,
+      "节奏": 7.3,
+      "声音设计": 7.0,
+      "技术质量": 10
+    }
+  },
+  "after": {
+    "description": "Story Brief -> explainable selection -> Storyboard/EDL -> rough gate -> final",
+    "video": "/home/user/Dev/Projects/pyproject/00_skill_ku/.ksk/workspaces/wf_20261210234752_84407ee9/06_final/final.mp4",
+    "segments": 10,
+    "beats_covered": 7,
+    "technical_qc": "PASS",
+    "editorial_score": 93.0,
+    "editorial_verdict": "PASS",
+    "delivery_approved": true,
+    "dimensions": {
+      "叙事逻辑": 25,
+      "镜头相关性": 18.0,
+      "连续性": 18.0,
+      "节奏": 15,
+      "声音设计": 7.0,
+      "技术质量": 10
+    }
+  },
+  "improvement": {
+    "editorial_points": 47.0,
+    "beats_covered_delta": 7,
+    "before_has_reasons": false,
+    "after_has_reasons": true
+  }
+}

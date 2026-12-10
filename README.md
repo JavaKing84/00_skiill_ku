@@ -1,119 +1,203 @@
-# 我的 Skill 库（D:\00_skiill_ku）
+# 00_skiill_ku 2.0 — Agent 插件平台 + AI 视频导演
 
-按领域分目录的个人 AI 能力库。每个域一个文件夹，自带 `SKILL.md`（给模型看）和 README（给人看）；
-脚本、SQLite 情报库、浏览器内核、测试全部在库内，换客户端时整库可搬。
-
-> 重构时间：2026-11-21　·　结构版本：01–06 域目录
-> 换客户端或接手前，先读 [AGENTS.md](./AGENTS.md)（模型入口 / 路由表 / 重建 SOP）。
+> 升级日期：2026-12-09（初版）· 验收：2026-12-10
+> 定位：不再是一本给模型读的操作手册，而是一个可以被 Trae / MCP 客户端直接调用的**插件运行时**：
+> 能力注册 → 意图识别 → DAG 调度 → 任务状态 → 插件管理 → 模型路由 → 视频导演 → 双重 QC。
 
 ---
 
-## 目录总览
+## 1. 现在能做什么
 
-| 目录 | 领域 | 里面有什么 | 入口 |
-|---|---|---|---|
-| `01_crawler\` | 爬虫 / 反爬 | P0–P5 协议、WS-01~08 八篇分册、7 个收藏仓库、**Playwright + Camoufox 内核（3.8 GB）** | [SKILL.md](./01_crawler/SKILL.md) |
-| `02_jobsearch\` | 求职 | job_radar 源仓库 + 已安装技能壳副本 + 运行时说明 | [README.md](./02_jobsearch/README.md) |
-| `03_video\` | 视频 | 素材验证 / 参考分析 / 渲染 / QC / 发布 dry-run 等 24 个脚本 + 素材下载器 + aitoearn 14 子技能 | [SKILL.md](./03_video/SKILL.md) |
-| `04_design\` | 设计 / PPT | 花叔 Design v3.4.2：HTML 原型、Deck、信息图、导出可编辑 PPTX | [SKILL.md](./04_design/SKILL.md) |
-| `05_school\` | 学校技能 | iDeal 工作室 70 个 SKILL.md：需求 / 数据库 / SQL 转后端 / 原型转应用 / Go / Java / 安全 / 科研 —— 逐个说明见 [SKILLS_GUIDE.md](./05_school/SKILLS_GUIDE.md) | [SKILL.md](./05_school/SKILL.md) |
-| `06_techradar\` | 技术情报 | 23 个采集/检索/维护脚本 + SQLite 情报库（1,353 条 / 255 篇正文）+ 4 个计划任务 | [SKILL.md](./06_techradar/SKILL.md) |
-| `07_bossauto\` | BOSS 自动投递 | Chrome CDP + boss-helper：额度计划、资产校验、重试与额度用尽安全挂起 | [SKILL.md](./07_bossauto/SKILL.md) |
-| `00_library_architect\` | 库维护 | 审计、重构、迁移本库自身的协议 | [SKILL.md](./00_library_architect/SKILL.md) |
-| `_shared\skillkit\` | 共享底座 | 去重、限速、清单、情报库、FTS、生命周期等 13 个模块 | [README.md](./_shared/README.md) |
-| `adapters\` | 客户端适配 | trae / workbuddy / claude-code / loomi / generic-agent / 飞书平替 | [README.md](./adapters/README.md) |
-| `tests\` | 测试 | 13 套测试 + 触发用例 | [TEST_REPORT.md](./_reports/TEST_REPORT.md) |
+| 能力 | 入口 | 状态 |
+|---|---|---|
+| Trae / MCP 客户端调用统一工具 | `scripts/ksk-mcp`（stdio JSON-RPC，15 tools） | MCP 协议已实测；Trae UI 工具列表待重启确认 |
+| 一句话生成视频工作流 | `ksk_video_produce` / `scripts/ksk video produce` | 已实测 3 类素材 |
+| 素材理解（镜头/音频/质量/缓存） | `video.material_ingest` | 已实测 |
+| Story Brief（故事先行） | `video.story_brief` | 已实测 |
+| 可解释选镜（评分+理由+证据） | `video.shot_select` | 已实测 |
+| Storyboard / EDL | `video.storyboard` | 已实测 |
+| 低清粗剪 + 联系表 + 叙事门禁 | `video.rough_cut` | 已实测 |
+| 精剪 + 技术 QC + Editorial QC | `video.final_render` / `video.technical_qc` / `video.editorial_qc` | 已实测 |
+| 任务查询/暂停/恢复/取消/审批 | `ksk_status` / `ksk_resume` / `ksk_pause` / `ksk_cancel` / `ksk_approve` | 单元测试 + MCP 测试 |
+| 插件健康/依赖/权限/冲突/锁定 | `scripts/ksk plugins ...` | 已实测 |
+| 模型路由/费用/缓存/预算/降级 | `ksk_platform/router.py` | 本地假 provider 实测；真实 DeepSeek 需配置密钥 |
+| 爬虫正文抽取兼容接入 | `crawler.extract_article` | 本地 HTML 实测 |
+| 技术情报检索 | `techradar.query` | **BLOCKED**：克隆缺少 `06_techradar/data/techradar.db` |
+| 设计系统 | `design.produce` | **BLOCKED**：本克隆没有 `04_design/` |
 
-根目录另有：`AGENTS.md`（模型入口）、`CAPABILITY_REGISTRY.yaml`（27 项能力与实测状态）、
-`INSTALLATION_GUIDE.md`（新机器重建）、`VERIFICATION_RULES.md`（验收语义）、`CHANGELOG.md`（变更历史）。
+完整状态与证据见 [`CAPABILITY_REGISTRY.yaml`](./CAPABILITY_REGISTRY.yaml)。
 
 ---
 
-## 标准技能索引（`skills/`，2026-11-25 新增）
+## 2. 快速开始（Ubuntu 24.04）
 
-`skills/` 是面向 npx / Agent 客户端的标准聚合层：只放 `SKILL.md` + `CHANGELOG.md`，
-通过相对路径映射到原有域目录，**不移动、不复制业务脚本**，老命令原地可用。
+```bash
+cd 00_skill_ku
 
-| 技能 | 版本 | 领域 | 触发词（节选） | 映射到 |
-|---|---|---|---|---|
-| `03-video-pipeline` | 1.0.0 | 视频 | 剪辑 / 成片 / 字幕 / 配音 / QC / 发布预览 | `03_video/` |
-| `01-crawler` | 1.0.0 | 爬虫 | 抓取 / 采集 / 反爬 / 登录态 / 找素材 | `01_crawler/` |
-| `60s-api` | 1.0.0 | 数据源 | 每日新闻 / 热搜 / 天气 / 农历 / 翻译 | `skills/data/60s-api/scripts/fetch.py` |
+# 1) 隔离环境 + 固定依赖
+bash scripts/install.sh
 
-```powershell
-# 机器可读索引（扫描 skills/ 自动生成）
-& $PY _shared\build_skills_index.py        # 输出 skills.json
+# 2) 环境/注册表/插件/模型状态
+scripts/ksk doctor
+scripts/ksk capabilities --domain video
 
-# npx 识别验证
-npx -y skills add D:\00_skiill_ku --list   # 实测识别 10 个技能
+# 3) 生成 Trae MCP 配置（先只写候选；--apply 会备份并合并 ~/.trae-cn/mcp.json）
+scripts/ksk install-trae
+scripts/ksk install-trae --apply
 
-# 60s API 真实调用（主域名失败会自动回退公共实例）
-& $PY skills\data\60s-api\scripts\fetch.py --endpoint 60s
+# 4) 一句话做视频
+scripts/ksk video produce "制作30秒竖屏科技产品宣传片，突出快和省" \
+  --materials a.mp4 b.mp4 c.mp4 --duration 30 --aspect 9:16 --video-type promo
+
+# 5) 查状态/恢复
+scripts/ksk status --workflow <id>
+scripts/ksk resume <id> --retry-failed
 ```
 
-`.agents/skills/` 下已建立三个目录联接（Junction）指向 `skills/`，供只认 `.agents/skills/` 约定的客户端加载。
+Windows：使用 `py -m venv .venv`、`.venv\Scripts\python.exe -m ksk_platform.cli`；
+ffmpeg 放 PATH 或设 `KSK_FFMPEG` / `KSK_FFPROBE`。通用执行器不硬编码 Windows 路径。
 
 ---
 
-## 怎么用
+## 3. 架构
 
-**1）直接说需求（自动触发）**
-装在 Trae 的 4 个壳会命中关键词：
-
-- “抓一下这个网站 / 批量下载素材” → `01_crawler` + 素材下载器
-- “最近 VLA 有什么新进展 / 调研这个开源项目” → `06_techradar`
-- “把素材剪成 60 秒竖屏 / 检查成片黑屏” → `03_video`
-- “做个 PPT / App 原型 / 信息图” → `04_design`
-
-`02_jobsearch` 和 `05_school` 没有装壳，需要点名文件，例如“按 `05_school\SKILL.md` 做数据库设计”。
-
-**2）手动点菜（最可控）**
-直接引用 `SKILL.md` 路径，或自己跑脚本：
-
-```powershell
-$PY = "D:\00_skiill_ku\.venv\Scripts\python.exe"
-
-# 查本地情报（只读）
-& $PY D:\00_skiill_ku\06_techradar\scripts\radar_query.py `
-  --db D:\00_skiill_ku\06_techradar\data\techradar.db --since 2026-11-01 --limit 20
-
-# 系统 / 数据库 / 定时任务状态
-& $PY D:\00_skiill_ku\06_techradar\scripts\scheduler.py --action status
-
-# 成片质检
-& $PY D:\00_skiill_ku\03_video\scripts\video_qc.py --video 成片.mp4 --out qc\
+```text
+Trae / CLI / MCP 客户端
+        ↓
+MCP Server (ksk_platform/mcp_server.py, 15 tools, stdio JSON-RPC)
+        ↓
+Global Orchestrator (intent → capability plan → workflow)
+        ↓
+DAG Scheduler (SQLite: PENDING/READY/RUNNING/WAITING_APPROVAL/PAUSED/
+               RETRYING/SUCCEEDED/FAILED/CANCELLED/BLOCKED)
+        ↓
+Capability Registry (CAPABILITY_REGISTRY.yaml, runtime-read)
+        ↓
+Python executors + subprocess adapters (既有脚本不改)
+        ↓
+Plugin Manager · Model Router · Video Director
 ```
 
-**3）后台自跑**
-四个 Windows 计划任务（daily / weekly / monthly / quarterly），入口在 `06_techradar\scripts\tasks\`。
-下次 `TechRadar_Daily` 触发时间用 `scheduler.py --action status` 查。
+关键事实：
+
+- **注册表被代码读取**：`ksk_platform/registry.py` 校验 entrypoint、健康检查；`Orchestrator.plan()` 拒绝未注册/不可执行能力。
+- **状态持久化**：`.ksk/ksk.db`，进程重启后可查历史、恢复 RUNNING/FAILED。
+- **不是 if/else 调度**：DAG 校验环、并发、优先级、依赖、超时、有限重试、降级、审批、暂停/恢复/取消。
+- **模型路由不伪造视觉**：只有声明 `supports_vision: true` 的模型才接收图片；DeepSeek 默认文本。
+- **视频不是提示词拼接**：每个镜头必须关联故事节点、评分、理由与证据；粗剪门禁不合格自动重排。
 
 ---
 
-## 现在能做什么，不能做什么
+## 4. 视频导演 2.0
 
-| 状态 | 能力 |
-|---|---|
-| ✅ 可用 | 公开源采集与去重、FTS5 检索、正文回源（255 篇 / 243 ok）、生命周期维护、视频渲染与 QC、花叔 Deck 导出、爬虫协议与内核、BOSS 投递计划与安全挂起 |
-| ⚠️ 半通 | 真实发布（只有 dry-run）、受限安全站（The Record / Packet Storm 仍被拦）、双通道的认证通道、BOSS 实际投递成功率（受平台额度/登录态影响） |
-| ❌ 阻塞 | Reddit 出口 IP 被 403（浏览器登录态可读部分技术板块）；Folo 官方令牌未配置（当前走浏览器登录态） |
-| ⚠️ 运维注意 | `TechRadar_Daily` 已修复假空转（11-24 run_id=15 inserted=150）；11-23/11-24 早班因主机休眠漏跑，已开启 StartWhenAvailable / WakeToRun |
+```text
+素材理解 → Story Brief → 可解释选镜 → Storyboard → EDL
+→ 低清粗剪 + 联系表 + 连续性/Editorial 门禁
+→ 正式渲染 → 技术 QC → Editorial QC → 交付清单
+```
+
+产物（`.ksk/workspaces/<workflow_id>/`）：
+
+- `02_story/story_brief.json|md`
+- `03_selection/shot_selection.json`
+- `04_storyboard/storyboard.json|md`、`edl.json`
+- `05_rough/rough_v1.mp4`、`05_rough/work_v1/contact_sheet.jpg`、`edl_approved.json`
+- `06_final/final.mp4`、`render_report.json`
+- `07_qc/video_qc.json|md`
+- `08_editorial/editorial_qc.json|md`
+- `09_delivery/delivery_manifest.json`、`DELIVERY_REPORT.md`
+
+Editorial 100 分制：叙事逻辑 25 / 镜头相关性 20 / 连续性 20 / 节奏 15 / 声音设计 10 / 技术质量 10。
+80 分为建议通过线；严重叙事断裂、对白词中被切、素材授权未确认、技术硬错误时总分再高也 FAIL。
+自动评分不是人类审美判断，交付前必须人工看片。
+
+真实对比：同一 30s 素材，旧式文件名等长拼接 46.0 分 / 0 节点；导演链路 93.0 分 / 7 节点。
+见 [`AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md`](./AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md)。
 
 ---
 
-## 这次重构做了什么
+## 5. 目录
 
-| 旧路径 | 新路径 |
+| 目录 | 内容 |
 |---|---|
-| `D:\00_skiill_ku\00_crawl_Skills` | `D:\00_skiill_ku\01_crawler` |
-| `D:\00_skiill_ku\01_jobsearch_Skills` | `D:\00_skiill_ku\02_jobsearch` |
-| `D:\00_skiill_ku\02_video_pipeline` | `D:\00_skiill_ku\03_video` |
-| `D:\00_skiill_ku\04_huashu_design` | `D:\00_skiill_ku\04_design` |
-| `D:\00_skiill_ku\05_idealskills` | `D:\00_skiill_ku\05_school` |
-| `D:\00_skiill_ku\03_techradar` | `D:\00_skiill_ku\06_techradar` |
-| `D:\00_skiill_ku\00_personal_ai_skill_architect` | `D:\00_skiill_ku\00_library_architect` |
-| `D:\00_toolbox\00_crawl_Skills\{Playwright,Camoufox}` | `D:\00_skiill_ku\01_crawler\runtime\{Playwright,Camoufox}` |
+| `ksk_platform/` | 插件运行时、调度、状态、路由、MCP、插件管理、视频导演 |
+| `ksk_platform/video/` | 素材理解、Story、选镜、连续性、Storyboard/EDL、粗剪、Editorial QC |
+| `scripts/` | `ksk` CLI、`ksk-mcp`、安装/更新/卸载/健康检查 |
+| `mcp/` | MCP manifest 与 Trae 配置模板 |
+| `03_video/` | 既有视频脚本、aitoearn 文档、素材/BGM 许可 |
+| `01_crawler/` | 爬虫协议与脚本（兼容接入） |
+| `06_techradar/` | 技术情报脚本；数据库需本地恢复 |
+| `07_bossauto/` | BOSS 投递（Windows/Node，未纳入本轮运行时） |
+| `tests/` | 平台单元测试、MCP 协议测试、3 类视频 E2E、前后对比 |
+| `AUDIT_REPORTS/` | 升级前审计、插件核查、前后对比、最终报告 |
+| `_shared/` | skillkit 共享底座（旧脚本仍使用） |
 
-- 素材下载器与 aitoearn 文档已复制进 `03_video`（库内为源，客户端 `skills\` 为安装壳）。
-- 迁移前快照与逐条映射在 `_backup\20261121_refactor\`（`MOVE_MANIFEST.csv`）。
-- `_reports\` 与 `AUDIT_REPORTS\` 中的旧路径是历史记录，未追改。
+> `04_design/`、`05_school/` 不在当前克隆中；README 旧版把它们列为已存在是过期信息。
+> 相关能力在注册表中标记 BLOCKED，不伪造 PASS。
+
+---
+
+## 6. 测试与证据
+
+```bash
+# 全量（旧 13 套 + 2.0 平台/视频）
+.venv/bin/python tests/run_all.py
+# 2026-12-10 实测：PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0
+# 报告：_reports/TEST_REPORT_20261210_235244.md
+# BLOCKED = 缺本地 techradar.db 或未安装客户端壳/规则，未执行断言，不冒充 PASS
+
+# 平台层
+.venv/bin/python tests/test_ksk_registry.py
+.venv/bin/python tests/test_ksk_state.py
+.venv/bin/python tests/test_ksk_dag.py
+.venv/bin/python tests/test_ksk_intent.py
+.venv/bin/python tests/test_ksk_router.py
+.venv/bin/python tests/test_ksk_plugin_manager.py
+.venv/bin/python tests/test_ksk_video_director.py
+
+# 真实 MCP
+.venv/bin/python tests/test_ksk_mcp.py
+.venv/bin/python tests/test_ksk_mcp_video.py
+
+# 3 类素材端到端（promo / interview / narrative）
+.venv/bin/python tests/test_ksk_video_e2e.py
+
+# 升级前后对比（真实基线渲染）
+.venv/bin/python tests/compare_before_after.py
+```
+
+测试媒体由 `tests/make_video_fixtures.py` 用 FFmpeg lavfi 本地合成，无第三方版权素材；
+sidecar 只标注 `license_status=owned` 与测试标签，不作为视觉分析结果。
+
+2026-12-10 真实验收（3 类 30s 竖屏，540x960，PyAV 独立探测）：
+
+| 案例 | 工作流 | 时长 | 段/节点 | 技术 QC | Editorial | 交付 |
+|---|---|---|---:|---|---:|---|
+| 科技产品宣传片 | `wf_20261210234752_84407ee9` | 29.988s | 10/7 | PASS | 93.0 | 是 |
+| 人物访谈故事 | `wf_20261210234811_4529f6d2` | 29.821s | 9/7 | PASS | 92.3 | 是 |
+| 叙事短片 | `wf_20261210234830_a6f429ae` | 30.021s | 8/6 | PASS | 92.4 | 是 |
+
+证据：`AUDIT_REPORTS/ACCEPTANCE_20261210.json`、`AUDIT_REPORTS/ACCEPTANCE_VERIFY_20261210.json`。
+成片、联系表、Story Brief、Storyboard、EDL、双层 QC 均在 `.ksk/workspaces/<workflow_id>/`。
+
+---
+
+## 7. 安全边界
+
+- 第三方安装默认 dry-run；需 `--approve`，声明权限的还需 `--allow-permissions`。
+- 系统工具不自动 sudo；不修改活动 Trae 配置，除非显式 `--apply`（有备份）。
+- 不自动公开发布视频；发布只做 dry-run / 人工批准。
+- 报告与日志不写 API Key / Cookie / 密码；只写环境变量名。
+- 没有真实执行/产物时，状态只能是 NOT_TESTED / BLOCKED，禁止写 PASS。
+
+---
+
+## 8. 文档
+
+- [AGENTS.md](./AGENTS.md) — 模型/Agent 入口与运行时协议
+- [INSTALLATION_GUIDE.md](./INSTALLATION_GUIDE.md) — 新机器安装与 Trae 接入
+- [VERIFICATION_RULES.md](./VERIFICATION_RULES.md) — 验收语义与证据规则
+- [CHANGELOG.md](./CHANGELOG.md) — 2.0 变更
+- [AUDIT_REPORTS/PLUGIN_PLATFORM_AUDIT.md](./AUDIT_REPORTS/PLUGIN_PLATFORM_AUDIT.md) — 升级前审计
+- [AUDIT_REPORTS/PLUGIN_RESEARCH.md](./AUDIT_REPORTS/PLUGIN_RESEARCH.md) — 外部插件与 DSH 核查
+- [AUDIT_REPORTS/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md](./AUDIT_REPORTS/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md) — 最终交付报告

@@ -5,9 +5,9 @@
 # avoid: 负向用例中不应触发的规则，其规则文件的"负向触发"段必须包含 tokens
 schema: trigger-cases-v1
 rules:
-  video: "C:\\Users\\26808\\.trae-cn\\user_rules\\rule-1794927301000.md"
-  crawl: "C:\\Users\\26808\\.trae-cn\\user_rules\\rule-1794927302000.md"
-  techradar: "C:\\Users\\26808\\.trae-cn\\user_rules\\rule-1794927303000.md"
+  video: "~/.trae-cn/user_rules/video-routing.md"
+  crawl: "~/.trae-cn/user_rules/crawl-routing.md"
+  techradar: "~/.trae-cn/user_rules/techradar-routing.md"
 cases:
   # ---------------- 视频 15 正向 ----------------
   - {id: V01, expect: video, tokens: [剪辑], text: 帮我剪辑这段视频}

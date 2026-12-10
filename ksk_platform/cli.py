@@ -1,0 +1,281 @@
+"""Command-line interface for the 00_skiill_ku platform."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .config import RUNTIME_DIR, ensure_runtime_dirs
+from .orchestrator import Orchestrator, _trae_config_candidate
+
+
+def _print(data) -> None:
+    print(json.dumps(data, ensure_ascii=False, indent=2, default=str))
+
+
+def _inputs(a) -> dict:
+    data = {}
+    for key in ("materials", "duration", "aspect", "width", "height", "fps",
+                "video_type", "audience", "style", "script", "platform", "budget_usd",
+                "url", "file", "text", "limit"):
+        val = getattr(a, key, None)
+        if val not in (None, ""):
+            data[key] = val
+    if getattr(a, "bgm", None):
+        data["bgm"] = json.loads(a.bgm)
+    return data
+
+
+def _summary(result: dict) -> dict:
+    if "tasks" not in result:
+        return result
+    return {
+        "workflow_id": result.get("workflow_id"),
+        "status": result.get("status"),
+        "tasks": [{"task_id": t["task_id"], "status": t["status"],
+                   "capability": t["capability_id"], "error": t.get("error")}
+                  for t in result.get("tasks", [])],
+        "model_stats": result.get("model_stats"),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ensure_runtime_dirs()
+    ap = argparse.ArgumentParser(prog="ksk", description="00_skiill_ku plugin platform")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("doctor", help="environment + registry + plugin health")
+    p_caps = sub.add_parser("capabilities", help="list capabilities")
+    p_caps.add_argument("--domain", default="")
+
+    for name in ("plan", "run"):
+        p = sub.add_parser(name, help=f"{name} a goal")
+        p.add_argument("goal")
+        p.add_argument("--materials", nargs="+", default=[])
+        p.add_argument("--duration", type=float)
+        p.add_argument("--aspect", default="")
+        p.add_argument("--width", type=int)
+        p.add_argument("--height", type=int)
+        p.add_argument("--fps", type=int)
+        p.add_argument("--video-type", dest="video_type", default="")
+        p.add_argument("--audience", default="")
+        p.add_argument("--style", default="")
+        p.add_argument("--script", default="")
+        p.add_argument("--platform", default="")
+        p.add_argument("--bgm", default="", help='JSON: {"path": "...", "gain_db": -14}')
+        p.add_argument("--budget-usd", dest="budget_usd", type=float, default=None)
+        p.add_argument("--no-wait", action="store_true", help="persist only; run with resume")
+        p.add_argument("--workers", type=int, default=3)
+        p.add_argument("--url", default="")
+        p.add_argument("--file", default="")
+        p.add_argument("--text", default="")
+        p.add_argument("--limit", type=int)
+
+    p_st = sub.add_parser("status", help="workflow/task status")
+    p_st.add_argument("--workflow", default="")
+    p_st.add_argument("--task", default="")
+    p_res = sub.add_parser("resume", help="resume a workflow")
+    p_res.add_argument("workflow")
+    p_res.add_argument("--retry-failed", action="store_true")
+    p_res.add_argument("--workers", type=int, default=3)
+    p_pause = sub.add_parser("pause")
+    p_pause.add_argument("workflow")
+    p_cancel = sub.add_parser("cancel")
+    p_cancel.add_argument("workflow")
+    p_appr = sub.add_parser("approve")
+    p_appr.add_argument("task")
+    p_appr.add_argument("--note", default="")
+
+    sub.add_parser("models", help="model routes, probe and token/cost stats")
+
+    p_pl = sub.add_parser("plugins", help="plugin manager")
+    pl_sub = p_pl.add_subparsers(dest="plug_cmd", required=True)
+    pl_sub.add_parser("list")
+    p_search = pl_sub.add_parser("search")
+    p_search.add_argument("query")
+    pl_sub.add_parser("health")
+    pl_sub.add_parser("conflicts")
+    pl_sub.add_parser("lock")
+    p_ref = pl_sub.add_parser("refresh")
+    p_ref.add_argument("--ids", nargs="+", default=[])
+    p_info = pl_sub.add_parser("check")
+    p_info.add_argument("plugin_id")
+    p_inst = pl_sub.add_parser("install")
+    p_inst.add_argument("plugin_id")
+    p_inst.add_argument("--approve", action="store_true")
+    p_inst.add_argument("--allow-permissions", action="store_true")
+    p_inst.add_argument("--no-dry-run", action="store_true")
+    p_un = pl_sub.add_parser("uninstall")
+    p_un.add_argument("plugin_id")
+    p_un.add_argument("--approve", action="store_true")
+    p_up = pl_sub.add_parser("update")
+    p_up.add_argument("plugin_id")
+    p_up.add_argument("--approve", action="store_true")
+    p_up.add_argument("--allow-permissions", action="store_true")
+    p_up.add_argument("--no-dry-run", action="store_true")
+
+    p_v = sub.add_parser("video", help="video director commands")
+    v_sub = p_v.add_subparsers(dest="video_cmd", required=True)
+    p_vp = v_sub.add_parser("produce")
+    p_vp.add_argument("goal")
+    p_vp.add_argument("--materials", nargs="+", required=True)
+    p_vp.add_argument("--duration", type=float)
+    p_vp.add_argument("--aspect", default="9:16")
+    p_vp.add_argument("--width", type=int)
+    p_vp.add_argument("--height", type=int)
+    p_vp.add_argument("--fps", type=int)
+    p_vp.add_argument("--video-type", dest="video_type", default="")
+    p_vp.add_argument("--audience", default="")
+    p_vp.add_argument("--style", default="")
+    p_vp.add_argument("--script", default="")
+    p_vp.add_argument("--platform", default="")
+    p_vp.add_argument("--bgm", default="")
+    p_vp.add_argument("--budget-usd", dest="budget_usd", type=float)
+    p_vp.add_argument("--no-wait", action="store_true")
+    p_vp.add_argument("--workers", type=int, default=3)
+    p_va = v_sub.add_parser("analyze")
+    p_va.add_argument("--materials", nargs="+", required=True)
+
+    p_trae = sub.add_parser("install-trae", help="write/merge Trae MCP config")
+    p_trae.add_argument("--apply", action="store_true")
+
+    p_mcp = sub.add_parser("mcp", help="run MCP stdio server")
+    _ = p_mcp
+
+    a = ap.parse_args(argv)
+    orch = Orchestrator()
+
+    if a.cmd == "doctor":
+        _print(orch.doctor())
+        return 0
+    if a.cmd == "capabilities":
+        caps = orch.capabilities()
+        if a.domain:
+            caps = [c for c in caps if c.get("domain") == a.domain]
+        _print({"count": len(caps), "capabilities": caps})
+        return 0
+    if a.cmd == "plan":
+        _print(orch.plan(a.goal, _inputs(a)))
+        return 0
+    if a.cmd == "run":
+        result = orch.run(a.goal, _inputs(a), wait=not a.no_wait, max_workers=a.workers)
+        _print(_summary(result) if a.no_wait is False else result)
+        return 0 if result.get("status") in ("SUCCEEDED", "PENDING") else 1
+    if a.cmd == "status":
+        if a.task:
+            _print(orch.status_task(a.task))
+        elif a.workflow:
+            _print(orch.status(a.workflow))
+        else:
+            _print({"workflows": orch.list_workflows()})
+        return 0
+    if a.cmd == "resume":
+        result = orch.resume(a.workflow, retry_failed=a.retry_failed, max_workers=a.workers)
+        _print(result)
+        return 0 if result.get("status") == "SUCCEEDED" else 1
+    if a.cmd == "pause":
+        _print(orch.pause(a.workflow))
+        return 0
+    if a.cmd == "cancel":
+        _print(orch.cancel(a.workflow))
+        return 0
+    if a.cmd == "approve":
+        _print(orch.approve(a.task, note=a.note))
+        return 0
+    if a.cmd == "models":
+        _print(orch.model_status())
+        return 0
+    if a.cmd == "plugins":
+        pm = orch.plugins
+        if a.plug_cmd == "list":
+            _print({"plugins": pm.list(), "conflicts": pm.conflicts()})
+        elif a.plug_cmd == "search":
+            _print({"query": a.query, "results": pm.search(a.query)})
+        elif a.plug_cmd == "health":
+            _print(pm.health())
+        elif a.plug_cmd == "conflicts":
+            _print({"conflicts": pm.conflicts()})
+        elif a.plug_cmd == "refresh":
+            _print(pm.refresh_metadata(a.ids or None))
+        elif a.plug_cmd == "check":
+            _print(pm.info(a.plugin_id))
+        elif a.plug_cmd == "install":
+            _print(pm.install(a.plugin_id, dry_run=not a.no_dry_run,
+                              approve=a.approve, allow_permissions=a.allow_permissions))
+        elif a.plug_cmd == "uninstall":
+            _print(pm.uninstall(a.plugin_id, approve=a.approve))
+        elif a.plug_cmd == "update":
+            _print(pm.update(a.plugin_id, dry_run=not a.no_dry_run,
+                             approve=a.approve, allow_permissions=a.allow_permissions))
+        elif a.plug_cmd == "lock":
+            _print(pm.lock())
+        return 0
+    if a.cmd == "video":
+        if a.video_cmd == "analyze":
+            from .video.materials import analyze_materials, public_shot_catalog
+            out = RUNTIME_DIR / "workspaces" / "_analysis"
+            res = analyze_materials(a.materials, out / "frames")
+            _print({"summary": {"files": len(res["materials"]),
+                                "shots": sum(m["shot_count"] for m in res["materials"]),
+                                "total_duration": res["total_duration"]},
+                    "errors": res["errors"], "catalog": public_shot_catalog(res["materials"])})
+            return 0 if res["ok"] else 1
+        payload = {k: getattr(a, k) for k in
+                   ("duration", "aspect", "width", "height", "fps", "video_type",
+                    "audience", "style", "script", "platform", "budget_usd")
+                   if getattr(a, k, None) not in (None, "")}
+        if a.bgm:
+            payload["bgm"] = json.loads(a.bgm)
+        result = orch.video_produce(a.materials, a.goal,
+                                    wait=not a.no_wait, max_workers=a.workers, **payload)
+        if a.no_wait:
+            _print(result)
+        else:
+            _print(_summary(result))
+            _print_delivery(result)
+        return 0 if result.get("status") == "SUCCEEDED" else 1
+    if a.cmd == "install-trae":
+        candidate = _trae_config_candidate()
+        if not a.apply:
+            _print({"candidate": str(candidate),
+                    "note": "not applied; re-run with --apply to merge into ~/.trae-cn/mcp.json"})
+            return 0
+        target = Path.home() / ".trae-cn" / "mcp.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        backup = None
+        current = {}
+        if target.exists():
+            backup = target.with_suffix(f".bak.{int(__import__('time').time())}")
+            backup.write_text(target.read_text(encoding="utf-8"), encoding="utf-8")
+            try:
+                current = json.loads(target.read_text(encoding="utf-8"))
+            except Exception:
+                current = {}
+        cand = json.loads(candidate.read_text(encoding="utf-8"))
+        current.setdefault("mcpServers", {}).update(cand.get("mcpServers", {}))
+        target.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
+        _print({"applied": str(target), "backup": str(backup) if backup else None,
+                "restart_trae": True})
+        return 0
+    if a.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+        return mcp_main()
+    return 2
+
+
+def _print_delivery(result: dict) -> None:
+    tasks = {t["task_id"]: t for t in result.get("tasks", [])}
+    pkg = tasks.get("video_package")
+    if not pkg:
+        return
+    try:
+        manifest = json.loads(json.dumps(pkg))
+        _print({"delivery_task": manifest["status"],
+                "note": "full artifact paths are in the task record; run ksk status --workflow <id>"})
+    except Exception:
+        pass
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

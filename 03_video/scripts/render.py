@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -27,31 +28,57 @@ from skillkit.media import ffprobe, summarize  # noqa: E402
 ASPECTS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080),
            "4:5": (1080, 1350)}
 BGM_REGISTRY = ROOT / "assets" / "BGM_LICENSES.json"
-DEFAULT_FONT = Path(r"C:\Windows\Fonts\msyhbd.ttc")
+
+
+def _ffmpeg() -> str:
+    return os.environ.get("KSK_FFMPEG") or "ffmpeg"
+
+
+def _find_font() -> Path | None:
+    """Cross-platform CJK font resolution; KSK_SUBTITLE_FONT overrides."""
+    env = os.environ.get("KSK_SUBTITLE_FONT")
+    candidates = [env] if env else []
+    candidates += [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        r"C:\Windows\Fonts\msyhbd.ttc",
+        r"C:\Windows\Fonts\msyh.ttc",
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return Path(candidate)
+    return None
+
+
+DEFAULT_FONT = _find_font()
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
 
 
-def check_tools() -> dict:
+def check_tools(needs_subtitle: bool = False) -> dict:
     """检查 ffmpeg/ffprobe/编码器/滤镜/字体，缺失即报告（不静默降级）。"""
     problems = []
-    ff = run(["ffmpeg", "-version"])
+    ff = run([_ffmpeg(), "-version"])
     if ff.returncode != 0:
         problems.append("ffmpeg 不可用")
-    enc = run(["ffmpeg", "-hide_banner", "-encoders"])
+    enc = run([_ffmpeg(), "-hide_banner", "-encoders"])
     enc_txt = enc.stdout + enc.stderr
     for need in ("libx264", "aac"):
         if need not in enc_txt:
             problems.append(f"缺少编码器 {need}")
-    filt = run(["ffmpeg", "-hide_banner", "-filters"])
+    filt = run([_ffmpeg(), "-hide_banner", "-filters"])
     filt_txt = filt.stdout + filt.stderr
-    for need in ("drawtext", "amix", "concat", "loudnorm", "anullsrc"):
+    required_filters = ["amix", "concat", "loudnorm", "anullsrc"]
+    if needs_subtitle:
+        required_filters.append("drawtext")
+    for need in required_filters:
         if need not in filt_txt:
             problems.append(f"缺少滤镜 {need}")
-    if not DEFAULT_FONT.exists():
-        problems.append(f"缺少中文字体 {DEFAULT_FONT}")
+    if needs_subtitle and (DEFAULT_FONT is None or not DEFAULT_FONT.exists()):
+        problems.append("缺少中文字体（设置 KSK_SUBTITLE_FONT 或安装 Noto CJK）")
     return {"ok": not problems, "problems": problems,
             "ffmpeg": ff.stdout.splitlines()[0] if ff.stdout else "unknown"}
 
@@ -148,7 +175,7 @@ def main() -> int:
     ap.add_argument("--qc", action="store_true", help="渲染后自动执行 video_qc.py")
     args = ap.parse_args()
 
-    tools = check_tools()
+    tools = check_tools(bool(args.subtitle))
     if not tools["ok"]:
         print("BLOCKED: 运行环境不满足渲染要求：" + "; ".join(tools["problems"]))
         return 2
@@ -176,7 +203,7 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     in_args, fc, vlabel, alabel = build_render(inputs, out, args.aspect,
                                                args.subtitle or None, bgm, args.bgm_gain_db, args.fps)
-    cmd = ["ffmpeg", "-y", *in_args,
+    cmd = [_ffmpeg(), "-y", *in_args,
            "-filter_complex", ";".join(fc),
            "-map", vlabel, "-map", alabel,
            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",

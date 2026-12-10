@@ -1,22 +1,22 @@
 ---
 name: video-pipeline-canonical
 description: 自动视频生产标准流程与质量体系（素材验证→参考分析→基础渲染→QC→发布 dry-run）。当用户要求剪辑视频、把素材做成成片、合并视频、复刻参考视频节奏、加字幕花字配音BGM转场、做不同画幅、批量剪辑、压缩导出、检查成片黑屏无声损坏、或生成发布预览时使用。纯视频内容分析、只下载素材、研究视频生成技术不触发。
-version: 1.2.0
+version: 2.0.0
 language: zh-CN
 triggers: [剪辑, 成片, 合并视频, 参考视频, 字幕, 配音, BGM, 转场, 画幅, 竖屏, 导出, 压缩, 成片质检, 黑屏, 无声, 发布预览]
 not_triggers: [只分析视频内容, 只下载视频, 视频生成技术研究, 纯图片编辑, 只讨论剪辑理论]
-executor: D:/00_skiill_ku/03_video/aitoearn（库内副本）+ ~/.trae-cn/skills/aitoearn（安装壳，真实剪辑执行 + aitoearn-cn MCP）
-standard_flow: D:/00_skiill_ku/03_video (素材校验 / 参考分析 / 基础渲染 / QC / 发布预览)
-tool_deps: [ffmpeg 9.0.2, ffprobe, python 3.14.7, numpy, opencv-python 5.1.0, onnxruntime 1.32.0, scenedetect 0.7.3, Pillow, 字体 C:/Windows/Fonts/msyhbd.ttc]
+executor: ksk_platform/video/pipeline.py（导演决策）+ 03_video/scripts（确定性渲染/QC）
+standard_flow: ksk_platform/video（运行时）；03_video/scripts 为兼容工具层
+tool_deps: [python3.10+, ffmpeg/ffprobe（KSK_FFMPEG/KSK_FFPROBE 可覆盖）, numpy, opencv-python-headless, scenedetect, Pillow]
 acceptance: [成片文件真实存在, ffprobe 元信息可解析, video_qc verdict 记录, 产物路径与参数留档, quality_check_all verdict 记录]
 ---
 
 # 自动视频生产流水线（Canonical · 跨客户端）
 
-> 与 `~\.trae-cn\skills\aitoearn\SKILL.md` 的关系：aitoearn 是 Trae 内的满血执行版（14 子技能 + MCP），
-> 本文件是**不依赖插件市场的可迁移版**。已验证的 ffmpeg 滤镜链、crop 参数、混音铁律仍以 aitoearn 原文为准，
-> 本文件只沉淀流程契约、可执行脚本与验收门禁，不复制、不改写那些参数。
-> aitoearn 的库内副本在 `03_video\aitoearn`（源），`~\.trae-cn\skills\aitoearn` 是安装壳；改库后同步壳。
+> 与 `~\.trae-cn\skills\aitoearn` 的关系：aitoearn 是 Trae 内的可选旧执行壳（14 子技能 + MCP）；
+> 2.0 的主路径是 `ksk_platform/video` + `ksk_video_produce` / `scripts/ksk video produce`。
+> 本文件沉淀流程契约、可执行脚本与验收门禁，不复制、不改写 aitoearn 的滤镜参数。
+> aitoearn 的库内副本在 `03_video\aitoearn`（源）；未安装旧壳不影响 2.0 运行时。
 
 ## 0. 全流程与状态门禁
 
@@ -203,14 +203,14 @@ python 03_video/scripts/shot_detect.py --video a.mp4 --start 428 --end 620 `
 
 - 必装：`numpy`、`opencv-python`、`onnxruntime`、`scenedetect`、`Pillow`；系统需 `ffmpeg` / `ffprobe`。
 - 可选 GPU（默认关闭不启用）：`onnxruntime-gpu`、`torch`、`tensorflow`（TransNetV2）、`insightface`，见 `requirements.txt` 注释。
-- 权重目录：`D:\00_skiill_ku\03_video\models\`
+- 权重目录：`03_video/models/`（相对仓库根；可用 `KSK_PERSON_MODEL_DIR` 覆盖）
   - `face_detection_yunet_2023mar.onnx`（232,589 字节）
     `https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx`
   - `face_recognition_sface_2021dec.onnx`（38,696,353 字节）
     `https://huggingface.co/opencv/face_recognition_sface/resolve/main/face_recognition_sface_2021dec.onnx`
 - **踩坑**：opencv_zoo 用 Git LFS，`raw.githubusercontent.com` 只能下到 130 字节指针文件；`media` 地址对大文件限速严重，
-  断点续传会叠加出 45MB 损坏文件。SFace 请走上面的 HuggingFace 地址并用 PowerShell
-  `Invoke-WebRequest -OutFile` 下载，下完核对字节数。
+  断点续传会叠加出 45MB 损坏文件。SFace 请走上面的 HuggingFace 地址并核对字节数：
+  Windows 用 `Invoke-WebRequest -OutFile`，Linux/macOS 用 `curl -L -o`。
 - **踩坑**：本机 OpenCV 5.1.0 新 graph engine 下 `cv2.FaceDetectorYN.detect()` 返回 retval=1 但人脸矩阵为空，
   因此 `person_scan.py` 改为 **onnxruntime 直接跑 YuNet + 自行解码 + NMS**；SFace 仍用 `cv2.FaceRecognizerSF`（128 维）。
 
@@ -372,3 +372,80 @@ python scripts/quality_check_all.py `
 
 > `render.py` 的 `--qc` 会在渲染后自动调用 `video_qc.py`；多段裁剪仍必须走 `montage_edit.py` + EDL。
 > `video_qc.py` 的 `--plan-json` 接收 `montage_edit.py` 报告，`--plan-duration` 用于没有报告时直接给计划时长。
+
+---
+
+## 11. AI Director 2.0（2026-12-09，平台运行时）
+
+升级后的视频能力不再从“素材列表”直接跳到 FFmpeg。`03_video/scripts/*` 保留为确定性工具层；创作决策由
+`ksk_platform/video/*` 承担，并通过统一 DAG 调度执行。
+
+### 11.1 两种调用方式
+
+```bash
+# CLI（跨平台）
+scripts/ksk video produce "制作30秒竖屏科技产品宣传片，突出快和省" \
+  --materials a.mp4 b.mp4 c.mp4 --duration 30 --aspect 9:16 --video-type promo
+
+# MCP（Trae 中自动出现在工具列表）
+ksk_video_produce({materials: [...], goal: "...", duration: 30, aspect: "9:16"})
+```
+
+### 11.2 强制流程
+
+```text
+素材理解（镜头/音频/质量/缓存，UNKNOWN 保留）
+→ Story Brief（主题/核心观点/叙事结构/情绪走向/逐节点目标）
+→ 可解释选镜（相关性/贡献/情绪/质量/连续性/重复惩罚）
+→ Storyboard
+→ EDL（source_in/out、timeline_in/out、story_beat、reason、evidence）
+→ 低清粗剪 + 联系表 + 连续性/Editorial 门禁
+→ 正式渲染（复用 montage_edit.py）
+→ 技术 QC（video_qc.py）+ Editorial QC（100 分制）
+→ 交付清单（哈希/报告/Token/费用）
+```
+
+### 11.3 不可跳过的门禁
+
+| 门禁 | 规则 |
+|---|---|
+| 粗剪 | 无故事节点、重复取材、时间轴断裂、核心 Editorial 分 <64/80 → 自动重排（最多 2 次），不得加特效掩盖 |
+| 精剪 | 渲染逐段与 EDL 不一致 → 拒绝交付 |
+| 技术 | `video_qc.py` FAIL → Editorial 技术分 0，交付不通过 |
+| 叙事 | 缺节点/顺序错误/对白词中被切（有 ASR 时）→ 硬失败 |
+| 授权 | 素材 `license_status` 不是 owned/cleared/CC0/public_domain/licensed → 禁止正式交付 |
+| 人工 | 自动评分不冒充审美判断；交付前必须人工看片 |
+
+### 11.4 Editorial 100 分制
+
+| 维度 | 分值 | 证据 |
+|---|---:|---|
+| 叙事逻辑 | 25 | 节点覆盖、顺序、开场钩子、结尾收束 |
+| 镜头相关性 | 20 | 每段选镜评分均值/最低分 |
+| 连续性 | 20 | 时间轴/源区间/重复/对白切点/动作风险/音源跳变/景别单调 |
+| 节奏 | 15 | 时长变异系数、碎镜头比例、节点时长偏差 |
+| 声音设计 | 10 | 原声/BGM/旁白覆盖（不把像素当音乐理解） |
+| 技术质量 | 10 | `video_qc.py` verdict |
+
+硬门禁优先于总分：严重叙事断裂、对白错误、素材授权未确认、技术硬错误，即使总分 ≥80 也判 FAIL。
+
+### 11.5 产物
+
+每个工作流写到 `.ksk/workspaces/<workflow_id>/`：
+
+- `02_story/story_brief.json|md`
+- `03_selection/shot_selection.json`
+- `04_storyboard/storyboard.json|md`、`edl.json`
+- `05_rough/rough_v1.mp4`、`05_rough/work_v1/contact_sheet.jpg`、`edl_approved.json`、`rough_cut_report.json`
+- `06_final/final.mp4`、`render_report.json`
+- `07_qc/video_qc.json|md`
+- `08_editorial/editorial_qc.json|md`
+- `09_delivery/delivery_manifest.json`、`DELIVERY_REPORT.md`
+
+### 11.6 与旧脚本的关系
+
+- `shot_detect.py`、`video_qc.py`、`montage_edit.py`、`edl_io.py` 继续使用，不复制实现。
+- `shot_analyze.py` 的景别结果只在有人脸时给低置信度；无脸必须 UNKNOWN，不得按亮度猜情绪。
+- `person_scan.py` 需要模型权重，未下载时不是主链路。
+- BGM 必须登记 `assets/BGM_LICENSES.json`；未登记不得混入。
+- 真实发布仍只允许 dry-run / 人工批准，平台不会自动公开发布。

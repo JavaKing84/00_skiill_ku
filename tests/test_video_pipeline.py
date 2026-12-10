@@ -5,6 +5,7 @@
 不使用任何真实版权素材或外部服务；fixture 由 ffmpeg lavfi 本地生成。
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,26 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "03_video" / "scripts"
+sys.path.insert(0, str(ROOT))
+
+
+def apply_tool_env() -> None:
+    """Make ffmpeg/ffprobe resolvable on hosts where they are not in PATH.
+
+    The platform resolves imageio-ffmpeg/Trae binaries into ``.ksk/bin``; the
+    legacy scripts still call bare ``ffmpeg``/``ffprobe``, so propagate PATH.
+    """
+    try:
+        from ksk_platform.config import tool_env
+        env = tool_env()
+    except Exception as exc:  # pragma: no cover - platform import should work
+        print(f"WARN: ksk tool_env unavailable: {exc}")
+        return
+    if env.get("PATH"):
+        os.environ["PATH"] = env["PATH"]
+    for key in ("KSK_FFMPEG", "KSK_FFPROBE"):
+        if env.get(key):
+            os.environ[key] = env[key]
 
 
 def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
@@ -19,6 +40,7 @@ def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
 
 
 def main() -> int:
+    apply_tool_env()
     failures = []
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)

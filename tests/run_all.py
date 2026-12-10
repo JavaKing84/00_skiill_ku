@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""run_all.py — 统一测试运行器（13 套）。
+"""run_all.py — 统一测试运行器（旧 13 套 + 2.0 平台/视频测试）。
 
 - 逐套运行 tests/ 下的测试，日志落 `_logs/test_run_<ts>/`；
-- `skill_sync_check` / `test_remediation` 中已知的 P0-1 壳版本声明标记为
-  `PENDING (Expected Warning)`，不按系统故障处理；
-- 只有 FAIL 才让整体退出码非 0；
+- 退出码 0 = PASS，3 = BLOCKED（缺本地真实数据/未安装客户端，不算代码失败），
+  其他非 0 = FAIL；
+- 子进程注入 `.ksk/bin` 的 ffmpeg/ffprobe（跨平台，不依赖系统 PATH）；
 - 生成 `_reports/TEST_REPORT_<ts>.md` 与 `.json`。
 
 用法：
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 LOG_DIR = ROOT / "_logs"
 REPORT_DIR = ROOT / "_reports"
+sys.path.insert(0, str(ROOT))
 
 SUITES = [
     "skill_sync_check.py",
@@ -41,20 +43,52 @@ SUITES = [
     "test_dual_channel.py",
     "test_scenarios.py",
     "test_zcl_integration.py",
+    # 00_skiill_ku 2.0 platform + video director
+    "test_ksk_state.py",
+    "test_ksk_dag.py",
+    "test_ksk_registry.py",
+    "test_ksk_intent.py",
+    "test_ksk_router.py",
+    "test_ksk_plugin_manager.py",
+    "test_ksk_video_director.py",
+    "test_ksk_mcp.py",
+    "test_ksk_mcp_video.py",
+    "test_ksk_video_e2e.py",
 ]
 # 允许带 PENDING 标记通过的套件（P0-1 暂缓项）
 PENDING_ALLOWED = {"skill_sync_check.py", "test_remediation.py"}
+BLOCKED_EXIT = 3
 
 
-def run_one(name: str, log_dir: Path, timeout: int = 900) -> dict:
+def child_env() -> dict[str, str]:
+    env = dict(os.environ)
+    try:
+        from ksk_platform.config import tool_env
+        resolved = tool_env()
+        if resolved.get("PATH"):
+            env["PATH"] = resolved["PATH"]
+        for key in ("KSK_FFMPEG", "KSK_FFPROBE"):
+            if resolved.get(key):
+                env[key] = resolved[key]
+    except Exception:
+        pass
+    return env
+
+
+def run_one(name: str, log_dir: Path, env: dict[str, str], timeout: int = 1800) -> dict:
     path = TESTS / name
     t0 = time.time()
     proc = subprocess.run([sys.executable, str(path)], capture_output=True, text=True,
-                          cwd=str(ROOT), timeout=timeout)
+                          cwd=str(ROOT), timeout=timeout, env=env)
     out = (proc.stdout or "") + (proc.stderr or "")
     (log_dir / f"{name}.log").write_text(out, encoding="utf-8")
     pending = proc.returncode == 0 and "PENDING" in out and name in PENDING_ALLOWED
-    status = "PENDING" if pending else ("PASS" if proc.returncode == 0 else "FAIL")
+    if proc.returncode == 0:
+        status = "PENDING" if pending else "PASS"
+    elif proc.returncode == BLOCKED_EXIT:
+        status = "BLOCKED"
+    else:
+        status = "FAIL"
     return {
         "suite": name,
         "status": status,
@@ -74,22 +108,23 @@ def main() -> int:
     log_dir = LOG_DIR / f"test_run_{ts}"
     log_dir.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    env = child_env()
 
     results = []
     for name in suites:
         print(f"\n===== {name} =====", flush=True)
         try:
-            r = run_one(name, log_dir)
+            r = run_one(name, log_dir, env)
         except subprocess.TimeoutExpired:
-            r = {"suite": name, "status": "FAIL", "exit": "TIMEOUT", "seconds": 900,
-                 "tail": ["TIMEOUT > 900s"]}
+            r = {"suite": name, "status": "FAIL", "exit": "TIMEOUT", "seconds": 1800,
+                 "tail": ["TIMEOUT > 1800s"]}
         results.append(r)
         print(f"{r['status']} {name} exit={r['exit']} {r['seconds']}s", flush=True)
         for line in r["tail"]:
             print("  " + line, flush=True)
 
     counts = {k: sum(1 for r in results if r["status"] == k)
-              for k in ("PASS", "PENDING", "FAIL")}
+              for k in ("PASS", "PENDING", "BLOCKED", "FAIL")}
     payload = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "log_dir": str(log_dir),
@@ -104,17 +139,24 @@ def main() -> int:
         "",
         f"- 运行器：`tests/run_all.py`",
         f"- 日志：`{log_dir}`",
-        f"- 结果：PASS {counts['PASS']} / PENDING {counts['PENDING']} / FAIL {counts['FAIL']}",
+        f"- 结果：PASS {counts['PASS']} / PENDING {counts['PENDING']} / "
+        f"BLOCKED {counts['BLOCKED']} / FAIL {counts['FAIL']}",
         "",
         "| 套件 | 状态 | 退出码 | 耗时(s) |",
         "|---|---|---:|---:|",
     ]
     for r in results:
         lines.append(f"| `{r['suite']}` | {r['status']} | {r['exit']} | {r['seconds']} |")
-    lines += ["", "> PENDING = 已知的 P0-1 壳版本声明暂缓项（Expected Warning），不是系统故障。", ""]
+    lines += [
+        "",
+        "> PASS = 真实执行且断言通过；PENDING = 已知暂缓项；"
+        "BLOCKED = 缺本地真实数据/未安装客户端，未执行断言，不冒充 PASS；FAIL = 代码或断言失败。",
+        "",
+    ]
     (REPORT_DIR / f"TEST_REPORT_{ts}.md").write_text("\n".join(lines), encoding="utf-8")
 
-    print(f"\nSUMMARY: PASS={counts['PASS']} PENDING={counts['PENDING']} FAIL={counts['FAIL']}")
+    print(f"\nSUMMARY: PASS={counts['PASS']} PENDING={counts['PENDING']} "
+          f"BLOCKED={counts['BLOCKED']} FAIL={counts['FAIL']}")
     print(f"REPORT: {REPORT_DIR / f'TEST_REPORT_{ts}.md'}")
     return 0 if counts["FAIL"] == 0 else 1
 

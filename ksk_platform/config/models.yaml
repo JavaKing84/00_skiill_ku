@@ -1,0 +1,60 @@
+version: 1
+# Model routing table.  Prices are USD per 1M tokens and are *configuration*,
+# not a claim about current vendor pricing; verify with the provider console.
+# DeepSeek model IDs are configuration defaults and are verified at runtime by
+# GET /models when an API key exists.  No vision model is declared for DeepSeek:
+# this router will not pretend a text model can see images.
+budget:
+  default_usd: 2.00
+providers:
+  local:
+    type: local
+    models:
+      rule-based:
+        kind: text
+        supports_vision: false
+        context: 1000000
+        price_in: 0.0
+        price_out: 0.0
+        description: deterministic planner/selector used when no API key is configured
+  deepseek:
+    type: openai_compatible
+    base_url: https://api.deepseek.com
+    api_key_env: DEEPSEEK_API_KEY
+    # DeepSeek V4.1 is served through the provider's chat/reasoner model ids
+    # (deepseek-chat / deepseek-reasoner in this config). The exact ids are
+    # verified by GET /models when a key exists; do not assume them blindly.
+    models:
+      deepseek-chat:
+        kind: text
+        supports_vision: false
+        context: 65536
+        price_in: 0.27
+        price_out: 1.10
+        tier: cheap
+      deepseek-reasoner:
+        kind: text
+        supports_vision: false
+        context: 65536
+        price_in: 0.55
+        price_out: 2.19
+        tier: reasoning
+  openai_compatible:
+    type: openai_compatible
+    base_url_env: OPENAI_BASE_URL
+    api_key_env: OPENAI_API_KEY
+    models:
+      gpt-4o-mini:
+        kind: text
+        supports_vision: true
+        context: 128000
+        price_in: 0.15
+        price_out: 0.60
+        tier: cheap
+routes:
+  text.easy: [deepseek/deepseek-chat, openai_compatible/gpt-4o-mini, local/rule-based]
+  text.planning: [deepseek/deepseek-reasoner, deepseek/deepseek-chat, openai_compatible/gpt-4o-mini, local/rule-based]
+  text.summarize: [deepseek/deepseek-chat, local/rule-based]
+  vision.image: [openai_compatible/gpt-4o-mini]
+  batch.local: [local/rule-based]
+  fallback: [local/rule-based]

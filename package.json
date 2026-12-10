@@ -1,17 +1,25 @@
 {
   "name": "skiill-ku",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "个人 AI Skill 技能库：视频剪辑流水线、网站采集协议、技术情报系统与公开 API 数据源",
+  "description": "Agent 插件平台 + AI 视频导演：MCP Server、DAG 调度、能力注册、插件管理、Story Brief/EDL/双层 QC",
   "homepage": "https://github.com/JavaKing84/00_skiill_ku",
   "repository": {
     "type": "git",
     "url": "https://github.com/JavaKing84/00_skiill_ku.git"
   },
   "license": "UNLICENSED",
-  "keywords": ["agent-skills", "claude-skills", "video-pipeline", "crawler", "tech-radar"],
+  "keywords": ["agent-skills", "mcp", "orchestrator", "video-director", "crawler", "tech-radar"],
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "ksk": "python -m ksk_platform.cli",
+    "mcp": "python -m ksk_platform.mcp_server",
+    "doctor": "python -m ksk_platform.cli doctor",
+    "test:platform": "python tests/run_all.py --only test_ksk_state.py,test_ksk_dag.py,test_ksk_registry.py,test_ksk_intent.py,test_ksk_router.py,test_ksk_plugin_manager.py,test_ksk_video_director.py,test_ksk_mcp.py",
+    "test:full": "python tests/run_all.py",
+    "test:video": "python tests/test_ksk_video_e2e.py"
   },
   "skills": [
     "skills/video/*",

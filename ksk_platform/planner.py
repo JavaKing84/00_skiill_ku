@@ -1,0 +1,278 @@
+"""Intent recognition and capability planning.
+
+Rule-based recognition is always available and is the source of truth for
+parameter extraction.  A configured text model may refine the Story Brief, but
+plans are validated against the executable registry before anything runs.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+from .registry import CapabilityRegistry
+
+DOMAIN_SIGNALS = {
+    "video": ["视频", "剪辑", "成片", "宣传片", "混剪", "竖屏", "横屏", "分镜", "镜头",
+              "edl", "storyboard", "字幕", "配音", "bgm", "promo", "video"],
+    "crawler": ["抓取", "采集", "爬取", "爬虫", "反爬", "批量下载", "登录态", "403", "429",
+                "scrape", "crawl"],
+    "techradar": ["技术选型", "趋势", "开源项目", "情报", "调研", "radar", "tech radar"],
+    "design": ["ppt", "原型", "信息图", "设计", "deck", "封面", "海报"],
+    "jobsearch": ["求职", "岗位", "简历", "jobradar", "面试"],
+    "boss": ["boss", "投递", "打招呼", "自动投递"],
+    "school": ["需求分析", "prd", "数据库设计", "课程", "论文"],
+    "platform": ["插件", "能力", "健康检查", "任务状态", "工作流", "调度", "mcp", "platform"],
+}
+
+
+def detect_intent(goal: str, inputs: dict | None = None) -> dict:
+    inputs = inputs or {}
+    text = (goal or "").lower()
+    scores, evidence = {}, []
+    for domain, words in DOMAIN_SIGNALS.items():
+        hits = [w for w in words if w.lower() in text]
+        if hits:
+            scores[domain] = len(hits)
+            evidence.append({"domain": domain, "hits": hits})
+    domain = max(scores, key=scores.get) if scores else "generic"
+    if domain == "generic" and inputs.get("materials"):
+        domain = "video"
+        evidence.append({"domain": "video", "hits": ["materials provided"]})
+    action = "produce"
+    if any(w in text for w in ("检查", "状态", "status", "健康")):
+        action = "status"
+    elif any(w in text for w in ("安装", "卸载", "升级", "更新", "install")):
+        action = "manage"
+    elif any(w in text for w in ("分析", "解析", "analyze")):
+        action = "analyze"
+    confidence = min(1.0, 0.3 + 0.15 * len(evidence))
+    return {"domain": domain, "action": action, "confidence": round(confidence, 2),
+            "evidence": evidence, "goal": goal}
+
+
+def _extract_duration(goal: str, inputs: dict) -> float:
+    if inputs.get("duration"):
+        return float(inputs["duration"])
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(秒|s\b|sec\b|seconds?)", goal or "", re.I)
+    if m:
+        return float(m.group(1))
+    m = re.search(r"(\d+(?:\.\d+)?)\s*分钟", goal or "")
+    if m:
+        return float(m.group(1)) * 60
+    return 30.0
+
+
+def _extract_aspect(goal: str, inputs: dict) -> str:
+    if inputs.get("aspect"):
+        return str(inputs["aspect"])
+    if any(w in (goal or "") for w in ("竖屏", "9:16", "抖音", "短视频", "vertical")):
+        return "9:16"
+    if any(w in (goal or "") for w in ("横屏", "16:9", "bilibili", "youtube", "宽屏")):
+        return "16:9"
+    if any(w in (goal or "") for w in ("方形", "1:1")):
+        return "1:1"
+    return "9:16"
+
+
+def _extract_platform(goal: str, inputs: dict) -> str:
+    if inputs.get("platform"):
+        return str(inputs["platform"])
+    text = (goal or "").lower()
+    for name, keys in (("douyin", ["抖音", "douyin"]), ("wechat", ["视频号", "wechat"]),
+                       ("bilibili", ["b站", "bilibili"]), ("xiaohongshu", ["小红书"]),
+                       ("youtube", ["youtube"])):
+        if any(k in text for k in keys):
+            return name
+    return ""
+
+
+def _extract_materials(goal: str, inputs: dict) -> list[str]:
+    if inputs.get("materials"):
+        mats = inputs["materials"]
+        return [mats] if isinstance(mats, str) else list(mats)
+    paths = re.findall(r"(?:[A-Za-z]:[\\/]|~/|/)[^\s\"']+\.(?:mp4|mov|mkv|avi|webm|m4v)",
+                       goal or "", re.I)
+    return paths
+
+
+def build_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    domain = intent["domain"]
+    goal = intent["goal"]
+    if domain == "video":
+        return _video_plan(intent, inputs, registry)
+    if domain == "crawler":
+        return _crawler_plan(intent, inputs, registry)
+    if domain == "techradar":
+        return _techradar_plan(intent, inputs, registry)
+    if domain == "design":
+        raise ValueError(
+            "04_design 未包含在当前克隆中（目录不存在）；设计能力未迁移，不能伪造计划。"
+        )
+    if domain in ("jobsearch", "boss", "school"):
+        raise ValueError(f"{domain} 目前只有文档/旧脚本，没有 runtime capability；必须先迁移。")
+    if domain == "platform":
+        raise ValueError(
+            "平台检查不是工作流：请直接用 `ksk doctor` / `ksk capabilities` "
+            "或 MCP 的 ksk_doctor / ksk_capabilities（不创建空任务）。"
+        )
+    raise ValueError(f"无法为 domain={domain} 生成计划；请提供 materials 或明确业务域。")
+
+
+def _require(registry: CapabilityRegistry, cap_id: str) -> None:
+    cap = registry.get(cap_id)
+    if not cap or not cap.executable:
+        raise ValueError(f"capability '{cap_id}' is not registered as executable")
+    if cap.status in {"BLOCKED", "FAIL", "DEPRECATED", "NOT_TESTED"}:
+        raise ValueError(
+            f"capability '{cap_id}' is registered but status={cap.status}; "
+            f"do not plan it as if it were available"
+        )
+
+
+def _video_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    for cap_id in ("video.material_ingest", "video.story_brief", "video.shot_select",
+                   "video.storyboard", "video.rough_cut", "video.final_render",
+                   "video.technical_qc", "video.editorial_qc", "video.package"):
+        _require(registry, cap_id)
+    goal = intent["goal"]
+    materials = _extract_materials(goal, inputs)
+    if not materials:
+        raise ValueError(
+            "没有提供视频素材。素材搜索/下载需要已配置的采集后端；当前不伪造搜索结果。"
+            "请通过 materials 传入本地文件。"
+        )
+    duration = _extract_duration(goal, inputs)
+    aspect = _extract_aspect(goal, inputs)
+    platform = _extract_platform(goal, inputs)
+    video_type = str(inputs.get("video_type") or "").strip() or None
+    try:
+        from .video.storyboard import aspect_size
+        default_w, default_h = aspect_size(aspect)
+    except Exception:
+        default_w, default_h = 1080, 1920
+    common = {
+        "goal": goal,
+        "materials": materials,
+        "duration": duration,
+        "aspect": aspect,
+        "width": int(inputs.get("width") or default_w),
+        "height": int(inputs.get("height") or default_h),
+        "fps": int(inputs.get("fps") or 30),
+        "platform": platform,
+        "audience": inputs.get("audience", ""),
+        "style": inputs.get("style", ""),
+        "script": inputs.get("script", ""),
+        "video_type": video_type,
+        "bgm": inputs.get("bgm") or {},
+    }
+    tasks = [
+        _task("video_ingest", "video.material_ingest", "素材理解与档案", [],
+              {"materials": {"$input": "materials"}, "parallel": 2},
+              timeout=900,
+              success="每个素材生成镜头/音频/连续性事实档案；未知项标记 UNKNOWN"),
+        _task("video_story", "video.story_brief", "Story Brief 叙事策划", ["video_ingest"],
+              {"profiles": {"$ref": "video_ingest.profiles"},
+               "catalog": {"$ref": "video_ingest.catalog"},
+               "goal": {"$input": "goal"}, "duration": {"$input": "duration"},
+               "aspect": {"$input": "aspect"}, "platform": {"$input": "platform"},
+               "audience": {"$input": "audience"}, "style": {"$input": "style"},
+               "script": {"$input": "script"}, "video_type": {"$input": "video_type"}},
+              timeout=600,
+              success="输出主题/核心观点/叙事结构/情绪走向/逐节点目标时长"),
+        _task("video_select", "video.shot_select", "镜头选择与叙事匹配", ["video_story"],
+              {"catalog": {"$ref": "video_story.catalog"}, "brief": {"$ref": "video_story.brief"},
+               "goal": {"$input": "goal"}},
+              timeout=600,
+              success="每个镜头有评分、理由、故事职责与证据；禁止随机拼贴"),
+        _task("video_storyboard", "video.storyboard", "Storyboard 与 EDL", ["video_select"],
+              {"brief": {"$ref": "video_story.brief"},
+               "selection": {"$ref": "video_select.selection"},
+               "aspect": {"$input": "aspect"}, "bgm": {"$input": "bgm"},
+               "width": {"$input": "width"}, "height": {"$input": "height"},
+               "fps": {"$input": "fps"}},
+              timeout=300,
+              success="Storyboard 可转 EDL；每段字段完整且通过 EDL 校验"),
+        _task("video_rough", "video.rough_cut", "低清粗剪与叙事门禁", ["video_storyboard"],
+              {"goal": {"$input": "goal"},
+               "profiles": {"$ref": "video_ingest.profiles"},
+               "catalog": {"$ref": "video_story.catalog"},
+               "brief": {"$ref": "video_story.brief"},
+               "selection": {"$ref": "video_select.selection"},
+               "storyboard": {"$ref": "video_storyboard.storyboard"},
+               "edl": {"$ref": "video_storyboard.edl"},
+               "revisions": 2},
+              timeout=1200,
+              success="粗剪可看懂；Editorial 核心分 >=64/80；不合格自动重排而非加特效"),
+        _task("video_final", "video.final_render", "正式渲染", ["video_rough"],
+              {"edl": {"$ref": "video_rough.edl"}}, timeout=1800,
+              success="渲染段与 EDL 完全一致；时长守卫通过"),
+        _task("video_technical_qc", "video.technical_qc", "技术 QC", ["video_final"],
+              {"video": {"$ref": "video_final.video"},
+               "plan_json": {"$ref": "video_final.render_report_path"}},
+              timeout=900,
+              success="编码/画幅/时长/黑屏/静音/冻结/音量全部检查并给出 verdict"),
+        _task("video_editorial_qc", "video.editorial_qc", "Editorial QC", ["video_final", "video_technical_qc"],
+              {"edl": {"$ref": "video_final.edl"},
+               "storyboard": {"$ref": "video_rough.storyboard"},
+               "selection": {"$ref": "video_rough.selection"},
+               "brief": {"$ref": "video_story.brief"},
+               "continuity": {"$ref": "video_rough.continuity"},
+               "technical_qc": {"$ref": "video_technical_qc.technical_qc"},
+               "profiles": {"$ref": "video_ingest.profiles"},
+               "render_report": {"$ref": "video_final.render_report"}},
+              timeout=300,
+              success="叙事25/相关20/连续20/节奏15/声音10/技术10 共 100 分，硬门禁优先"),
+        _task("video_package", "video.package", "交付清单", ["video_final", "video_technical_qc",
+                                                              "video_editorial_qc", "video_rough"],
+              {"video": {"$ref": "video_final.video"},
+               "technical_qc": {"$ref": "video_technical_qc.technical_qc"},
+               "editorial_qc": {"$ref": "video_editorial_qc.editorial_qc"},
+               "storyboard_path": {"$ref": "video_rough.storyboard_path"},
+               "edl_path": {"$ref": "video_rough.edl_path"},
+               "rough_video": {"$ref": "video_rough.rough_video"},
+               "contact_sheet": {"$ref": "video_rough.contact_sheet"},
+               "rough_gate": {"$ref": "video_rough.gate"}},
+              timeout=300,
+              success="交付报告含成片哈希、技术/Editorial 结论、Token 与费用"),
+    ]
+    return {"workflow_type": "video", "intent": intent, "inputs": common, "tasks": tasks,
+            "notes": ["默认停在人工审核；不自动公开发布。"]}
+
+
+def _task(task_id: str, cap: str, name: str, deps: list[str], input_data: dict,
+          timeout: float = 600, success: str = "", approval: bool = False,
+          optional: bool = False) -> dict:
+    return {
+        "task_id": task_id, "capability_id": cap, "name": name, "depends_on": deps,
+        "input": input_data, "timeout_sec": timeout, "approval_required": approval,
+        "optional": optional, "success_criteria": success,
+        "retry_policy": {"max_retries": 1, "backoff_sec": 1.0},
+    }
+
+
+def _crawler_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    _require(registry, "crawler.extract_article")
+    url = inputs.get("url") or ""
+    file = inputs.get("file") or ""
+    if file:
+        file = str(Path(file).expanduser().resolve())
+    if not url and not file:
+        raise ValueError("crawler 需要 url 或 file")
+    return {
+        "workflow_type": "crawler", "intent": intent,
+        "tasks": [_task("crawl_article", "crawler.extract_article", "正文抽取", [],
+                        {"url": url, "file": file}, timeout=120,
+                        success="正文落盘、引擎与字数可核查")],
+    }
+
+
+def _techradar_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    _require(registry, "techradar.query")
+    return {
+        "workflow_type": "techradar", "intent": intent,
+        "tasks": [_task("radar_query", "techradar.query", "情报检索", [],
+                        {"text": inputs.get("text") or intent["goal"],
+                         "limit": int(inputs.get("limit", 10))}, timeout=120,
+                        success="返回真实 SQLite 行；零命中如实声明")],
+    }

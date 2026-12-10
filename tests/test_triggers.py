@@ -34,12 +34,19 @@ def main() -> int:
     data = yaml.safe_load(CASES.read_text(encoding="utf-8"))
     rules = data["rules"]
     texts = {}
+    missing = []
     for key, path in rules.items():
-        p = Path(path)
+        p = Path(path).expanduser()
         if not p.exists():
-            failures.append(f"规则文件缺失：{path}")
+            missing.append(str(p))
             continue
         texts[key] = p.read_text(encoding="utf-8")
+    if missing:
+        print("BLOCKED: 以下客户端路由规则未安装（安装态校验，不是仓库代码失败）：")
+        for p in missing:
+            print("  -", p)
+        print("BLOCKED: 新平台路由请用 `ksk plan` / `ksk_run`（tests/test_ksk_intent.py 覆盖）")
+        return 3
 
     cases = data["cases"]
     pos = neg = combo = 0

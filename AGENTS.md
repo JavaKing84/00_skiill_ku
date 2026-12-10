@@ -1,183 +1,141 @@
-# AGENTS.md — 技能库总入口（模型先读这份）
+# AGENTS.md — 00_skiill_ku 2.0 运行时入口（模型/Agent 先读这份）
 
-> 库根：`D:\00_skiill_ku`　·　结构版本：2026-11-21 重构（01–06 域目录）
-> 关系：**库是源，客户端 `skills\` 目录是安装壳**。冲突以库为准，改完库再同步壳。
-> 这份文件只写模型猜不到的东西：路径、命令、参数、状态、坑。
+> 库根：当前仓库（不再假设 `D:\00_skiill_ku`）
+> 结构版本：2026-12-09 / 2.0
+> 关系：**库是源；`ksk_platform` 是运行时；`skills/` 是标准技能入口；Trae 通过 MCP 调用运行时。**
 
 ---
 
 ## 0. 三条硬规则
 
-1. **先路由，再读文件，最后执行**。命中哪一行，就用 Read 打开对应 `SKILL.md`；不要凭记忆回答。
-2. **没有产物不算完成**。采集要有落盘文件与条数，渲染要有可解析的成片，情报要入 SQLite 并可检索，质检要有 verdict。
-3. **状态只认实测**。`PASS / PARTIAL / BLOCKED / NOT_TESTED` 必须能在 `_reports\`、`_logs\` 或数据库里找到证据；缺凭证就写 BLOCKED，不许假装读过。
+1. **先调用运行时，再读文档**。视频/任务/能力/插件优先用 `scripts/ksk` 或 MCP 工具；不要把几十个 `SKILL.md` 再手工拼一遍。
+2. **没有产物不算完成**。视频要有 `final.mp4` + EDL + 技术/Editorial QC；任务要有 `workflow_id` 与状态；采集要有落盘文件。
+3. **状态只认实测**。`PASS` 必须能在 `tests/`、`_reports/`、`.ksk/` 或 SQLite 找到证据；缺凭证写 `BLOCKED / NOT_TESTED`，禁止假装读过/跑过。
 
 ---
 
-## 1. 路由表
+## 1. 统一入口
 
-| 请求特征 | 域 | 先读 | 执行入口 |
-|---|---|---|---|
-| 抓网站 / 采集正文列表 / 批量下载 / 反爬 403/429 / 登录态 / 找图片视频素材 | `01_crawler` | `01_crawler\SKILL.md` | `03_video\material-sourcing-crawler\scripts\material_crawler.py` |
-| 求职 / 岗位 / 简历 / jobradar | `02_jobsearch` | `02_jobsearch\README.md` + `job_radar\SKILL.md` | 运行时在 `D:\新建文件夹 (2)\jobradar\`（不要搬） |
-| 剪辑 / 字幕 / 配音 / 转码 / 成片质检 / 多平台发布 / 找素材 | `03_video` | `03_video\SKILL.md` | `~\.trae-cn\skills\aitoearn` + `03_video\scripts\*.py` |
-| App 原型 / PPT / 信息图 / 封面 / HTML 页面 / 动效 | `04_design` | `04_design\SKILL.md` | `04_design\scripts\`（`pptx_from_rendered.py`、`export_deck_pptx.mjs` 等） |
-| 需求分析 / PRD / 数据库设计 / SQL 转后端 / 原型转应用 / Go / Java / 安全 / 科研论文 | `05_school` | `05_school\SKILL.md` | 按该文件里的场景表进子目录 |
-| 技术选型 / 趋势 / 新模型 / 开源项目评估 / 本地情报检索 / 会议纪要 | `06_techradar` | `06_techradar\SKILL.md` | `06_techradar\scripts\*.py` |
-| BOSS 自动投递 / 自动打招呼 / 今日投递额度 / 投递中断排查 | `07_bossauto` | `07_bossauto\SKILL.md` + `README.md` | `07_bossauto\run_scheduled.ps1` / `bossctl.js` |
-| 维护技能库本身（审计 / 重构 / 迁移） | `00_library_architect` | `00_library_architect\SKILL.md` | 按该文件协议执行 |
+| 场景 | 入口 |
+|---|---|
+| Trae / MCP 客户端 | `scripts/ksk-mcp`（stdio JSON-RPC，15 tools） |
+| 命令行 | `scripts/ksk ...` 或 `.venv/bin/python -m ksk_platform.cli ...` |
+| 健康检查 | `scripts/ksk doctor`、`scripts/ksk capabilities` |
+| 任务状态 | `scripts/ksk status --workflow <id>` / `--task <id>` |
+| 恢复 | `scripts/ksk resume <id> --retry-failed` |
+| 插件 | `scripts/ksk plugins list|check|health|refresh|lock` |
+
+MCP 工具：
+
+`ksk_doctor`、`ksk_capabilities`、`ksk_plan`、`ksk_run`、`ksk_video_produce`、
+`ksk_video_analyze`、`ksk_status`、`ksk_resume`、`ksk_pause`、`ksk_cancel`、
+`ksk_approve`、`ksk_model_status`、`ksk_plugin_list`、`ksk_plugin_check`、`ksk_plugin_refresh`。
+
+---
+
+## 2. 路由表（2.0 版）
+
+| 请求特征 | 域 | 首选动作 |
+|---|---|---|
+| 剪辑 / 成片 / 宣传片 / 人物故事 / 混剪 / 分镜 / 竖屏 / 30秒 / 60秒 | `video` | `ksk_video_produce`（MCP）或 `scripts/ksk video produce` |
+| 只分析视频/素材 | `video` | `ksk_video_analyze` |
+| 抓网站 / 采集正文 / 批量下载 / 反爬 | `crawler` | `ksk_run`（传 `url` 或 `file`）；正文抽取走 `crawler.extract_article` |
+| 技术选型 / 趋势 / 开源项目 / 本地情报 | `techradar` | `ksk_run`（`techradar.query`）；**本机缺 `techradar.db` 时 BLOCKED** |
+| PPT / 原型 / 信息图 / 设计 | `design` | **BLOCKED**：本克隆没有 `04_design/`；不要伪造 |
+| 求职 / 岗位 / 简历 | `jobsearch` | 只有文档/旧运行时；未迁移前 BLOCKED |
+| BOSS 自动投递 | `boss` | 仅 Windows/Node 旧链路；不纳入跨平台运行时 |
+| 需求分析 / 数据库 / 课程 / 论文 | `school` | 读 `05_school/`（若本地存在）；非运行时能力 |
+| 维护平台本身（审计/迁移/插件） | `platform` | `ksk_doctor` + `ksk_capabilities` + `tests/test_ksk_*` |
 
 **易混边界**
 
-- 只打开一篇网页、总结已给文章 → 不触发 01，直接做。
-- 只分析视频内容、不产出成片 → 不触发 03 全流程。
-- 只讨论技术概念 → 不触发 06。
-- `05_school\design\huashu-design` 是 v3.0 旧快照，设计一律走 `04_design`。
+- 只打开一篇网页、总结已给文章 → 不触发 crawler。
+- 只讨论剪辑理论、不产出成片 → 不触发 video 全流程。
+- 只讨论技术概念 → 不触发 techradar。
+- 画面“好看”不是选镜理由；必须能说出故事节点、评分与证据。
 
 ---
 
-## 2. 目录地图（重构后）
+## 3. 视频导演协议（必须遵守）
 
-```
-D:\00_skiill_ku\
-├── AGENTS.md                  ← 本文件（模型入口）
-├── README.md                  ← 人看的说明
-├── 00_library_architect\      ← 库自身审计 / 重构技能
-├── 01_crawler\                ← 爬虫：P0–P5 协议、WS-01~08、7 个收藏仓库
-│   ├── runtime\               ← Playwright + Camoufox 浏览器内核（3.8 GB）
-│   ├── skills\web-scraping\   ← 8 篇分册
-│   ├── scripts\               ← extract_article / build_platform_matrix 等
-│   └── reports\
-├── 02_jobsearch\              ← job_radar 源仓库 + 技能壳副本
-├── 03_video\                  ← 视频生产与素材
-│   ├── scripts\               ← verify_asset / reference_analyze / render / video_qc / publish_preview
-│   ├── material-sourcing-crawler\ ← 素材下载执行器（库内源）
-│   └── aitoearn\              ← 14 子技能文档（库内副本）
-├── 04_design\                 ← 花叔 Design v3.4.2（HTML → 原型 / Deck / PPTX / 视频）
-├── 05_school\                 ← iDeal 工作室 70 个 SKILL.md（git 快照）
-├── 06_techradar\              ← 情报系统：23 脚本 + SQLite + 4 个计划任务
-│   ├── data\techradar.db
-│   └── scripts\tasks\*.cmd
-├── 07_bossauto\               ← BOSS 自动投递：CDP + boss-helper + 额度计划 / 安全挂起
-│   ├── SKILL.md               ← 模型入口（输入/输出/重试/额度策略）
-│   └── tests\test_pipeline.js ← 离线最小链路测试（10 项）
-├── _shared\skillkit\          ← 13 个共享模块（去重 / 限速 / 清单 / DB / FTS / 生命周期）
-├── adapters\                  ← trae / workbuddy / claude-code / loomi / generic-agent / 飞书平替
-├── tests\                     ← 13 套测试 + trigger_cases.yaml
-├── _reports\  _logs\          ← 测试、健康检查、任务日志
-├── _backup\                   ← 历史备份（含 20261121_refactor 迁移前快照与 MOVE_MANIFEST.csv）
-└── .venv\                     ← 项目隔离 Python 环境
+```text
+素材理解 → Story Brief → 可解释选镜 → Storyboard → EDL
+→ 低清粗剪 + 联系表 → 连续性/Editorial 门禁
+→ 正式渲染 → 技术 QC → Editorial QC → 交付清单
 ```
 
-**旧路径已全部失效**（不要再引用）：`00_crawl_Skills`→`01_crawler`、`01_jobsearch_Skills`→`02_jobsearch`、`02_video_pipeline`→`03_video`、`03_techradar`→`06_techradar`、`04_huashu_design`→`04_design`、`05_idealskills`→`05_school`、`00_personal_ai_skill_architect`→`00_library_architect`、`D:\00_toolbox\00_crawl_Skills`→`01_crawler\runtime`。
-`_reports\`、`AUDIT_REPORTS\` 里的旧路径是历史快照，不追改。
+- **不允许**从素材列表直接写 EDL/FFmpeg。
+- 每个镜头必须有：`story_beat`、`shot_role`、`reason`、`score`、`evidence`。
+- 每个故事节点必须回答：表达什么、观众为什么看、如何连接前后、需要什么画面/声音。
+- 不允许重复镜头凑时长；素材不足必须报 shortfall，不得静默复用。
+- 无视觉模型时，画面语义/景别/情绪 = `UNKNOWN`；无词级 ASR 时，对白切点 = `UNKNOWN`。
+- 粗剪门禁不合格 → 自动重排 EDL（最多 2 次），不得用转场/滤镜掩盖。
+- 技术 QC + Editorial QC 都通过才可交付；自动评分不替代人工看片。
+- 不自动公开发布；发布只做 dry-run / 人工批准。
 
 ---
 
-## 3. 运行时与环境
+## 4. 任务状态与产物
 
-| 项 | 值 | 验证 |
+- 数据库：`.ksk/ksk.db`（SQLite，WAL）。
+- 工作区：`.ksk/workspaces/<workflow_id>/`。
+- 缓存：`.ksk/cache/`（素材档案、帧、模型缓存）。
+- 状态：`PENDING / READY / RUNNING / WAITING_APPROVAL / PAUSED / RETRYING / SUCCEEDED / FAILED / CANCELLED / BLOCKED / SKIPPED`。
+- 失败任务可 `resume --retry-failed`；BLOCKED 任务只在上游成功后自动解除，不会抢跑。
+- 任务 ID 全局为 `<workflow_id>__<local_task_id>`；`status` 里同时给 `local_task_id`。
+
+---
+
+## 5. 环境
+
+| 项 | 值 / 规则 |
+|---|---|
+| Python | 3.10+；本项目 `.venv`（Ubuntu 实测 3.12.3） |
+| 依赖 | `requirements.txt` 固定版本；可选依赖默认不装 |
+| ffmpeg | 优先 `KSK_FFMPEG` / `.ksk/bin/ffmpeg` / PATH / imageio-ffmpeg 完整构建 |
+| ffprobe | 优先 `KSK_FFPROBE` / `.ksk/bin/ffprobe` / PATH / Trae 自带（仅探测） |
+| 注意 | Trae 自带 ffmpeg 是裁剪版（无 mjpeg/volume/setpts/drawtext），不能当主渲染 |
+| Windows | PATH 或环境变量；`tool_env()` 无符号链接权限时生成 `.cmd` shim；不硬编码盘符 |
+
+---
+
+## 6. 能力注册与插件
+
+- 注册表：`CAPABILITY_REGISTRY.yaml`（v2，运行时读取）。
+- 运行时能力必须有：`entrypoint`、`input_schema`、`output_schema`、`dependencies`、`required_plugins`、`required_models`、`permissions`、`timeout`、`retry_policy`、`fallback`、`health_check`、`acceptance_tests`、`status`。
+- `PASS` 必须有 `verification.test` + 证据；旧 Windows PASS 已降级 `NOT_TESTED`。
+- 第三方安装：默认 dry-run；`--approve`；有权限声明的加 `--allow-permissions`；系统工具不自动 sudo。
+- 远程 API/MCP 只生成配置候选，不写密钥。
+- DSH 插件是 Cordis/DSH 宿主插件，不直接移植；优先上游通用项目 + 标准 MCP。
+
+---
+
+## 7. 验收
+
+| 套件 | 命令 | 断言 |
 |---|---|---|
-| 浏览器内核 | `D:\00_skiill_ku\01_crawler\runtime\Playwright` | 环境变量 `PLAYWRIGHT_BROWSERS_PATH` 已指向它 |
-| Chromium | `...\Playwright\chromium-1243\chrome-win64\chrome.exe` | 文件存在 |
-| Camoufox | `...\runtime\Camoufox` | 内核在，Python SDK 未装 |
-| Python | `D:\00_skiill_ku\.venv\Scripts\python.exe` | `--version` |
-| ffmpeg / ffprobe | PATH 内 | `ffmpeg -version` |
-| 字体 | `C:\Windows\Fonts\msyhbd.ttc` | 文件存在 |
-| 情报库 | `06_techradar\data\techradar.db`（schema v4） | 1,353 entries / 255 bodies（243 ok） |
-| 视频工作区 | `E:\Trae_Video_Workspace` | 素材与成片 |
+| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 46 项、运行时 entrypoint、健康检查 |
+| 意图 | `tests/test_ksk_intent.py` | 用户例句→9 步视频 DAG；缺库/未迁移域拒绝；generic 不误触发 |
+| 状态 | `tests/test_ksk_state.py` | 持久化/重启/审批/暂停/取消 |
+| DAG | `tests/test_ksk_dag.py` | 并发/依赖/重试/超时/恢复/取消 |
+| 路由 | `tests/test_ksk_router.py` | 真实 HTTP 假 provider/费用/缓存/视觉守卫/预算 |
+| 插件 | `tests/test_ksk_plugin_manager.py` | 权限/ dry-run/配置候选/锁定 |
+| 导演 | `tests/test_ksk_video_director.py` | Story/选镜/EDL/连续性/Editorial/ASR/重复 |
+| MCP | `tests/test_ksk_mcp.py`、`tests/test_ksk_mcp_video.py` | 真实 stdio + 视频工具 |
+| 视频 E2E | `tests/test_ksk_video_e2e.py` | 3 类素材，技术 PASS，Editorial ≥80 |
+| 前后对比 | `tests/compare_before_after.py` | 真实基线 vs 导演链路 |
+| 全量 | `tests/run_all.py` | **PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0**（2026-12-10，报告 `_reports/TEST_REPORT_20261210_235244.md`） |
 
-> 当前会话若继承的是旧环境变量，重启客户端后 `PLAYWRIGHT_BROWSERS_PATH` 才全局生效；脚本内已写死新默认路径，不依赖环境变量也能跑。
-
----
-
-## 4. 库与壳的同步
-
-已装壳（自动触发用）：
-
-| 客户端 | 壳目录 | 对应库内源 |
-|---|---|---|
-| Trae | `~\.trae-cn\skills\tech-radar` | `06_techradar\SKILL.md` |
-| Trae | `~\.trae-cn\skills\aitoearn` | `03_video\aitoearn` |
-| Trae | `~\.trae-cn\skills\material-sourcing-crawler` | `03_video\material-sourcing-crawler` |
-| Trae | `~\.trae-cn\skills\huashu-design` | `04_design\SKILL.md` |
-| WorkBuddy | `~\.workbuddy\skills\` 8 个 | 见 `README.md` |
-
-同步检查：
-
-```powershell
-D:\00_skiill_ku\.venv\Scripts\python.exe D:\00_skiill_ku\tests\skill_sync_check.py
-```
+BLOCKED 是退出码 3：缺 `06_techradar/data/techradar.db` 或客户端壳/规则未安装；
+未执行断言，不算 PASS，也不算代码 FAIL。恢复本地数据/安装客户端后重跑即可。
 
 ---
 
-## 5. 当前真实状态（2026-11-24 实测）
+## 8. 红线
 
-- **PASS**：公开源采集与去重、FTS5 检索、正文回源（255 篇 / 243 ok）、情报生命周期、视频渲染与 QC、花叔 Deck 导出、爬虫协议与内核路径、BOSS 投递计划与额度用尽安全挂起。
-- **PARTIAL**：真实发布（只做 dry-run）、`sec_restricted`（The Record / Packet Storm 仍被拦）、双通道（通道 B 凭据未配置，Folo 走浏览器登录态）、BOSS 实际投递成功率（受平台额度/登录态影响）。
-- **BLOCKED**：Reddit 出口 IP 403（部分技术板块可经浏览器登录态读取）；Folo 官方令牌未配置。
-- **运维注意**：`TechRadar_Daily` 的假空转已修复（11-24 run_id=15：collected=310 / inserted=150）；11-23、11-24 早班因主机休眠漏跑，已开启 StartWhenAvailable / WakeToRun，下次触发 11-25 07:30。
-- **阅读台账**：`fetch_bodies.py` 成功抓取后会自动推进 `read_state=content_fetched`；历史 242 篇已回填，当前 243 篇 ok，`--sync-read-state` 可幂等重跑。
-- **不要声称**：读到了用户订阅、已经公开发布、已经删除了情报（`apply_purge=false`）、BOSS 已全量投递成功。
-
----
-
-## 6. 常用命令
-
-```powershell
-$PY = "D:\00_skiill_ku\.venv\Scripts\python.exe"
-
-# 系统 / 数据库 / 定时任务状态
-& $PY D:\00_skiill_ku\06_techradar\scripts\scheduler.py --action status
-
-# 本地情报检索（只读）
-& $PY D:\00_skiill_ku\06_techradar\scripts\radar_query.py `
-  --db D:\00_skiill_ku\06_techradar\data\techradar.db --since 2026-11-01 --limit 20
-
-# 成片质检
-& $PY D:\00_skiill_ku\03_video\scripts\video_qc.py --video <成片> --out <QC目录>
-
-# 采集（写库，先确认再跑）
-& $PY D:\00_skiill_ku\06_techradar\scripts\collect_public_suite.py --limit 20
-
-# 回归测试（离线优先）
-& $PY D:\00_skiill_ku\tests\test_skillkit_contract.py
-& $PY D:\00_skiill_ku\tests\test_techradar.py
-& $PY D:\00_skiill_ku\tests\test_lifecycle.py
-
-# 全量 13 套（PENDING 不算故障，FAIL 才非 0）
-& $PY D:\00_skiill_ku\tests\run_all.py
-```
-
----
-
-## 7. 新客户端重建 SOP
-
-1. 复制整个 `D:\00_skiill_ku`（`runtime\` 体积大，可单独拷）。
-2. 装运行时：Python 3.11+、Node LTS、ffmpeg、git；`pip install -r requirements.txt`。
-3. 设 `PLAYWRIGHT_BROWSERS_PATH=D:\00_skiill_ku\01_crawler\runtime\Playwright`。
-4. 挂 MCP：`aitoearn-cn`（HTTP + `X-Api-Key`）、`youdao-note`、`folo`、`reddit`（后两者缺凭证即 BLOCKED）。
-5. 把本文件的路由表写进新客户端的 system prompt / rules；没有自动发现机制的客户端，规定“命中后先 Read 对应 SKILL.md”。
-6. 跑第 6 节命令 + `tests\skill_sync_check.py`，全绿再交付。
-
----
-
-## 8. 改动检查清单（改路径 / 改目录后必做）
-
-- [ ] 库内脚本：全库搜索旧目录名，无残留（排除 `_backup`、`_reports`、`AUDIT_REPORTS`、`05_school`、`04_design`、`runtime`、`repos`）
-- [ ] 技能壳 4 个 + WorkBuddy 8 个的 `SKILL.md`
-- [ ] 用户规则 `~\.trae-cn\user_rules\*.md`
-- [ ] 计划任务：`scheduler.py --action install` 后 `--action status` 四条路径指向新目录
-- [ ] `PLAYWRIGHT_BROWSERS_PATH`
-- [ ] `CAPABILITY_REGISTRY.yaml`、`INSTALLATION_GUIDE.md`
-- [ ] 跑测试；把结果写进 `_reports\`
-
----
-
-## 9. 红线
-
-- 不编造 URL、Star、发布时间、下载量；取不到写「未取得」。
-- 不裸 HTTP 死磕反爬站；先读 `01_crawler\SKILL.md` 的 P0–P5。
-- 不在文件、日志、回答里打印 Token / Cookie / API Key。
-- 不真实公开发布视频或文章；发布只做 `publish_preview.py` dry-run。
-- 没有工具却说「我已经读了 / 已经发布了 / 已经删了」= 最严重违规。
+- 不编造 URL、Star、发布时间、运行结果、视频产物。
+- 不把未测试写成 PASS；不把技术 QC 当剪辑质量。
+- 不把文本模型伪装成视觉模型；不根据单帧猜镜头运动。
+- 不在文件/日志/回答里打印 Token / Cookie / API Key。
+- 不自动公开发布视频或文章；发布只 dry-run。
+- 不为了“架构好看”引入 DSH/Cordis 等不必要运行时。

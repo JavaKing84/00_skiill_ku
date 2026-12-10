@@ -283,8 +283,11 @@ def main() -> int:
         print(f"  {meta['label']:>4} {dur:6.2f}s (实得 {meta['actual_dur']:.2f}s) -> {out.name}")
 
     concat_list = work / "concat.txt"
-    concat_list.write_text("".join(f"file '{p['file'].replace(chr(92), '/')}'\n" for p in parts),
-                           encoding="utf-8")
+    # concat demuxer resolves relative entries against the list file's directory;
+    # always write absolute paths so a relative --work/--out cannot double-prefix.
+    concat_list.write_text(
+        "".join(f"file '{Path(p['file']).resolve().as_posix()}'\n" for p in parts),
+        encoding="utf-8")
     silent = work / "silent.mp4"
     p = run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
              "-f", "concat", "-safe", "0", "-i", str(concat_list),

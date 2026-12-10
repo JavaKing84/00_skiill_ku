@@ -1,0 +1,14 @@
+{
+  "_note": "Template only. Generate a working candidate with: scripts/ksk install-trae (then --apply). Replace <REPO_ROOT> and <VENV_PYTHON> with absolute paths.",
+  "mcpServers": {
+    "00-skill-ku": {
+      "command": "<VENV_PYTHON>",
+      "args": ["-m", "ksk_platform.mcp_server"],
+      "cwd": "<REPO_ROOT>",
+      "env": {
+        "KSK_RUNTIME_DIR": "<REPO_ROOT>/.ksk",
+        "PYTHONPATH": "<REPO_ROOT>"
+      }
+    }
+  }
+}

@@ -128,6 +128,22 @@ def check() -> dict:
 
 def main() -> int:
     strict = "--strict" in sys.argv[1:]
+    installed = any(p.exists() for p in SHELLS.values())
+    rule_files = sorted(RULE_DIR.glob("rule-*.md")) if RULE_DIR.exists() else []
+    installed_rule_names = []
+    for p in rule_files:
+        installed_rule_names.append(frontmatter(p.read_text(encoding="utf-8")).get("description", p.stem))
+    if not installed and not any(r in installed_rule_names for r in REQUIRED_RULES):
+        print(json.dumps({
+            "status": "BLOCKED",
+            "reason": "客户端 Skill 壳与全局规则均未安装；这是安装态校验，不是仓库代码失败",
+            "shells": {k: str(v) for k, v in SHELLS.items()},
+            "rules_dir": str(RULE_DIR),
+            "ok": False,
+        }, ensure_ascii=False, indent=2))
+        print("BLOCKED: 未安装 ~/.trae-cn/skills 壳与 user_rules 规则，跳过同步校验")
+        print("BLOCKED: 安装后可用 `scripts/ksk install-trae --apply`，或手工复制适配层")
+        return 3
     res = check()
     if strict:
         res["blocking"] = res.get("blocking", []) + res.get("pending", [])
