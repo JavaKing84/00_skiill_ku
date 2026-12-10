@@ -265,5 +265,11 @@ cd /home/user/Dev/Projects/pyproject/00_skill_ku
 ## 10. Git 提交记录
 
 - 基线：`85272e0`（2.0）
-- 本次功能提交：见 `git log -1 --format=%H`（提交信息 `feat(rights): 授权状态与导演流水线解耦`）
-- 推送分支：`develop`（Gitee `origin` + GitHub 镜像），推送后以 `git ls-remote` 核验同一 SHA
+- 功能提交：`3c1ee7e473c569e2bd8bc8f059b8e14758f80e29`
+  `feat(rights): 授权状态与导演流水线解耦（2.1）`
+- 推送分支：`develop`
+  - Gitee `origin`：`85272e0..3c1ee7e`
+  - GitHub `JavaKing84/00_skiill_ku`：GitHub API 三次核验 `commits/develop` = `3c1ee7e`
+  - 说明：`git ls-remote https://github.com/...` 在本机代理下出现 TLS/502 抖动，
+    因此以 GitHub REST API 返回值作为推送成功的证据（不是口头声明）。
+- 工作区：提交后 `git status` 干净；未推送任何视频、音频、数据库或凭据。
