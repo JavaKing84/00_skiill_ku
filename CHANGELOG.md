@@ -1,5 +1,30 @@
 # CHANGELOG.md
 
+## 2026-12-11 · 2.1 授权状态与导演流水线解耦
+
+### 新增
+- `ksk_platform/licensing.py`：六状态素材授权台账（AUTHORIZED / USER_OWNED / CC0 / LICENSE_REQUIRED / UNKNOWN / RESTRICTED），记录来源 URL、作者、许可证、证明链接、下载时间、可商用/可修改/可再分发；按用途（analyze / draft / publish / commercial_publish）判定，UNKNOWN 可草稿、不可发布，RESTRICTED 不得入片。
+- `ksk_platform/video/music.py`：本地 PCM 解码 + numpy onset + 自相关估 BPM，输出节拍网格与四段能量；授权不足只保留分析。
+- `ksk_platform/video/publish.py`：独立发布前门禁，逐素材检查并输出 `publish_allowed` 与阻断清单，不删除工程。
+- `ksk_platform/video/revision.py`：结构化审片反馈重剪（替换/删除/伸缩/全局节奏），校验失败回退原 EDL。
+- 能力注册表 46 → 49 项，runtime 17 → 20 项：`video.music_analyze`、`video.publish_check`、`video.review_revise`。
+- CLI `ksk license <workflow>` 输出授权台账与发布结论。
+
+### 修复
+- `video_ingest` 不再因单个素材分析失败而整体 `RuntimeError`：坏文件进入 `analysis_errors`，其余素材继续。
+- `storyboard_cap` 无可用镜头时输出 `plan_only` EDL 而不是抛错；`video_final` 以 `BLOCKED`（`GAP:`）停住，保留 Story Brief / Storyboard / EDL。
+- `story_brief_cap` 曾把空 catalog 回退为未过滤 profiles，导致受限素材仍可入片；已改为空 catalog 即空（由 `test_ksk_license_degrade` C 场景拦截）。
+- `replace_assets` 曾只改任务 input，而 `$input` 从 workflow context 解析；已改为更新 context 后整链重算（F 场景拦截）。
+- Editorial QC 移除授权硬门禁：授权只做展示，发布判定移到 `video.publish_check`，编辑评分不再被单个 UNKNOWN 素材拖死。
+- 防绕过：`license_override`、`skip_license_check`、`allow_unlicensed` 等 12 个键在入口被剥离并回传 `ignored_policy_inputs`；`AUTHORIZED` 缺少许可证/证明链接自动降级；站点名与“免费下载”不构成授权。
+
+### 验收
+- 全量：PASS 18 / PENDING 1 / BLOCKED 7 / FAIL 0（`_reports/TEST_REPORT_20261211_010710.md`）。
+- 新增套件：`test_ksk_licensing`（45 断言）、`test_ksk_license_degrade`（30 断言，A–G）、`test_ksk_video_60s`（19 断言）。
+- 60 秒真实出片：60.021s / 360×640 / 15 镜头 / 技术 QC PASS / Editorial 91.4，发布检查通过（`AUDIT_REPORTS/VIDEO_60S_RUN.json`）。
+- 调度：默认 11 步（含审片反馈时 12 步），`video_music` 与 `video_publish` 接入 DAG。
+- 详见 `AUDIT_REPORTS/PLUGIN_PLATFORM_2.1_LICENSE_DECOUPLING.md`。
+
 ## 2026-12-10 · 2.0 验收复跑：跨平台测试语义 + 真实 30s 成片复核
 
 ### 修复

@@ -131,9 +131,10 @@ def _require(registry: CapabilityRegistry, cap_id: str) -> None:
 
 
 def _video_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
-    for cap_id in ("video.material_ingest", "video.story_brief", "video.shot_select",
-                   "video.storyboard", "video.rough_cut", "video.final_render",
-                   "video.technical_qc", "video.editorial_qc", "video.package"):
+    for cap_id in ("video.material_ingest", "video.story_brief", "video.music_analyze",
+                   "video.shot_select", "video.storyboard", "video.rough_cut",
+                   "video.review_revise", "video.final_render", "video.technical_qc",
+                   "video.editorial_qc", "video.package", "video.publish_check"):
         _require(registry, cap_id)
     goal = intent["goal"]
     materials = _extract_materials(goal, inputs)
@@ -151,6 +152,7 @@ def _video_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dic
         default_w, default_h = aspect_size(aspect)
     except Exception:
         default_w, default_h = 1080, 1920
+    review = inputs.get("review") or {}
     common = {
         "goal": goal,
         "materials": materials,
@@ -165,12 +167,15 @@ def _video_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dic
         "script": inputs.get("script", ""),
         "video_type": video_type,
         "bgm": inputs.get("bgm") or {},
+        "music": inputs.get("music") or inputs.get("bgm") or {},
+        "monetized": bool(inputs.get("monetized")),
+        "review": review,
     }
     tasks = [
-        _task("video_ingest", "video.material_ingest", "素材理解与档案", [],
+        _task("video_ingest", "video.material_ingest", "素材理解 + 授权台账", [],
               {"materials": {"$input": "materials"}, "parallel": 2},
               timeout=900,
-              success="每个素材生成镜头/音频/连续性事实档案；未知项标记 UNKNOWN"),
+              success="每个素材生成镜头/音频/授权档案；UNKNOWN 保留；受限素材只阻断该素材"),
         _task("video_story", "video.story_brief", "Story Brief 叙事策划", ["video_ingest"],
               {"profiles": {"$ref": "video_ingest.profiles"},
                "catalog": {"$ref": "video_ingest.catalog"},
@@ -180,19 +185,26 @@ def _video_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dic
                "script": {"$input": "script"}, "video_type": {"$input": "video_type"}},
               timeout=600,
               success="输出主题/核心观点/叙事结构/情绪走向/逐节点目标时长"),
+        _task("video_music", "video.music_analyze", "Music Analyzer 节拍与情绪", ["video_ingest"],
+              {"music": {"$input": "music"}, "duration": {"$input": "duration"},
+               "platform": {"$input": "platform"}},
+              timeout=600,
+              success="给出真实 BPM/节拍/能量分段；授权不足时只保留分析、不混入成片"),
         _task("video_select", "video.shot_select", "镜头选择与叙事匹配", ["video_story"],
               {"catalog": {"$ref": "video_story.catalog"}, "brief": {"$ref": "video_story.brief"},
                "goal": {"$input": "goal"}},
               timeout=600,
               success="每个镜头有评分、理由、故事职责与证据；禁止随机拼贴"),
-        _task("video_storyboard", "video.storyboard", "Storyboard 与 EDL", ["video_select"],
+        _task("video_storyboard", "video.storyboard", "Storyboard 与 EDL", ["video_select", "video_music"],
               {"brief": {"$ref": "video_story.brief"},
                "selection": {"$ref": "video_select.selection"},
-               "aspect": {"$input": "aspect"}, "bgm": {"$input": "bgm"},
+               "aspect": {"$input": "aspect"},
+               "bgm": {"$ref": "video_music.edl_bgm"},
+               "beat_grid": {"$ref": "video_music.beat_grid"},
                "width": {"$input": "width"}, "height": {"$input": "height"},
                "fps": {"$input": "fps"}},
               timeout=300,
-              success="Storyboard 可转 EDL；每段字段完整且通过 EDL 校验"),
+              success="Storyboard/EDL 可执行；有节拍网格时剪辑点对齐音乐；无素材时输出 plan_only"),
         _task("video_rough", "video.rough_cut", "低清粗剪与叙事门禁", ["video_storyboard"],
               {"goal": {"$input": "goal"},
                "profiles": {"$ref": "video_ingest.profiles"},
@@ -204,40 +216,70 @@ def _video_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dic
                "revisions": 2},
               timeout=1200,
               success="粗剪可看懂；Editorial 核心分 >=64/80；不合格自动重排而非加特效"),
-        _task("video_final", "video.final_render", "正式渲染", ["video_rough"],
-              {"edl": {"$ref": "video_rough.edl"}}, timeout=1800,
-              success="渲染段与 EDL 完全一致；时长守卫通过"),
+    ]
+    if review:
+        tasks.append(
+            _task("video_revise", "video.review_revise", "按审片反馈重剪", ["video_rough", "video_story"],
+                  {"selection": {"$ref": "video_rough.selection"},
+                   "brief": {"$ref": "video_story.brief"},
+                   "catalog": {"$ref": "video_story.catalog"},
+                   "storyboard": {"$ref": "video_storyboard.storyboard"},
+                   "edl": {"$ref": "video_rough.edl"},
+                   "edl_path": {"$ref": "video_rough.edl_path"},
+                   "storyboard_path": {"$ref": "video_storyboard.storyboard_path"},
+                   "beat_grid": {"$ref": "video_music.beat_grid"},
+                   "review": {"$input": "review"}},
+                  timeout=600,
+                  success="按结构化反馈执行替换/删除/伸缩；失败则保留原 EDL"),
+        )
+    final_source = "video_revise" if review else "video_rough"
+    tasks += [
+        _task("video_final", "video.final_render", "正式渲染", [final_source],
+              {"edl": {"$ref": f"{final_source}.edl"}}, timeout=1800,
+              success="渲染段与 EDL 完全一致；素材缺口时 BLOCKED 并保留计划"),
         _task("video_technical_qc", "video.technical_qc", "技术 QC", ["video_final"],
               {"video": {"$ref": "video_final.video"},
                "plan_json": {"$ref": "video_final.render_report_path"}},
               timeout=900,
               success="编码/画幅/时长/黑屏/静音/冻结/音量全部检查并给出 verdict"),
         _task("video_editorial_qc", "video.editorial_qc", "Editorial QC", ["video_final", "video_technical_qc"],
-              {"edl": {"$ref": "video_final.edl"},
-               "storyboard": {"$ref": "video_rough.storyboard"},
-               "selection": {"$ref": "video_rough.selection"},
+              {"edl": {"$ref": f"{final_source}.edl"},
+               "storyboard": {"$ref": f"{final_source}.storyboard"},
+               "selection": {"$ref": f"{final_source}.selection"},
                "brief": {"$ref": "video_story.brief"},
                "continuity": {"$ref": "video_rough.continuity"},
                "technical_qc": {"$ref": "video_technical_qc.technical_qc"},
                "profiles": {"$ref": "video_ingest.profiles"},
                "render_report": {"$ref": "video_final.render_report"}},
               timeout=300,
-              success="叙事25/相关20/连续20/节奏15/声音10/技术10 共 100 分，硬门禁优先"),
-        _task("video_package", "video.package", "交付清单", ["video_final", "video_technical_qc",
-                                                              "video_editorial_qc", "video_rough"],
+              success="叙事25/相关20/连续20/节奏15/声音10/技术10 共 100 分；授权不参与编辑评分"),
+        _task("video_package", "video.package", "交付清单与授权摘要", ["video_final", "video_technical_qc",
+                                                                     "video_editorial_qc", "video_rough"],
               {"video": {"$ref": "video_final.video"},
                "technical_qc": {"$ref": "video_technical_qc.technical_qc"},
                "editorial_qc": {"$ref": "video_editorial_qc.editorial_qc"},
-               "storyboard_path": {"$ref": "video_rough.storyboard_path"},
-               "edl_path": {"$ref": "video_rough.edl_path"},
+               "storyboard_path": {"$ref": f"{final_source}.storyboard_path"},
+               "edl_path": {"$ref": f"{final_source}.edl_path"},
                "rough_video": {"$ref": "video_rough.rough_video"},
                "contact_sheet": {"$ref": "video_rough.contact_sheet"},
-               "rough_gate": {"$ref": "video_rough.gate"}},
+               "rough_gate": {"$ref": "video_rough.gate"},
+               "license_ledger": {"$ref": "video_ingest.license_ledger"},
+               "excluded_assets": {"$ref": "video_ingest.excluded_assets"}},
               timeout=300,
-              success="交付报告含成片哈希、技术/Editorial 结论、Token 与费用"),
+              success="交付报告含成片哈希、技术/Editorial 结论、授权摘要、Token 与费用"),
+        _task("video_publish", "video.publish_check", "发布前授权检查", ["video_package", "video_music",
+                                                                    "video_final"],
+              {"edl": {"$ref": f"{final_source}.edl"},
+               "license_ledger": {"$ref": "video_ingest.license_ledger"},
+               "music": {"$ref": "video_music"},
+               "platform": {"$input": "platform"},
+               "monetized": {"$input": "monetized"}},
+              timeout=300,
+              success="逐素材给出发布判定；阻止发布但保留成片/EDL/QC 工程"),
     ]
     return {"workflow_type": "video", "intent": intent, "inputs": common, "tasks": tasks,
-            "notes": ["默认停在人工审核；不自动公开发布。"]}
+            "notes": ["默认停在人工审核；不自动公开发布。",
+                      "素材授权只阻断受限用途，不终止 Story Brief/Storyboard/EDL。"]}
 
 
 def _task(task_id: str, cap: str, name: str, deps: list[str], input_data: dict,

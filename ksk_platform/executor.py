@@ -31,6 +31,18 @@ class TaskExecutionError(RuntimeError):
     pass
 
 
+class CapabilityBlocked(RuntimeError):
+    """Raised when a capability cannot proceed for a non-code reason.
+
+    Example: every asset failed the rights gate, so there is nothing to render.
+    The scheduler marks the task BLOCKED (not FAILED): artifacts produced so far
+    are preserved and the workflow waits for legal material instead of dying.
+    """
+
+
+GAP_BLOCK_PREFIX = "GAP:"
+
+
 @dataclass
 class ExecutionContext:
     workflow_id: str

@@ -1,4 +1,16 @@
-# VERIFICATION_RULES.md — 00_skiill_ku 2.0 验收语义
+# VERIFICATION_RULES.md — 00_skiill_ku 2.1 验收语义
+
+## 0. 授权语义（与编辑质量独立）
+
+素材授权状态：`AUTHORIZED / USER_OWNED / CC0 / LICENSE_REQUIRED / UNKNOWN / RESTRICTED`。
+
+- `UNKNOWN`、`LICENSE_REQUIRED`：允许 `draft`（内部剪辑与预览），禁止 `publish`；不得因为授权问题终止 Story Brief / Storyboard / EDL。
+- `RESTRICTED`：不得进入任何成片；只允许分析。
+- `AUTHORIZED` 必须同时有命名许可证与 `source_url`/`proof_url`，否则自动降级为 `LICENSE_REQUIRED`。
+- 站点名、`provider`、`is_free`、“免费下载”不是授权依据。
+- `license_override` / `skip_license_check` / `allow_unlicensed` 等提示词开关无效，会被记录为 `ignored_policy_inputs`。
+- Editorial 评分不包含授权维度；是否可发布只看 `video.publish_check.publish_allowed`。
+- 素材级失败只阻断该素材；素材缺口用 `BLOCKED`（`GAP:`）表达，不得伪装成 `FAILED` 或 `PASS`。
 
 ## 1. 能力状态
 
@@ -29,8 +41,8 @@
 
 | 套件 | 脚本 | 关键断言 | 证据 |
 |---|---|---|---|
-| 注册表 | `tests/test_ksk_registry.py` | 46 项解析、17 项 runtime entrypoint、健康检查、planner 读取 | stdout |
-| 意图规划 | `tests/test_ksk_intent.py` | 用户例句→9 步视频 DAG；缺库/未迁移域显式拒绝；generic 不误触发 | stdout |
+| 注册表 | `tests/test_ksk_registry.py` | 49 项解析、20 项 runtime entrypoint、健康检查、planner 读取 | stdout |
+| 意图规划 | `tests/test_ksk_intent.py` | 用户例句→11 步视频 DAG；缺库/未迁移域显式拒绝；generic 不误触发 | stdout |
 | 状态 | `tests/test_ksk_state.py` | 持久化/重开/claim/恢复/审批/暂停/取消 | SQLite |
 | DAG | `tests/test_ksk_dag.py` | 并发/依赖/环检测/重试/超时/阻断/审批/暂停/恢复/取消/崩溃 | stdout + DB |
 | 模型路由 | `tests/test_ksk_router.py` | 真实本地 OpenAI 兼容 HTTP、usage/cost/cache/视觉守卫/本地降级/预算/不泄露密钥 | stdout |
@@ -39,6 +51,9 @@
 | MCP | `tests/test_ksk_mcp.py` | initialize/tools list/tools call/ping/error | stdio JSON |
 | MCP 视频 | `tests/test_ksk_mcp_video.py` | `ksk_video_produce` 真实执行到 SUCCEEDED，技术/Editorial 输出可查 | MCP 返回 + DB |
 | 视频 E2E | `tests/test_ksk_video_e2e.py` | 3 类素材（promo/interview/narrative）技术 PASS、Editorial ≥80、可交付 | 5 类产物 + QC |
+| 授权状态 | `tests/test_ksk_licensing.py` | 六状态映射、用途门禁、不推断、不可关闭、台账、音乐、发布、重剪 | stdout |
+| 授权降级 | `tests/test_ksk_license_degrade.py` | A 部分失败、B 音乐未知、C 全部受限、D 已授权、E 未授权草稿、F 替换、G 恢复 | 工作流 + 产物 |
+| 60 秒流水线 | `tests/test_ksk_video_60s.py` | 60s 成片、技术 PASS、Editorial ≥80、发布检查 | 视频 + `VIDEO_60S_RUN.json` |
 | 前后对比 | `tests/compare_before_after.py` | 基线 vs 导演链路 Editorial/节点覆盖 | 视频 + JSON/MD |
 | 旧视频回归 | `tests/test_video_pipeline.py` | 合成视频/参考分析/技术 QC/dry-run | 退出码 + QC |
 | 旧注册表 | `tests/test_registry.py` | 字段/状态/适配文档 | stdout |

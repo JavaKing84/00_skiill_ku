@@ -2090,6 +2090,165 @@ capabilities:
     verified_at: '2026-12-10'
     host: Ubuntu 24.04 / Python 3.12.3
   status_note: verified on this Linux host by the cited test/run
+- id: video.music_analyze
+  name: Music Analyzer 音乐分析
+  domain: video
+  description: 本地解码分析 BPM/节拍/能量分段；授权不足只保留分析，不混入成片
+  entrypoint: python:ksk_platform.video.pipeline:music_analyze_cap
+  input_schema:
+    music: object
+  output_schema:
+    beat_grid: array
+    edl_bgm: object
+  dependencies:
+  - video.material_ingest
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  timeout: 600
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.video.music
+  acceptance_tests:
+  - tests/test_ksk_licensing.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - video
+  - music
+  - rights
+  notes: 无授权音乐只做节拍分析，edl_bgm 为空
+  preferred_impl: python:ksk_platform.video.pipeline:music_analyze_cap
+  alternatives: []
+  depends_on:
+  - video.material_ingest
+  install_steps: []
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_licensing.py
+  limits: 节拍为估计值，不宣称曲式/调性识别
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  verification:
+    test: tests/test_ksk_licensing.py
+    evidence: generated pulse track -> BPM/beat grid; unknown license withheld
+    verified_at: '2026-12-11'
+    host: Ubuntu 24.04 / Python 3.12.3
+  status_note: verified by the cited test on this host
+- id: video.publish_check
+  name: Publisher 发布前授权检查
+  domain: video
+  description: 逐素材执行用途级授权检查与平台规则；阻止发布但保留工程
+  entrypoint: python:ksk_platform.video.pipeline:publisher_cap
+  input_schema:
+    edl: object
+    license_ledger: object
+  output_schema:
+    publish_allowed: boolean
+  dependencies:
+  - video.package
+  - video.music_analyze
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  timeout: 300
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.video.publish
+  acceptance_tests:
+  - tests/test_ksk_licensing.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - video
+  - rights
+  - publish
+  notes: 不删除成片；只输出 publish_allowed 与阻断清单
+  preferred_impl: python:ksk_platform.video.pipeline:publisher_cap
+  alternatives: []
+  depends_on:
+  - video.package
+  - video.music_analyze
+  install_steps: []
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_licensing.py
+  limits: 不接入平台 API，不做自动发布
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  verification:
+    test: tests/test_ksk_licensing.py
+    evidence: UNKNOWN assets block publish; owned assets allow it
+    verified_at: '2026-12-11'
+    host: Ubuntu 24.04 / Python 3.12.3
+  status_note: verified by the cited test on this host
+- id: video.review_revise
+  name: 审片反馈重剪
+  domain: video
+  description: 按结构化审片反馈执行替换/删除/伸缩并重建 EDL；失败保留原方案
+  entrypoint: python:ksk_platform.video.pipeline:review_revise_cap
+  input_schema:
+    selection: object
+    review: object
+  output_schema:
+    edl: object
+  dependencies:
+  - video.rough_cut
+  required_plugins: []
+  required_models: []
+  permissions: []
+  timeout: 600
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.video.revision
+  acceptance_tests:
+  - tests/test_ksk_licensing.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - video
+  - revision
+  notes: 只执行确定性动作，未知动作记录为 ignored
+  preferred_impl: python:ksk_platform.video.pipeline:review_revise_cap
+  alternatives: []
+  depends_on:
+  - video.rough_cut
+  install_steps: []
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_licensing.py
+  limits: 不接受自由文本提示词直接改 EDL
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  verification:
+    test: tests/test_ksk_licensing.py
+    evidence: replace/trim actions rebuild a valid EDL
+    verified_at: '2026-12-11'
+    host: Ubuntu 24.04 / Python 3.12.3
+  status_note: verified by the cited test on this host
 - id: video.material_search
   name: 素材搜索（未配置）
   domain: video

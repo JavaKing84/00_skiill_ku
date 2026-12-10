@@ -15,8 +15,8 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Any
 
-from .executor import (CapabilityExecutor, ExecutionContext, TaskExecutionError,
-                       TaskTimeout, resolve_refs)
+from .executor import (GAP_BLOCK_PREFIX, CapabilityBlocked, CapabilityExecutor,
+                       ExecutionContext, TaskExecutionError, TaskTimeout, resolve_refs)
 from .registry import CapabilityRegistry
 from .state import ACTIVE, SUCCESS, TERMINAL, TaskStore
 
@@ -176,6 +176,11 @@ class WorkflowRunner:
             # become runnable again.  Other terminal states stay as they are.
             if task["status"] in TERMINAL and task["status"] != "BLOCKED":
                 continue
+            if (task["status"] == "BLOCKED"
+                    and str(task.get("error") or "").startswith(GAP_BLOCK_PREFIX)):
+                # Blocked by its own material/rights gap, not by an upstream
+                # failure: re-promoting it would re-run the same gap forever.
+                continue
             deps = task["depends_on"]
             dep_states = [by_id[d]["status"] for d in deps if d in by_id and by_id[d]["status"] in TERMINAL]
             failed = [by_id[d]["status"] for d in deps
@@ -235,6 +240,15 @@ class WorkflowRunner:
                                       finished=True, trace="task.succeeded")
                 self.store.record_event(workflow_id, task_id, "task.succeeded",
                                         {"capability": cap.id})
+                return
+            except CapabilityBlocked as exc:
+                # A material/rights gap is not a code failure: keep artifacts,
+                # mark BLOCKED and let the workflow wait for new input.
+                self.store.mark_status(task_id, "BLOCKED",
+                                      error=f"{GAP_BLOCK_PREFIX} {exc}",
+                                      finished=True, trace="task.blocked")
+                self.store.record_event(workflow_id, task_id, "task.blocked_gap",
+                                        {"error": str(exc)}, "WARN")
                 return
             except Exception as exc:
                 last_error = f"{type(exc).__name__}: {exc}"

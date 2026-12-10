@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import CACHE_DIR, resolve_ffmpeg, resolve_ffprobe, tool_env
+from ..licensing import build_record, metadata_from_sidecar
 
 ANALYSIS_VERSION = "material-profile-v2"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -366,6 +367,9 @@ def analyze_material(path: str | Path, workdir: Path, use_cache: bool = True) ->
         try:
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
             if cached.get("source") == str(path.resolve()):
+                # rights metadata may have been corrected since the cache was written
+                cached["license"] = build_record(
+                    path, cached.get("provided_metadata") or {}, kind="video").to_dict()
                 cached["cache_hit"] = True
                 return cached
         except Exception:
@@ -391,13 +395,8 @@ def analyze_material(path: str | Path, workdir: Path, use_cache: bool = True) ->
     for a, b in merged:
         shots.append(analyze_shot(path, a, b, frame_root, f"S{len(shots) + 1:02d}"))
     tags = [t for t in re.split(r"[^0-9A-Za-z\u4e00-\u9fff]+", path.stem) if t]
-    sidecar = path.with_suffix(".json")
-    provided = {}
-    if sidecar.exists():
-        try:
-            provided = json.loads(sidecar.read_text(encoding="utf-8"))
-        except Exception:
-            provided = {}
+    provided = metadata_from_sidecar(path)
+    license_record = build_record(path, provided, kind="video").to_dict()
     for shot in shots:
         shot["tags"] = list(dict.fromkeys(tags + (provided.get("tags") or [])))
         shot["provided_metadata"] = {k: v for k, v in provided.items() if k != "tags"}
@@ -413,6 +412,7 @@ def analyze_material(path: str | Path, workdir: Path, use_cache: bool = True) ->
         "audio": analyze_audio(path),
         "tags": tags,
         "provided_metadata": provided,
+        "license": license_record,
         "unknowns": sorted({u.split(":")[0] for s in shots for u in s["unknowns"]}),
         "analysis_methods": ["ffprobe", method, "ffmpeg frame sampling", "PIL/numpy statistics",
                              "dHash", "optional OpenCV Haar"],
@@ -440,7 +440,9 @@ def analyze_materials(paths: list[str | Path], workdir: Path, parallel: int = 2)
         "errors": errors,
         "total_shots": sum(m["shot_count"] for m in results),
         "total_duration": round(sum(m["media"]["duration"] for m in results), 2),
-        "ok": not errors and bool(results),
+        # A failed file must not invalidate the whole set: the caller decides
+        # per asset and continues with what was analyzed.
+        "ok": bool(results),
     }
 
 
@@ -448,6 +450,7 @@ def public_shot_catalog(profiles: list[dict]) -> list[dict]:
     """Flatten shots for selection (keeps evidence paths but drops bulky frame metrics)."""
     out = []
     for prof in profiles:
+        license_info = prof.get("license") or {}
         for s in prof.get("shots", []):
             out.append({
                 "shot_id": f"{Path(prof['source']).stem}:{s['shot_id']}",
@@ -469,5 +472,14 @@ def public_shot_catalog(profiles: list[dict]) -> list[dict]:
                 "evidence": {"frames": s.get("evidence", {}).get("frames", [])[:3]},
                 "media": {"width": prof["media"]["width"], "height": prof["media"]["height"],
                           "has_audio": prof["media"]["has_audio"]},
+                "license": {
+                    "status": license_info.get("status", "UNKNOWN"),
+                    "license_type": license_info.get("license_type", ""),
+                    "source_url": license_info.get("source_url", ""),
+                    "proof_url": license_info.get("proof_url", ""),
+                    "commercial_use": license_info.get("commercial_use"),
+                    "modify_allowed": license_info.get("modify_allowed"),
+                    "redistribute_allowed": license_info.get("redistribute_allowed"),
+                },
             })
     return out

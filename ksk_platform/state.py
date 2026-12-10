@@ -300,15 +300,15 @@ class TaskStore:
         if not fields:
             return
         allowed = {
-            "status", "output", "error", "retry_count", "started_at", "finished_at",
+            "status", "output", "input", "error", "retry_count", "started_at", "finished_at",
             "approved", "approval_required", "timeout_sec",
         }
         sets, vals = [], []
         for key, value in fields.items():
             if key not in allowed:
                 raise ValueError(f"unsupported task field: {key}")
-            col = {"output": "output_json"}.get(key, key)
-            if key == "output":
+            col = {"output": "output_json", "input": "input_json"}.get(key, key)
+            if key in ("output", "input"):
                 value = json.dumps(value, ensure_ascii=False)
             sets.append(f"{col}=?")
             vals.append(value)
@@ -416,6 +416,46 @@ class TaskStore:
             self._event(conn, workflow_id, None, "INFO", "workflow.resume", counts)
         self.refresh_workflow_status(workflow_id)
         return counts
+
+    def update_workflow_inputs(self, workflow_id: str, inputs: dict) -> None:
+        """Merge new values into the workflow context inputs.
+
+        ``$input`` references resolve from here, so a material swap must update
+        both the ingest task input and the workflow context.
+        """
+        wf = self.get_workflow(workflow_id)
+        if not wf:
+            raise KeyError(f"workflow not found: {workflow_id}")
+        context = wf.get("context") or {}
+        context["inputs"] = {**(context.get("inputs") or {}), **inputs}
+        with self._lock, self._connect() as conn:
+            conn.execute("UPDATE workflows SET context_json=?, updated_at=? WHERE workflow_id=?",
+                         (json.dumps(context, ensure_ascii=False), utcnow(), workflow_id))
+
+    def reset_workflow_tasks(self, workflow_id: str,
+                             task_ids: list[str] | None = None) -> int:
+        """Re-queue selected tasks and clear their outputs (material replacement).
+
+        Used after swapping a blocked asset for an authorized one: the whole
+        downstream chain must be recomputed from the new catalog.
+        """
+        now = utcnow()
+        with self._lock, self._connect() as conn:
+            sql = ("UPDATE tasks SET status='PENDING', output_json=NULL, error=NULL,"
+                   " retry_count=0, started_at=NULL, finished_at=NULL, updated_at=?"
+                   " WHERE workflow_id=?")
+            args: list[Any] = [now, workflow_id]
+            if task_ids:
+                sql += f" AND task_id IN ({','.join('?' for _ in task_ids)})"
+                args += list(task_ids)
+            cur = conn.execute(sql, args)
+            conn.execute(
+                "UPDATE workflows SET paused=0, cancelled=0, status='PENDING', updated_at=?"
+                " WHERE workflow_id=?", (now, workflow_id))
+            self._event(conn, workflow_id, None, "INFO", "workflow.tasks_reset",
+                        {"tasks": len(task_ids) if task_ids else "all"})
+        self.refresh_workflow_status(workflow_id)
+        return cur.rowcount
 
     # ------------------------------------------------------------------ events
     def _event(self, conn: sqlite3.Connection, workflow_id: str | None, task_id: str | None,

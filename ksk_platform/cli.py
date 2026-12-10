@@ -86,6 +86,8 @@ def main(argv: list[str] | None = None) -> int:
     p_appr = sub.add_parser("approve")
     p_appr.add_argument("task")
     p_appr.add_argument("--note", default="")
+    p_lic = sub.add_parser("license", help="asset rights ledger + publish gate")
+    p_lic.add_argument("workflow")
 
     sub.add_parser("models", help="model routes, probe and token/cost stats")
 
@@ -182,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "approve":
         _print(orch.approve(a.task, note=a.note))
+        return 0
+    if a.cmd == "license":
+        _print(orch.license_report(a.workflow))
         return 0
     if a.cmd == "models":
         _print(orch.model_status())

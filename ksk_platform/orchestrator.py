@@ -105,6 +105,55 @@ class Orchestrator:
         self.runner.approve(task_id, approved_by, note)
         return self.status_task(task_id)
 
+    # ------------------------------------------------------------ material swap
+    def replace_assets(self, workflow_id: str, replacements: dict[str, str],
+                       extra_materials: list[str] | None = None,
+                       max_workers: int = 3) -> dict:
+        """Swap blocked assets for authorized ones and re-run the workflow.
+
+        Only the ingest input changes; every downstream artifact is recomputed
+        from the new catalog.  This is the supported "replace material" path —
+        not a new workflow and not a bypass of the rights gate.
+        """
+        if not self.store.get_workflow(workflow_id):
+            raise KeyError(f"workflow not found: {workflow_id}")
+        wf = self.store.get_workflow(workflow_id)
+        task = next((t for t in self.store.list_tasks(workflow_id)
+                     if t["capability_id"] == "video.material_ingest"), None)
+        if not task:
+            raise ValueError(f"workflow {workflow_id} has no video.material_ingest task")
+        # $input references resolve from the workflow context, so the context is
+        # the source of truth — not the task input (which stores the reference).
+        context_inputs = (wf.get("context") or {}).get("inputs") or {}
+        materials = [m for m in (context_inputs.get("materials") or [])
+                     if isinstance(m, str) and not m.startswith("$")]
+        if not materials:
+            raw = task["input"].get("materials")
+            if isinstance(raw, list):
+                materials = [m for m in raw if isinstance(m, str) and not m.startswith("$")]
+        new_materials = [replacements.get(m, m) for m in materials]
+        if extra_materials:
+            new_materials += [str(Path(m).expanduser().resolve()) for m in extra_materials]
+        new_materials = list(dict.fromkeys(new_materials))
+        self.store.update_workflow_inputs(
+            workflow_id, {"materials": new_materials, "replacements": replacements})
+        self.store.reset_workflow_tasks(workflow_id)
+        result = self.resume(workflow_id, max_workers=max_workers)
+        return {"replaced": replacements, "materials": new_materials, **result}
+
+    def license_report(self, workflow_id: str) -> dict:
+        """Rights ledger from the ingest task plus the publish gate result."""
+        tasks = {t["capability_id"]: t for t in self.store.list_tasks(workflow_id)}
+        ingest = (tasks.get("video.material_ingest") or {}).get("output") or {}
+        publish = (tasks.get("video.publish_check") or {}).get("output")
+        return {
+            "workflow_id": workflow_id,
+            "ledger": ingest.get("license_ledger"),
+            "excluded_assets": ingest.get("excluded_assets") or [],
+            "analysis_errors": ingest.get("analysis_errors") or [],
+            "publish_check": publish,
+        }
+
     # ----------------------------------------------------------------- status
     def status(self, workflow_id: str) -> dict:
         wf = self.store.get_workflow(workflow_id)

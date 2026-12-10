@@ -17,7 +17,10 @@
 | 可解释选镜（评分+理由+证据） | `video.shot_select` | 已实测 |
 | Storyboard / EDL | `video.storyboard` | 已实测 |
 | 低清粗剪 + 联系表 + 叙事门禁 | `video.rough_cut` | 已实测 |
+| 音乐分析（BPM/节拍/能量） | `video.music_analyze` | 已实测（本地合成节拍） |
+| 审片反馈重剪 | `video.review_revise` | 已实测 |
 | 精剪 + 技术 QC + Editorial QC | `video.final_render` / `video.technical_qc` / `video.editorial_qc` | 已实测 |
+| 发布前授权检查 | `video.publish_check` / `ksk license <wf>` | 已实测（阻止/放行两态） |
 | 任务查询/暂停/恢复/取消/审批 | `ksk_status` / `ksk_resume` / `ksk_pause` / `ksk_cancel` / `ksk_approve` | 单元测试 + MCP 测试 |
 | 插件健康/依赖/权限/冲突/锁定 | `scripts/ksk plugins ...` | 已实测 |
 | 模型路由/费用/缓存/预算/降级 | `ksk_platform/router.py` | 本地假 provider 实测；真实 DeepSeek 需配置密钥 |
@@ -88,27 +91,36 @@ Plugin Manager · Model Router · Video Director
 
 ---
 
-## 4. 视频导演 2.0
+## 4. 视频导演 2.1
 
 ```text
-素材理解 → Story Brief → 可解释选镜 → Storyboard → EDL
-→ 低清粗剪 + 联系表 + 连续性/Editorial 门禁
-→ 正式渲染 → 技术 QC → Editorial QC → 交付清单
+素材理解 + 授权台账 → Story Brief → Music（BPM/节拍）→ 可解释选镜
+→ Storyboard → EDL（节拍吸附）→ 低清粗剪 + 连续性/Editorial 门禁
+→ 审片反馈重剪（可选）→ 正式渲染 → 技术 QC → Editorial QC
+→ 交付清单 → 发布前授权检查
 ```
+
+授权与创作解耦：`UNKNOWN/LICENSE_REQUIRED` 素材可以出内部草稿，但 `video.publish_check`
+会阻止标记为可发布；`RESTRICTED` 素材不进入成片；单个素材失败只排除该素材。
+素材全部不可用时保留 Story Brief / Storyboard / plan-only EDL，工作流 `BLOCKED` 而不是崩溃，
+换入授权素材后 `replace_assets` 会整链重算。
 
 产物（`.ksk/workspaces/<workflow_id>/`）：
 
+- `01_materials/materials.json`、`asset_ledger.json`
 - `02_story/story_brief.json|md`
 - `03_selection/shot_selection.json`
 - `04_storyboard/storyboard.json|md`、`edl.json`
-- `05_rough/rough_v1.mp4`、`05_rough/work_v1/contact_sheet.jpg`、`edl_approved.json`
+- `05_rough/rough_v1.mp4`、`05_rough/work_v1/contact_sheet.jpg`、`edl_approved.json`、`asset_gap_report.json`
 - `06_final/final.mp4`、`render_report.json`
 - `07_qc/video_qc.json|md`
 - `08_editorial/editorial_qc.json|md`
 - `09_delivery/delivery_manifest.json`、`DELIVERY_REPORT.md`
+- `10_music/music_analysis.json`、`11_publish/publish_check.json`、`PUBLISH_CHECK.md`
 
 Editorial 100 分制：叙事逻辑 25 / 镜头相关性 20 / 连续性 20 / 节奏 15 / 声音设计 10 / 技术质量 10。
-80 分为建议通过线；严重叙事断裂、对白词中被切、素材授权未确认、技术硬错误时总分再高也 FAIL。
+80 分为建议通过线；严重叙事断裂、对白词中被切、技术硬错误时总分再高也 FAIL。
+授权不参与 Editorial 评分；能否公开发布只看 `publish_check.publish_allowed`。
 自动评分不是人类审美判断，交付前必须人工看片。
 
 真实对比：同一 30s 素材，旧式文件名等长拼接 46.0 分 / 0 节点；导演链路 93.0 分 / 7 节点。

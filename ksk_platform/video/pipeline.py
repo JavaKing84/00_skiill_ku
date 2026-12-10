@@ -14,10 +14,16 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ..executor import CapabilityBlocked
+from ..licensing import (LicenseLedger, Use, build_record, decide,
+                         metadata_from_sidecar, strip_policy_overrides)
 from .continuity import check_continuity
 from .editorial_qc import editorial_markdown, score_editorial
 from .materials import analyze_materials, public_shot_catalog
+from .music import analyze_music
+from .publish import check_publish, publish_markdown
 from .render import (RenderError, render_final, render_rough_cut, technical_qc)
+from .revision import apply_review
 from .selector import select_shots
 from .story import build_story_brief
 from .storyboard import (aspect_size, build_edl, build_storyboard,
@@ -48,46 +54,123 @@ def _sha256(path: Path) -> str:
 
 # ---------------------------------------------------------------- capabilities
 def material_ingest(input_data: dict, ctx) -> dict:
-    materials = input_data.get("materials") or []
+    clean, ignored_policy = strip_policy_overrides(input_data)
+    materials = clean.get("materials") or []
     if isinstance(materials, str):
         materials = [materials]
-    materials = [str(Path(m).expanduser().resolve()) for m in materials]
-    if not materials:
+    replacements = clean.get("replacements") or {}
+    resolved: list[str] = []
+    replaced: list[dict] = []
+    for item in materials:
+        original = str(Path(item).expanduser().resolve())
+        target = replacements.get(item) or replacements.get(original) or ""
+        if target:
+            resolved_path = str(Path(target).expanduser().resolve())
+            replaced.append({"from": original, "to": resolved_path})
+            resolved.append(resolved_path)
+        else:
+            resolved.append(original)
+    resolved = list(dict.fromkeys(resolved))
+    if not resolved:
         raise ValueError("materials list is empty")
     out = _out(ctx, "01_materials")
-    result = analyze_materials(materials, out / "frames", parallel=int(input_data.get("parallel", 2)))
-    if not result["ok"]:
-        raise RuntimeError(f"material analysis failed: {result['errors']}")
-    catalog = public_shot_catalog(result["materials"])
-    for shot in catalog:
-        # carry provided license/tags downward for the rights gate
-        src = shot["source"]
-        prof = next((m for m in result["materials"] if m["source"] == src), None)
-        if prof:
-            shot["provided_metadata"] = prof.get("provided_metadata", {})
+    result = analyze_materials(resolved, out / "frames",
+                               parallel=int(clean.get("parallel", 2)))
+
+    ledger = LicenseLedger()
+    for prof in result["materials"]:
+        record = build_record(prof["source"], prof.get("provided_metadata") or {},
+                              kind="video")
+        ledger.add(record)
+        prof["license"] = record.to_dict()
+    analyzed = {p["source"] for p in result["materials"]}
+    analysis_errors = list(result["errors"])
+    for path in resolved:
+        if path not in analyzed:
+            record = build_record(path, {"license_status": "UNKNOWN"}, kind="video")
+            record.warnings.append("material could not be analyzed; excluded from the cut")
+            ledger.add(record)
+    for err in analysis_errors:
+        record = ledger.for_path(err["source"])
+        if record and "analysis failed" not in " ".join(record.warnings):
+            record.warnings.append(f"analysis failed: {err['error'][:160]}")
+
+    catalog: list[dict] = []
+    excluded: dict[str, dict] = {}
+    for shot in public_shot_catalog(result["materials"]):
+        record = ledger.for_path(shot["source"]) or build_record(shot["source"], {})
+        draft = decide(record, Use.DRAFT)
+        publish = decide(record, Use.PUBLISH)
+        shot["rights"] = {
+            "status": record.status.value,
+            "asset_id": record.asset_id,
+            "draft_allowed": draft["allowed"],
+            "publish_blocked": not publish["allowed"],
+            "blocking": publish["blocking"],
+        }
+        if not draft["allowed"]:
+            excluded.setdefault(record.asset_id, {
+                "source": shot["source"], "name": record.name,
+                "status": record.status.value, "blocking": draft["blocking"],
+            })
+            continue
+        catalog.append(shot)
+
+    gap = None
+    if not catalog:
+        gap = {
+            "schema": "asset-gap-report-v1",
+            "reason": "授权筛选后没有可用镜头" if result["materials"] else "没有可分析的素材",
+            "excluded_assets": list(excluded.values()),
+            "analysis_errors": analysis_errors,
+            "beats_preserved": True,
+            "next_action": "补充有明确授权（USER_OWNED/AUTHORIZED/CC0）的素材后 resume",
+        }
     report = {
-        "schema": "material-ingest-report-v2",
+        "schema": "material-ingest-report-v3",
         "materials": result["materials"],
         "catalog": catalog,
+        "license_ledger": ledger.to_dict(),
+        "excluded_assets": list(excluded.values()),
+        "analysis_errors": analysis_errors,
+        "replacements": replaced,
+        "ignored_policy_inputs": ignored_policy,
+        "gap": gap,
         "summary": {
             "files": len(result["materials"]),
+            "failed_files": len(analysis_errors),
             "shots": len(catalog),
+            "excluded_assets": len(excluded),
             "total_duration": result["total_duration"],
             "scene_methods": sorted({m["scene_detection"] for m in result["materials"]}),
+            "license_counts": ledger.summary()["counts"],
         },
     }
     path = _write_json(report, out / "materials.json")
+    ledger.save(out / "asset_ledger.json")
     return {
         "profiles": result["materials"],
         "catalog": catalog,
         "summary": report["summary"],
         "report_path": path,
+        "license_ledger": ledger.to_dict(),
+        "excluded_assets": list(excluded.values()),
+        "analysis_errors": analysis_errors,
+        "replacements": replaced,
+        "ignored_policy_inputs": ignored_policy,
+        "gap": gap,
     }
 
 
 def story_brief_cap(input_data: dict, ctx) -> dict:
     profiles = input_data["profiles"]
-    catalog = input_data.get("catalog") or public_shot_catalog(profiles)
+    # The rights-filtered catalog is authoritative.  Only fall back to the raw
+    # profile list when the caller did not pass a catalog at all; an explicitly
+    # empty catalog means "nothing cleared" and must stay empty.
+    if "catalog" in input_data:
+        catalog = input_data.get("catalog") or []
+    else:
+        catalog = public_shot_catalog(profiles)
     brief = build_story_brief(
         input_data["goal"],
         video_type=input_data.get("video_type"),
@@ -127,21 +210,31 @@ def _brief_md(brief: dict) -> str:
 
 
 def shot_select_cap(input_data: dict, ctx) -> dict:
+    catalog = input_data.get("catalog") or []
     selection = select_shots(
-        input_data["catalog"], input_data["brief"], input_data["goal"],
+        catalog, input_data["brief"], input_data["goal"],
         exclusions=input_data.get("exclusions") or [],
         max_reuse=int(input_data.get("max_reuse", 1)),
     )
     out = _out(ctx, "03_selection")
     path = _write_json(selection, out / "shot_selection.json")
-    return {"selection": selection, "selection_path": path}
+    gap = None
+    if not selection.get("segments"):
+        gap = {
+            "schema": "asset-gap-report-v1",
+            "reason": "no shot available for any beat",
+            "catalog_size": len(catalog),
+            "beat_issues": selection.get("feasibility", {}).get("issues", []),
+            "next_action": "add cleared material or relax the target duration",
+        }
+        _write_json(gap, out / "asset_gap.json")
+    return {"selection": selection, "selection_path": path, "gap": gap}
 
 
 def storyboard_cap(input_data: dict, ctx) -> dict:
     selection = input_data["selection"]
     brief = input_data["brief"]
-    if not selection.get("segments"):
-        raise RuntimeError("shot selection produced no segments; cannot build storyboard")
+    plan_only = not selection.get("segments")
     storyboard = build_storyboard(selection, brief)
     aspect = input_data.get("aspect") or brief.get("aspect") or "9:16"
     w, h = aspect_size(aspect)
@@ -151,14 +244,17 @@ def storyboard_cap(input_data: dict, ctx) -> dict:
                     grade=input_data.get("grade", "none"),
                     fit=input_data.get("fit", "blur_pad"),
                     bgm=input_data.get("bgm") or {},
-                    fade_out=float(input_data.get("fade_out", 1.5)))
-    if not edl["validation"]["ok"]:
+                    fade_out=float(input_data.get("fade_out", 1.5)),
+                    beat_grid=input_data.get("beat_grid") or [],
+                    plan_only=plan_only)
+    if not plan_only and not edl["validation"]["ok"]:
         raise RuntimeError(f"EDL validation failed: {edl['validation']['issues']}")
     out = _out(ctx, "04_storyboard")
     sp = write_storyboard(storyboard, out / "storyboard.json")
     ep = write_edl(edl, out / "edl.json")
     (out / "storyboard.md").write_text(storyboard["markdown"], encoding="utf-8")
-    return {"storyboard": storyboard, "edl": edl, "storyboard_path": str(sp), "edl_path": str(ep)}
+    return {"storyboard": storyboard, "edl": edl, "storyboard_path": str(sp),
+            "edl_path": str(ep), "plan_only": plan_only}
 
 
 def rough_cut_cap(input_data: dict, ctx) -> dict:
@@ -170,6 +266,31 @@ def rough_cut_cap(input_data: dict, ctx) -> dict:
     edl = input_data["edl"]
     revisions = int(input_data.get("revisions", 2))
     out_dir = _out(ctx, "05_rough")
+    if edl.get("mode") == "plan_only" or not edl.get("segments"):
+        gap = dict(input_data.get("gap") or {})
+        gap.update({
+            "schema": "asset-gap-report-v1",
+            "reason": gap.get("reason") or "没有通过授权筛选的可用镜头",
+            "story_brief": {"theme": brief.get("theme"),
+                            "core_message": brief.get("core_message"),
+                            "beats": [{"id": b["id"], "stage": b["stage"],
+                                       "target_duration": b["target_duration"]}
+                                      for b in brief.get("beats", [])]},
+            "storyboard_rows": len(storyboard.get("rows", [])),
+            "edl_segments": len(edl.get("segments", [])),
+            "edl_path": input_data.get("edl_path") or "",
+            "material_plan_preserved": True,
+        })
+        gap_path = _write_json(gap, out_dir / "asset_gap_report.json")
+        return {
+            "approved": False, "gap": True, "gap_report": gap_path,
+            "edl": edl, "storyboard": storyboard, "selection": selection,
+            "continuity": {"checks": [], "counts": {}},
+            "editorial_qc": None, "rough_video": None, "contact_sheet": None,
+            "attempts": 0,
+            "gate": {"ok": False, "hard_gates": [gap.get("reason", "material gap")]},
+            "edl_path": gap.get("edl_path") or "",
+        }
     attempts = []
     exclusions: list[str] = []
     final_bundle = None
@@ -262,6 +383,11 @@ def rough_cut_cap(input_data: dict, ctx) -> dict:
 
 def final_render_cap(input_data: dict, ctx) -> dict:
     edl = input_data["edl"]
+    if edl.get("mode") == "plan_only" or not edl.get("segments"):
+        raise CapabilityBlocked(
+            "素材缺口：没有通过授权/分析的可渲染镜头；"
+            "Story Brief、Storyboard 与 EDL 已保留，补齐有授权素材后 resume 即可"
+        )
     validation = validate_edl(edl)
     if not validation["ok"]:
         raise RuntimeError(f"refusing to render invalid EDL: {validation['issues']}")
@@ -324,6 +450,11 @@ def package_cap(input_data: dict, ctx) -> dict:
         "editorial_score": (input_data.get("editorial_qc") or {}).get("total_score"),
         "delivery_approved": bool((input_data.get("editorial_qc") or {}).get("delivery_approved")),
         "model_stats": ctx.store.model_stats(ctx.workflow_id),
+        "rights": {
+            "summary": (input_data.get("license_ledger") or {}).get("summary"),
+            "excluded_assets": input_data.get("excluded_assets") or [],
+            "publish_status": "需要 video.publish_check 通过后才可公开发布",
+        },
         "human_review_required": True,
     }
     mp = _write_json(manifest, out / "delivery_manifest.json")
@@ -331,6 +462,136 @@ def package_cap(input_data: dict, ctx) -> dict:
     rp = out / "DELIVERY_REPORT.md"
     rp.write_text(report, encoding="utf-8")
     return {"manifest": manifest, "manifest_path": mp, "report_path": str(rp)}
+
+
+def music_analyze_cap(input_data: dict, ctx) -> dict:
+    clean, ignored_policy = strip_policy_overrides(input_data)
+    music = clean.get("music") or {}
+    if isinstance(music, str):
+        music = {"path": music}
+    path = str(music.get("path") or "").strip()
+    out = _out(ctx, "10_music")
+    if not path:
+        report = {"schema": "music-analysis-v1", "ok": False,
+                  "reason": "no music supplied", "beat_grid": [], "edl_bgm": {}}
+        p = _write_json(report, out / "music_analysis.json")
+        return {"ok": False, "music": report, "license": None, "publish_decision": None,
+                "beat_grid": [], "edl_bgm": {}, "report_path": p,
+                "ignored_policy_inputs": ignored_policy}
+    resolved = str(Path(path).expanduser().resolve())
+    metadata: dict = {}
+    registry_entry = _bgm_registry_entry(resolved)
+    if registry_entry:
+        metadata.update(registry_entry)
+    metadata.update({k: v for k, v in music.items() if k != "path"})
+    metadata.update(metadata_from_sidecar(resolved))
+    record = build_record(resolved, metadata, kind="audio")
+    analysis = analyze_music(resolved) if Path(resolved).exists() else {
+        "schema": "music-analysis-v1", "ok": False, "reason": "file not found",
+        "beat_grid": []}
+    decision = decide(record, Use.PUBLISH)
+    edl_bgm = {}
+    if decision["allowed"] and analysis.get("ok"):
+        edl_bgm = {"path": resolved,
+                   "gain_db": float(music.get("gain_db", -14)),
+                   "ducking": music.get("ducking") or {},
+                   "license_status": record.status.value,
+                   "tempo_bpm": analysis.get("tempo_bpm")}
+    report = {
+        "schema": "music-analysis-report-v1",
+        "ok": bool(analysis.get("ok")),
+        "music": analysis,
+        "license": record.to_dict(),
+        "publish_decision": decision,
+        "included_in_cut": bool(edl_bgm),
+        "withheld_reason": "" if edl_bgm else (
+            "授权不足：仅保留节拍/情绪分析，不混入公开发布成片"),
+        "beat_grid": analysis.get("beat_grid") or [],
+        "edl_bgm": edl_bgm,
+        "ignored_policy_inputs": ignored_policy,
+    }
+    p = _write_json(report, out / "music_analysis.json")
+    return {**report, "report_path": p, "path": resolved}
+
+
+def publisher_cap(input_data: dict, ctx) -> dict:
+    clean, ignored_policy = strip_policy_overrides(input_data)
+    edl = clean.get("edl") or {}
+    ledger = LicenseLedger.from_dict(clean.get("license_ledger") or {})
+    report = check_publish(
+        edl, ledger,
+        music_report=clean.get("music") or None,
+        platform=str(clean.get("platform") or ""),
+        monetized=bool(clean.get("monetized")),
+    )
+    out = _out(ctx, "11_publish")
+    jp = _write_json(report, out / "publish_check.json")
+    mp = out / "PUBLISH_CHECK.md"
+    mp.write_text(publish_markdown(report), encoding="utf-8")
+    return {**report, "report_path": jp, "markdown_path": str(mp),
+            "ignored_policy_inputs": ignored_policy}
+
+
+def review_revise_cap(input_data: dict, ctx) -> dict:
+    selection = input_data["selection"]
+    brief = input_data["brief"]
+    catalog = input_data.get("catalog") or []
+    edl = input_data["edl"]
+    revised = apply_review(selection, brief, catalog, input_data.get("review") or {},
+                           target_duration=brief.get("target_duration"))
+    applied = int((revised.get("review") or {}).get("applied") or 0)
+    out = _out(ctx, "06_revision")
+    if not applied:
+        return {"applied": 0, "revised": False, "selection": selection,
+                "edl": edl, "storyboard": input_data.get("storyboard") or {},
+                "storyboard_path": input_data.get("storyboard_path") or "",
+                "edl_path": input_data.get("edl_path") or "",
+                "changelog": [], "ignored": (revised.get("review") or {}).get("ignored", [])}
+    storyboard = build_storyboard(revised, brief)
+    new_edl = build_edl(
+        revised, storyboard, brief,
+        width=int(edl.get("width", 1080)), height=int(edl.get("height", 1920)),
+        fps=int(edl.get("fps", 30)), grade=edl.get("grade", "none"),
+        fit=edl.get("fit", "blur_pad"), bgm=edl.get("bgm") or {},
+        fade_out=float(edl.get("fade_out", 1.5)),
+        beat_grid=input_data.get("beat_grid") or [],
+    )
+    if not new_edl["validation"]["ok"]:
+        return {"applied": 0, "revised": False, "selection": selection, "edl": edl,
+                "storyboard": input_data.get("storyboard") or {},
+                "storyboard_path": input_data.get("storyboard_path") or "",
+                "edl_path": input_data.get("edl_path") or "",
+                "changelog": (revised.get("review") or {}).get("changes", []),
+                "rejected": new_edl["validation"]["issues"]}
+    sp = write_storyboard(storyboard, out / "storyboard_revised.json")
+    ep = write_edl(new_edl, out / "edl_revised.json")
+    return {"applied": applied, "revised": True, "selection": revised,
+            "edl": new_edl, "storyboard": storyboard,
+            "changelog": (revised.get("review") or {}).get("changes", []),
+            "ignored": (revised.get("review") or {}).get("ignored", []),
+            "changes": (revised.get("review") or {}).get("changes", []),
+            "storyboard_path": str(sp), "edl_path": str(ep)}
+
+
+def _bgm_registry_entry(path: str) -> dict:
+    """Look up a track in 03_video/assets/BGM_LICENSES.json (path or sha256)."""
+    from ..config import ROOT
+    registry = ROOT / "03_video" / "assets" / "BGM_LICENSES.json"
+    if not registry.exists():
+        return {}
+    try:
+        data = json.loads(registry.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    digest = _sha256(Path(path)) if Path(path).exists() else ""
+    for entry in data.get("bgm") or []:
+        same_path = str(Path(str(entry.get("path", ""))).expanduser()) == path
+        same_hash = bool(digest and entry.get("sha256") == digest)
+        if same_path or same_hash:
+            return {k: entry.get(k) for k in
+                    ("license", "source", "attribution", "downloaded_at", "name", "usage")
+                    if entry.get(k) is not None}
+    return {}
 
 
 def _delivery_md(manifest: dict, data: dict) -> str:
@@ -353,5 +614,9 @@ def _delivery_md(manifest: dict, data: dict) -> str:
               f"- Token：{manifest['model_stats']['prompt_tokens']} in / "
               f"{manifest['model_stats']['completion_tokens']} out",
               f"- 费用：${manifest['model_stats']['cost_usd']}", "",
-              "> 自动评分不是人类审美判断；发布前必须人工看片并确认素材授权。"]
+             "## 素材授权",
+             f"- 台账摘要：{json.dumps((manifest.get('rights') or {}).get('summary'), ensure_ascii=False)}",
+             f"- 授权排除素材：{len((manifest.get('rights') or {}).get('excluded_assets') or [])}",
+             f"- 发布状态：{(manifest.get('rights') or {}).get('publish_status', '未检查')}", "",
+             "> 自动评分不是人类审美判断；发布前必须人工看片，并通过 publish_check 授权检查。"]
     return "\n".join(lines) + "\n"

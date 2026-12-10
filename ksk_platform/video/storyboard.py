@@ -96,7 +96,9 @@ def markdown_table(rows: list[dict]) -> str:
 def build_edl(selection: dict, storyboard: dict, brief: dict, *,
               width: int = 1080, height: int = 1920, fps: int = 30,
               grade: str = "none", fit: str = "blur_pad",
-              bgm: dict | None = None, fade_out: float = 1.5) -> dict:
+              bgm: dict | None = None, fade_out: float = 1.5,
+              beat_grid: list[float] | None = None,
+              plan_only: bool = False) -> dict:
     segments = []
     for seg, row in zip(selection.get("segments", []), storyboard.get("rows", [])):
         segments.append({
@@ -122,8 +124,13 @@ def build_edl(selection: dict, storyboard: dict, brief: dict, *,
             "dur": round(float(seg["duration"]), 3),
             "label": f"{seg['segment_id']}-{seg['beat_stage']}",
         })
+    target = float(brief.get("target_duration") or 0)
+    snap = {"applied": False, "reason": "no beat grid supplied"}
+    if beat_grid and len(segments) > 1:
+        snap = _snap_cuts_to_beats(segments, beat_grid, target)
     edl = {
         "schema": "director-edl-v2",
+        "mode": "plan_only" if plan_only else "edit",
         "target_duration": brief.get("target_duration"),
         "width": width,
         "height": height,
@@ -132,10 +139,53 @@ def build_edl(selection: dict, storyboard: dict, brief: dict, *,
         "fit": fit,
         "fade_out": fade_out,
         "bgm": bgm or {},
+        "beat_snap": snap,
         "segments": segments,
     }
     edl["validation"] = validate_edl(edl)
     return edl
+
+
+def _snap_cuts_to_beats(segments: list[dict], beat_grid: list[float],
+                        target: float) -> dict:
+    """Move cuts to the nearest musical beat without breaking the total length."""
+    grid = sorted(float(b) for b in beat_grid if float(b) > 0)
+    if not grid:
+        return {"applied": False, "reason": "empty beat grid"}
+    cursor, snapped = 0.0, 0
+    for i, seg in enumerate(segments):
+        dur = float(seg["dur"])
+        end = cursor + dur
+        nearest = min(grid, key=lambda b: abs(b - end))
+        if 0.001 < abs(nearest - end) <= 0.18:
+            new_dur = max(0.5, dur + (nearest - end))
+            if abs(new_dur - dur) > 0.001:
+                seg["dur"] = round(new_dur, 3)
+                seg["duration"] = round(new_dur, 3)
+                seg["source_out"] = round(float(seg["source_in"]) + new_dur, 3)
+                snapped += 1
+        cursor = round(cursor + float(seg["dur"]), 3)
+    if target and segments:
+        delta = round(target - cursor, 3)
+        if abs(delta) > 0.001:
+            last = segments[-1]
+            new_dur = float(last["dur"]) + delta
+            if new_dur >= 0.5:
+                last["dur"] = round(new_dur, 3)
+                last["duration"] = round(new_dur, 3)
+                last["source_out"] = round(float(last["source_in"]) + new_dur, 3)
+                cursor = target
+    cursor = 0.0
+    for seg in segments:
+        seg["timeline_in"] = round(cursor, 3)
+        seg["timeline_out"] = round(cursor + float(seg["dur"]), 3)
+        cursor = round(cursor + float(seg["dur"]), 3)
+    drift = abs(cursor - target) if target else 0.0
+    if target and drift > 0.6:
+        return {"applied": False, "reason": f"snap drift {drift:.2f}s would break duration",
+                "snapped": snapped, "grid": len(grid)}
+    return {"applied": snapped > 0, "snapped": snapped, "grid": len(grid),
+            "total_duration": round(cursor, 3)}
 
 
 def montage_view(edl: dict) -> dict:
@@ -186,6 +236,7 @@ def validate_edl(edl: dict) -> dict:
     return {
         "ok": not issues,
         "issues": issues,
+        "plan_only": bool(edl.get("mode") == "plan_only"),
         "segment_count": len(segs),
         "total_duration": round(total, 3),
         "target_duration": target,

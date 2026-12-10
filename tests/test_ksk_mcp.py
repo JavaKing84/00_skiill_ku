@@ -84,7 +84,7 @@ def main() -> int:
                 "goal": "制作 20 秒竖屏产品宣传片",
                 "materials": ["/tmp/demo.mp4"], "duration": 20}})
             plan_payload = json.loads(plan["result"]["content"][0]["text"])
-            if len(plan_payload.get("tasks", [])) != 9:
+            if len(plan_payload.get("tasks", [])) != 11:
                 failures.append(f"plan via MCP wrong: {plan_payload}")
 
             status = c.request("tools/call", {"name": "ksk_status", "arguments": {}})

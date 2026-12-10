@@ -28,6 +28,7 @@ def main() -> int:
     for cap_id in ("video.material_ingest", "video.story_brief", "video.shot_select",
                    "video.storyboard", "video.rough_cut", "video.final_render",
                    "video.technical_qc", "video.editorial_qc", "video.package",
+                   "video.music_analyze", "video.publish_check", "video.review_revise",
                    "platform.mcp", "platform.dag", "platform.model_router"):
         cap = reg.get(cap_id)
         if not cap:
@@ -45,7 +46,7 @@ def main() -> int:
     # Prove the registry is actually consumed by planner, not just YAML.
     orch = Orchestrator()
     plan = orch.plan("制作 20 秒竖屏产品宣传片", {"materials": ["dummy.mp4"], "duration": 20})
-    if len(plan["tasks"]) != 9:
+    if len(plan["tasks"]) != 11:
         failures.append(f"video plan task count {len(plan['tasks'])}")
     if not all(t["capability_id"] in {c.id for c in reg.executables()} for t in plan["tasks"]):
         failures.append("plan references a non-executable capability")

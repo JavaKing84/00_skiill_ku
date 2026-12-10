@@ -30,22 +30,25 @@ def check(cond: bool, msg: str) -> None:
 def main() -> int:
     orch = Orchestrator()
 
-    # 1) 用户给出的真实例句：不能只命中文档，必须产出 9 步 DAG
+    # 1) 用户给出的真实例句：不能只命中文档，必须产出 11 步 DAG
     goal = "帮我找一段适合制作科技产品宣传片的视频素材，剪辑成30秒竖屏视频。"
     intent = detect_intent(goal, {"materials": ["/tmp/owned-sample.mp4"]})
     check(intent["domain"] == "video", f"意图命中 video（实际 {intent['domain']}）")
     plan = build_plan(intent, {"materials": ["/tmp/owned-sample.mp4"]}, orch.registry)
     tasks = plan["tasks"]
-    check(len(tasks) == 9, f"视频计划生成 9 个任务（实际 {len(tasks)}）")
+    check(len(tasks) == 11, f"视频计划生成 11 个任务（实际 {len(tasks)}）")
     ids = [t["task_id"] for t in tasks]
-    expected = ["video_ingest", "video_story", "video_select", "video_storyboard",
-                "video_rough", "video_final", "video_technical_qc",
-                "video_editorial_qc", "video_package"]
+    expected = ["video_ingest", "video_story", "video_music", "video_select",
+                "video_storyboard", "video_rough", "video_final", "video_technical_qc",
+                "video_editorial_qc", "video_package", "video_publish"]
     check(ids == expected, f"任务顺序符合导演链路：{ids}")
     deps = {t["task_id"]: t["depends_on"] for t in tasks}
     check(deps["video_story"] == ["video_ingest"], "Story 依赖素材理解")
-    check(deps["video_storyboard"] == ["video_select"], "Storyboard 依赖选镜")
+    check(deps["video_storyboard"] == ["video_select", "video_music"],
+          "Storyboard 依赖选镜与音乐分析")
     check(deps["video_rough"] == ["video_storyboard"], "粗剪依赖 EDL")
+    check(deps["video_publish"] == ["video_package", "video_music", "video_final"],
+          "发布检查依赖交付、音乐与成片")
     check(deps["video_editorial_qc"] == ["video_final", "video_technical_qc"],
           "Editorial QC 依赖成片与技术 QC")
     check(plan["inputs"]["duration"] == 30, f"时长抽取为 30（实际 {plan['inputs']['duration']}）")
@@ -100,7 +103,7 @@ def main() -> int:
         for f in failures:
             print("  -", f)
         return 2
-    print("PASS test_ksk_intent: 意图识别/9 步视频 DAG/缺库拒绝/未迁移域拒绝/generic 不误触发")
+    print("PASS test_ksk_intent: 意图识别/11 步视频 DAG/缺库拒绝/未迁移域拒绝/generic 不误触发")
     return 0
 
 

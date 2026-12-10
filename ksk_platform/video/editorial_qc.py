@@ -154,17 +154,25 @@ def score_editorial(edl: dict, storyboard: dict, selection: dict, brief: dict,
 
     total = round(sum(d["score"] for d in dims), 1)
 
-    # --------------------------------------------------------- rights gate
+    # --------------------------------------------------------- rights summary
+    # Rights never fail an editorial review.  Publishing is a separate gate
+    # (video.publish_check); here we only report what a publisher will see.
+    rights = {"hard_gate": False, "assets": 0, "counts": {}, "publish_blocked": [],
+              "notice": "编辑评分与发布授权相互独立；授权不足会阻止发布，不阻止粗剪/精剪"}
     if materials:
-        uncleared = []
+        from ..licensing import AssetRecord, Use, build_record, decide
+        counts: dict[str, int] = {}
         for m in materials:
-            meta = m.get("provided_metadata") or {}
-            status = str(meta.get("license_status") or m.get("license_status") or "UNKNOWN").lower()
-            if status not in {"owned", "cleared", "cc0", "public_domain", "licensed"}:
-                uncleared.append({"source": Path(m.get("source", "")).name,
-                                  "license_status": status})
-        if uncleared:
-            hard_reasons.append(f"素材授权未确认：{uncleared}")
+            record = (AssetRecord.from_dict(m["license"]) if m.get("license")
+                      else build_record(m.get("source", ""),
+                                        m.get("provided_metadata") or {}, kind="video"))
+            counts[record.status.value] = counts.get(record.status.value, 0) + 1
+            publish = decide(record, Use.PUBLISH)
+            if not publish["allowed"]:
+                rights["publish_blocked"].append({
+                    "name": record.name, "status": record.status.value,
+                    "blocking": publish["blocking"]})
+        rights.update({"assets": len(materials), "counts": counts})
 
     # --------------------------------------------------------- render match
     if render_report:
@@ -195,6 +203,7 @@ def score_editorial(edl: dict, storyboard: dict, selection: dict, brief: dict,
         "verdict": verdict_out,
         "delivery_approved": delivery,
         "dimensions": dims,
+        "rights": rights,
         "hard_gates": {"failed": bool(hard_reasons), "reasons": hard_reasons},
         "human_review_required": True,
         "human_review_note": "自动评分只验证可解释的叙事/连续性证据，不冒充人类审美判断；交付前仍需人工看片。",
@@ -220,5 +229,12 @@ def editorial_markdown(qc: dict, title: str = "Editorial QC 报告") -> str:
         lines += [f"- FAIL: {r}" for r in qc["hard_gates"]["reasons"]]
     else:
         lines.append("- 未触发硬门禁")
+    rights = qc.get("rights") or {}
+    lines += ["", "## 素材授权（不影响编辑评分）",
+              f"- 台账素材：{rights.get('assets', 0)}；状态分布：{rights.get('counts', {})}",
+              f"- 发布将被阻断的素材：{len(rights.get('publish_blocked', []))}",
+              f"- {rights.get('notice', '')}"]
+    for item in rights.get("publish_blocked", []):
+        lines.append(f"- {item['name']}（{item['status']}）：{'；'.join(item['blocking'])}")
     lines += ["", "## 限制", *[f"- {x}" for x in qc["limitations"]]]
     return "\n".join(lines) + "\n"
