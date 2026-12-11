@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .config import ROOT, RUNTIME_DIR, ensure_runtime_dirs
-from .orchestrator import Orchestrator, _trae_config_candidate
+from .orchestrator import Orchestrator, _trae_config_candidate, install_dsh_patch
 
 
 def _print(data) -> None:
@@ -172,6 +172,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p_trae = sub.add_parser("install-trae", help="write/merge Trae MCP config")
     p_trae.add_argument("--apply", action="store_true")
+
+    p_dsh = sub.add_parser("install-dsh", help="write/append dsh cordis patch for the MCP bridge")
+    p_dsh.add_argument("--apply", action="store_true")
+    p_dsh.add_argument("--profile", default="web", help="dsh profile name (default: web)")
 
     p_mcp = sub.add_parser("mcp", help="run MCP stdio server")
     _ = p_mcp
@@ -363,6 +367,9 @@ def main(argv: list[str] | None = None) -> int:
         target.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
         _print({"applied": str(target), "backup": str(backup) if backup else None,
                 "restart_trae": True})
+        return 0
+    if a.cmd == "install-dsh":
+        _print(install_dsh_patch(profile=a.profile, apply=a.apply))
         return 0
     if a.cmd == "mcp":
         from .mcp_server import main as mcp_main

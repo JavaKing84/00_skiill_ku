@@ -86,12 +86,32 @@ providers:
         price_out: 0.0
         tier: campus
         description: campus service B; larger parameter count is not treated as stronger
+  # ---------------------------------------------------------------- ocgo 跳板
+  # 本机 OpenAI 兼容跳板（默认 http://127.0.0.1:8788/go/v1），暴露 DeepSeek V4.1。
+  # `supports_vision` 不是按模型名猜的，是实测过的：纯色图、带文字的多色块图、
+  # 真实视频帧三轮图像调用都返回了与画面一致的内容，才置为 true。
+  # 端点与 key 只从环境变量读取；任一项缺失时该路由自动跳过，不会假装能看。
+  ocgo:
+    type: openai_compatible
+    base_url: http://127.0.0.1:8788/go/v1
+    base_url_env: OCGO_BASE_URL
+    api_key_env: OCGO_API_KEY
+    timeout_sec: 120
+    models:
+      deepseek-v4.1-flash:
+        kind: vision
+        supports_vision: true
+        context: 1000000
+        price_in: 0.0
+        price_out: 0.0
+        tier: cheap
+        description: 本地跳板上的多模态模型；图像输入经三轮实测确认，成本记 0
 routes:
   text.easy: [qwen_primary/qwen3.8-27b, qwen_fallback/qwen3.6-35b-a3b, deepseek/deepseek-chat, openai_compatible/gpt-4o-mini, local/rule-based]
   text.planning: [qwen_primary/qwen3.8-27b, qwen_fallback/qwen3.6-35b-a3b, deepseek/deepseek-reasoner, deepseek/deepseek-chat, local/rule-based]
   text.code: [qwen_fallback/qwen3.6-35b-a3b, qwen_primary/qwen3.8-27b, deepseek/deepseek-chat, local/rule-based]
   text.doc: [qwen_primary/qwen3.8-27b, deepseek/deepseek-chat, local/rule-based]
   text.summarize: [qwen_primary/qwen3.8-27b, deepseek/deepseek-chat, local/rule-based]
-  vision.image: [openai_compatible/gpt-4o-mini]
+  vision.image: [ocgo/deepseek-v4.1-flash, openai_compatible/gpt-4o-mini]
   batch.local: [local/rule-based]
   fallback: [local/rule-based]

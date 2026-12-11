@@ -13,6 +13,41 @@ from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 ROOT = PACKAGE_DIR.parent
+
+
+def load_dotenv(path: Path | None = None) -> list[str]:
+    """把仓库根 `.env` 读进进程环境，返回本次真正写入的变量名。
+
+    约定（见 `.env.example`）：`.env` 只放变量名与真实值，已被 `.gitignore`
+    排除。已在环境中存在的变量不会被覆盖，因此 `export FOO=...` 始终优先于
+    文件内容——脚本、CI 与 MCP 客户端可以照常从外部注入凭据。
+
+    这是原先缺失的一环：README 让人复制 `.env.example` 为 `.env`，但运行时
+    从未加载它，导致配好的 key 实际不生效，视觉/模型路由全部回落本地规则。
+    """
+    target = path or (ROOT / ".env")
+    if not target.is_file():
+        return []
+    loaded: list[str] = []
+    for raw in target.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export "):].strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if not key or not value or key in os.environ:
+            continue
+        os.environ[key] = value
+        loaded.append(key)
+    return loaded
+
+
+DOTENV_LOADED = load_dotenv()
 RUNTIME_DIR = Path(os.environ.get("KSK_RUNTIME_DIR", ROOT / ".ksk"))
 WORKSPACE_DIR = RUNTIME_DIR / "workspaces"
 CACHE_DIR = RUNTIME_DIR / "cache"

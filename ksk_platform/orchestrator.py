@@ -291,3 +291,59 @@ def _trae_config_candidate() -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
+
+
+def _dsh_patch_candidate() -> Path:
+    """为 dsh 生成 cordis patch 片段（只写候选，不改线上配置）。
+
+    dsh 的插件树是「bundle 层 + 用户 patch 层」按序合成；把一个外部 MCP 服务
+    接进来，正确的位置是用户 patch 层的 `insert` 列表，而不是改 bundle。
+    候选文件落在运行时目录，`ksk install-dsh --apply` 才会把它追加到
+    `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（幂等 + 备份）。
+    """
+    path = RUNTIME_DIR / "dsh_patch_candidate.yml"
+    python = __import__("sys").executable
+    root = Path(__file__).resolve().parents[1]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "# 由 `ksk install-dsh` 生成：把 00_skill_ku 的 MCP 工具挂进 dsh。\n"
+        "# 追加到 $DSH_HOME/profiles/<profile>/cordis.patch.yml 后重启 dsh 生效。\n"
+        "- insert:\n"
+        "    - id: mcp-ksk\n"
+        "      name: '@deepseek-ai/dsh-mcp-client'\n"
+        "      config:\n"
+        "        serverName: ksk\n"
+        "        transport: stdio\n"
+        f"        command: '{python}'\n"
+        "        args: ['-m', 'ksk_platform.mcp_server']\n"
+        f"        cwd: '{root}'\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def install_dsh_patch(profile: str = "web", apply: bool = False) -> dict:
+    """把 ksk 的 MCP 配置并入 dsh 的 profile patch 层。"""
+    candidate = _dsh_patch_candidate()
+    dsh_home = Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh"))
+    target = dsh_home / "profiles" / profile / "cordis.patch.yml"
+    report = {"candidate": str(candidate), "target": str(target), "profile": profile}
+    if not apply:
+        report["note"] = f"not applied; re-run with --apply to append into {target}"
+        return report
+    if not target.is_file():
+        report["error"] = (f"profile patch not found: {target} "
+                           f"(is dsh profile '{profile}' initialized?)")
+        return report
+    current = target.read_text(encoding="utf-8")
+    if "id: mcp-ksk" in current:
+        report["status"] = "already-present"
+        return report
+    backup = target.with_name(f"{target.name}.bak.ksk-{int(__import__('time').time())}")
+    backup.write_text(current, encoding="utf-8")
+    if current and not current.endswith("\n"):
+        current += "\n"
+    heading = "\n# ── 00_skill_ku MCP 桥（由 ksk install-dsh 追加）──\n"
+    target.write_text(current + heading + candidate.read_text(encoding="utf-8"), encoding="utf-8")
+    report.update({"status": "applied", "backup": str(backup), "restart_dsh": True})
+    return report

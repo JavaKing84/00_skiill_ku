@@ -1,5 +1,33 @@
 # CHANGELOG.md
 
+## 2026-12-11 · 2.7 dsh 桥接 + 视觉层真正可用的三处断点
+
+### 新增：dsh（DeepSeek Harness）适配器
+- `scripts/ksk install-dsh [--apply] [--profile web]`：把 15 个 MCP 工具挂进 dsh 的
+  `cordis.patch.yml` 用户 patch 层；幂等（已存在则 `already-present`）、写入前备份。
+- `adapters/dsh/README.md`：接入方式、工具前缀 `mcp__ksk__*`、验证命令与边界。
+- 实测：dsh 拉起 `ksk_platform.mcp_server` 后，模型调用 `mcp__ksk__ksk_doctor`
+  返回 runtime ok / ffmpeg ok / ocgo CONNECTED（2 models）。
+
+### 修复：`.env` 从未被加载
+- `ksk_platform/config.py` 新增 `load_dotenv()`，模块导入时读取仓库根 `.env`；
+  已存在的环境变量优先，不会被文件覆盖。此前 README 要求复制 `.env.example`，
+  但运行时并不读它，配好的 key 实际不生效，模型路由静默回落本地规则。
+
+### 新增：ocgo 视觉 provider
+- `models.yaml` 增加 `ocgo/deepseek-v4.1-flash`（`supports_vision: true`），
+  `vision.image` 路由改为 `[ocgo/deepseek-v4.1-flash, openai_compatible/gpt-4o-mini]`。
+- 声明依据是实测而非模型名：纯色块、带随机串的多色块、真实视频帧三轮图像调用，
+  随机串 `ALVXFQ` 一字不差。
+- `KSK_VISION_ENABLED=1` 补进 `.env.example` 说明——语义层是 opt-in 的，
+  不设它 `material_ingest` 不会构造 `RouterVisionProvider`，字段保持 UNOBSERVED。
+
+### 实测结果
+- 基线（无 provider）：`UNOBSERVED | no vision provider configured`。
+- 接入后：`OBSERVED | model=ocgo/deepseek-v4.1-flash`，某 10 秒真实镜头返回
+  subjects=`['树','覆盖绿色草地或苔藓的小土丘','树根间的黑色洞口','石头',…]`、
+  confidence 0.85；`counts={'observed':1,'unobserved':0,'error':0}`。
+
 ## 2026-12-11 · 2.6 全量闭环：TechRadar 数据库/采集、SPA 渲染、四 Agent DAG
 
 ### TechRadar
