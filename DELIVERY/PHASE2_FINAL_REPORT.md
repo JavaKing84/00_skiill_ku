@@ -94,8 +94,8 @@ REPORT:  _reports/TEST_REPORT_20261211_152740.md
 - Phase 2 功能提交：`17405ba58f619f329179ead819282f404afd531d`
 - CI 修复提交：`11509130c7eef8547bd419dea6abaa98abd5c9a2`
 - 分支：`develop`；Gitee 与 GitHub 的 branch 已同步（GitHub REST API 核验 SHA）
-- 标签：`phase2-20261211` 已推送到 Gitee；GitHub 标签推送被拒（
-  `No anonymous write access`），不谎称已同步
+- 标签：`phase2-20261211`、`phase2-final`；Gitee 推送成功，GitHub 由镜像同步，
+  GitHub API `git/ref/tags/*` 均能查回（直接 `git push` 标签曾被拒，但镜像已同步）
 - 安全：`secret_scan` 0 命中；未提交视频/音频/数据库/密钥
 - CI：GitHub Actions 第二轮（`1150913`，run `48738111729`）**success**：
   `PASS 29 / BLOCKED 8 / FAIL 0`；本地 bwrap 环境为 `PASS 30 / BLOCKED 7 / FAIL 0`。
