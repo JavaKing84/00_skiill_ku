@@ -120,14 +120,19 @@ def tool_env() -> dict[str, str]:
     """Environment for child processes so existing scripts see ffmpeg/ffprobe."""
     env = dict(os.environ)
     path_parts = [str(BIN_DIR)]
+    ff = fp = None
     try:
         ff = resolve_ffmpeg()
-        fp = resolve_ffprobe()
         env.setdefault("KSK_FFMPEG", ff)
-        env.setdefault("KSK_FFPROBE", fp)
         _ensure_tool_link("ffmpeg", ff)
+        path_parts.append(str(Path(ff).parent))
+    except RuntimeError:
+        pass
+    try:
+        fp = resolve_ffprobe()
+        env.setdefault("KSK_FFPROBE", fp)
         _ensure_tool_link("ffprobe", fp)
-        path_parts += [str(Path(ff).parent), str(Path(fp).parent)]
+        path_parts.append(str(Path(fp).parent))
     except RuntimeError:
         pass
     env["PATH"] = os.pathsep.join(dict.fromkeys(path_parts)) + os.pathsep + env.get("PATH", "")

@@ -16,7 +16,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / ".ksk" / "bin"
-FFMPEG = BIN / "ffmpeg" if (BIN / "ffmpeg").exists() else "ffmpeg"
+sys.path.insert(0, str(ROOT))
+try:  # cross-platform: system ffmpeg, local link, or imageio-ffmpeg
+    from ksk_platform.config import resolve_ffmpeg
+    FFMPEG = resolve_ffmpeg()
+except Exception:
+    FFMPEG = BIN / "ffmpeg" if (BIN / "ffmpeg").exists() else "ffmpeg"
 FONT = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
 
 CLIPS = {

@@ -17,6 +17,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Install system ffmpeg + CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          ffmpeg -hide_banner -filters | grep drawtext
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
