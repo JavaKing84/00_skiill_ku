@@ -55,7 +55,17 @@ def main() -> int:
                 "04_techradar/scripts/collect_reddit_topics.py"):
         check((ROOT / rel).exists(), f"{rel} exists")
     db = ROOT / "04_techradar" / "data" / "techradar.db"
-    check(not db.exists(), "techradar.db remains absent (BLOCKED_DATA, not fabricated)")
+    if db.exists():
+        import sqlite3
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        try:
+            integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
+            entries = conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
+        finally:
+            conn.close()
+        check(integrity == "ok", f"techradar.db is a real valid database (entries={entries})")
+    else:
+        check(True, "techradar.db absent (BLOCKED_DATA until local init)")
 
     # 目录标准：四个 Agent 连续编号，旧目录退出工作区
     for name in ("01_crawler", "02_video", "03_design", "04_techradar"):

@@ -2261,15 +2261,24 @@ capabilities:
     host: Ubuntu 24.04 / Python 3.12.3
   status_note: verified on this Linux host by the cited test/run
 - id: techradar.query
-  name: 本地情报检索（兼容接入）
+  name: 本地情报检索
   domain: techradar
-  description: 通过 subprocess 调用既有 radar_query.py
-  entrypoint: subprocess:04_techradar/scripts/radar_query.py
+  description: 查询本地 SQLite 情报库（FTS5，缺失时降级 LIKE），零命中如实返回
+  entrypoint: python:ksk_platform.techradar:search_cap
   input_schema:
     text: string
+    since: string
+    until: string
+    tags: array
+    sources: array
+    related_to: integer
     limit: integer
+    engine: string
+    order: string
   output_schema:
-    artifact: object
+    rows: array
+    engine: string
+    total: integer
   dependencies:
   - platform.registry
   required_plugins: []
@@ -2282,40 +2291,32 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: file
-    path: 04_techradar/data/techradar.db
+    type: python_import
+    module: ksk_platform.techradar
   acceptance_tests: &id045
   - tests/test_techradar.py
-  status: BLOCKED
+  - tests/test_ksk_agents.py
+  status: PASS
   runtime:
     enabled: true
   tags:
   - techradar
-  notes: 本机克隆缺少 techradar.db（文件未随 git 跟踪），运行时需先恢复数据库
-  preferred_impl: subprocess:04_techradar/scripts/radar_query.py
-  alternatives: []
+  notes: 数据库需先 `ksk techradar init`；默认路径 04_techradar/data/techradar.db
+  preferred_impl: ksk_platform/techradar.py:search_cap + _shared/skillkit/search.py
+  alternatives:
+  - 04_techradar/scripts/radar_query.py（命令行检索）
   depends_on:
   - platform.registry
-  install_steps: []
-  config_requirements: []
+  install_steps:
+  - ksk techradar init
+  config_requirements:
+  - 可选 KSK_TECHRADAR_DB 覆盖默认库路径
   verify_steps: *id045
-  limits: 本机克隆缺少 techradar.db（文件未随 git 跟踪），运行时需先恢复数据库
+  limits: 只查本地库；库不存在时 BLOCKED，不伪造情报
   supported_clients:
   - trae
   - cli
   - mcp
-  command:
-  - '{python}'
-  - '{entrypoint}'
-  - --db
-  - 04_techradar/data/techradar.db
-  - --text
-  - '{input.text}'
-  - --limit
-  - '{input.limit}'
-  - --out
-  - '{workspace}/techradar/result.json'
-  output_json: '{workspace}/techradar/result.json'
   allow_nonzero: true
   verification:
     test: ''
@@ -2766,3 +2767,392 @@ capabilities:
   - mcp
   limits: 只采集公开仓库元数据；不抓私有库、不绕速率限制
   notes: 网络不可达时如实报错，不伪造条目
+- id: crawler.spa_render
+  name: SPA 浏览器渲染
+  domain: crawler
+  description: 用真实 headless Chrome 渲染 JavaScript 页面，等待后取最终 DOM 并抽取正文
+  preferred_impl: ksk_platform/browser.py:render_dom + ksk_platform/crawler.py:spa_render_cap
+  alternatives:
+  - Playwright（未安装；本机用 Chrome --dump-dom，避免新增重依赖）
+  depends_on: []
+  install_steps:
+  - 安装 Google Chrome/Chromium；本机 /usr/bin/google-chrome 158
+  config_requirements:
+  - 可选参数 wait_ms/timeout 控制虚拟时间与超时
+  verify_steps:
+  - tests/test_ksk_browser.py
+  entrypoint: python:ksk_platform.crawler:spa_render_cap
+  input_schema:
+    url: string
+    file: string
+    wait_ms: integer
+    timeout: number
+  output_schema:
+    text: string
+    chars: integer
+    html_chars: integer
+    browser: string
+  dependencies: []
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  - subprocess
+  timeout: 90
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.browser
+  acceptance_tests:
+  - tests/test_ksk_browser.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - crawler
+  - spa
+  - browser
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 超时/空 DOM/Chrome 异常均显式报错；临时 profile 与进程组会被清理
+  notes: 不使用 networkidle 作为唯一等待条件，使用虚拟时间预算
+- id: crawler.extract_any
+  name: 统一正文抽取（SSR/SPA/验证码）
+  domain: crawler
+  description: 自动探测页面类型；SSR 直接抽取，SPA 走真实浏览器，验证码返回 NEEDS_HUMAN
+  preferred_impl: ksk_platform/crawler.py:extract_any_cap
+  alternatives:
+  - 分别调用 crawler.article_json 与 crawler.spa_render
+  depends_on:
+  - crawler.article_json
+  - crawler.spa_render
+  install_steps:
+  - 同 crawler.spa_render
+  config_requirements:
+  - config/crawler_sites.yaml
+  verify_steps:
+  - tests/test_ksk_browser.py
+  entrypoint: python:ksk_platform.crawler:extract_any_cap
+  input_schema:
+    url: string
+    file: string
+    wait_ms: integer
+    engine: string
+  output_schema:
+    kind: string
+    status: string
+    text: string
+    chars: integer
+  dependencies:
+  - crawler.article_json
+  - crawler.spa_render
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  - subprocess
+  timeout: 150
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.crawler
+  acceptance_tests:
+  - tests/test_ksk_browser.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - crawler
+  - unified
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 验证码/登录墙抛 NEEDS_HUMAN，不绕过
+  notes: 正文为空返回 status=EMPTY，不伪造内容
+- id: techradar.collect_github_issues
+  name: GitHub Issues 采集
+  domain: techradar
+  description: GitHub Issues 搜索 API，公开零凭证可用，可选 token 提高配额
+  preferred_impl: ksk_platform/techradar_collectors.py:collect_github_issues
+  alternatives:
+  - 04_techradar/scripts/collect_github_issues.py
+  depends_on:
+  - techradar.init_db
+  install_steps:
+  - 无需凭证；可选 GITHUB_TOKEN/GH_TOKEN
+  config_requirements:
+  - GITHUB_TOKEN（可选）
+  verify_steps:
+  - tests/test_ksk_collectors.py
+  entrypoint: python:ksk_platform.techradar:collect_github_issues_cap
+  input_schema:
+    query: string
+    limit: integer
+    base_url: string
+    db: string
+  output_schema:
+    fetched: integer
+    inserted: integer
+    duplicates: integer
+    entries: integer
+  dependencies:
+  - techradar.init_db
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 90
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar_collectors
+  acceptance_tests:
+  - tests/test_ksk_collectors.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - github
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 只采集公开 Issue；限流 429 显式报错
+  notes: 统一 Record 模型后写 IntelDB
+- id: techradar.collect_stackoverflow
+  name: Stack Overflow 采集
+  domain: techradar
+  description: StackExchange 公共 API 按标签采集问题，零凭证
+  preferred_impl: ksk_platform/techradar_collectors.py:collect_stackoverflow
+  alternatives:
+  - 04_techradar/scripts/collect_stackoverflow.py
+  depends_on:
+  - techradar.init_db
+  install_steps:
+  - 无需凭证
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_collectors.py
+  entrypoint: python:ksk_platform.techradar:collect_stackoverflow_cap
+  input_schema:
+    tags: array
+    limit: integer
+    base_url: string
+    db: string
+  output_schema:
+    fetched: integer
+    inserted: integer
+    duplicates: integer
+    entries: integer
+  dependencies:
+  - techradar.init_db
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 90
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar_collectors
+  acceptance_tests:
+  - tests/test_ksk_collectors.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - stackoverflow
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 公共配额 300/天；超限显式报错
+  notes: ''
+- id: techradar.collect_reddit
+  name: Reddit OAuth 采集
+  domain: techradar
+  description: Reddit Data API OAuth client_credentials，按 subreddit 采集最新帖
+  preferred_impl: ksk_platform/techradar_collectors.py:collect_reddit
+  alternatives:
+  - 04_techradar/scripts/collect_reddit.py（含浏览器登录态兜底）
+  depends_on:
+  - techradar.init_db
+  install_steps:
+  - 在 Reddit 注册 script 应用，设置 REDDIT_CLIENT_ID/SECRET
+  config_requirements:
+  - REDDIT_CLIENT_ID
+  - REDDIT_CLIENT_SECRET
+  - REDDIT_USER_AGENT（可选）
+  verify_steps:
+  - tests/test_ksk_collectors.py
+  entrypoint: python:ksk_platform.techradar:collect_reddit_cap
+  input_schema:
+    subreddit: string
+    limit: integer
+    base_url: string
+    token_url: string
+    db: string
+  output_schema:
+    fetched: integer
+    inserted: integer
+    duplicates: integer
+    entries: integer
+  dependencies:
+  - techradar.init_db
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 90
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar_collectors
+  acceptance_tests:
+  - tests/test_ksk_collectors.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - reddit
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 无凭据时 CREDENTIAL_MISSING；不伪造 UA 或绕过审批
+  notes: token 只从环境读取，不写报告
+- id: techradar.collect_folo
+  name: Folo 会话采集
+  domain: techradar
+  description: 使用 Folo 浏览器会话 Cookie 调用订阅与条目接口
+  preferred_impl: ksk_platform/techradar_collectors.py:collect_folo
+  alternatives:
+  - 04_techradar/scripts/collect_folo.py（带断点水位）
+  depends_on:
+  - techradar.init_db
+  install_steps:
+  - 配置 FOLO_SESSION_TOKEN（本地 Cookie，不入库）
+  config_requirements:
+  - FOLO_SESSION_TOKEN
+  verify_steps:
+  - tests/test_ksk_collectors.py
+  entrypoint: python:ksk_platform.techradar:collect_folo_cap
+  input_schema:
+    limit: integer
+    max_feeds: integer
+    base_url: string
+    db: string
+  output_schema:
+    fetched: integer
+    inserted: integer
+    duplicates: integer
+    entries: integer
+  dependencies:
+  - techradar.init_db
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 120
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar_collectors
+  acceptance_tests:
+  - tests/test_ksk_collectors.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - folo
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 无 Cookie 时 CREDENTIAL_MISSING；接口为第三方观察封装，可能变更
+  notes: Cookie 只从环境读取，不写日志/数据库
+- id: video.plan_from_brief
+  name: 情报视频计划（仅规划）
+  domain: video
+  description: 把 Design 简报转成镜头节拍与素材需求，明确 PLAN_ONLY，不渲染不发布
+  preferred_impl: ksk_platform/video/plan.py:plan_from_brief_cap
+  alternatives:
+  - video.story_brief（需要完整素材目录，不适合纯文本简报）
+  depends_on:
+  - design.brief_render
+  install_steps:
+  - 无需安装；纯规划，不调用 ffmpeg
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_research_video.py
+  entrypoint: python:ksk_platform.video.plan:plan_from_brief_cap
+  input_schema:
+    brief: object
+    text: string
+    duration: number
+    aspect: string
+  output_schema:
+    plan_only: boolean
+    status: string
+    segments: array
+    materials_required: array
+  dependencies:
+  - design.brief_render
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  timeout: 60
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.video.plan
+  acceptance_tests:
+  - tests/test_ksk_research_video.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - video
+  - plan
+  - cross-agent
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 只生成计划；render=false；不声称已出片
+  notes: 四 Agent 组合链的最后一步，人工确认后才进入真实剪辑

@@ -1,0 +1,586 @@
+{
+  "counts": {
+    "capabilities": 62,
+    "runtime": 36,
+    "available": 36,
+    "blocked_optional": 3,
+    "non_runtime": 23,
+    "broken": 0,
+    "by_domain": {
+      "crawler": 6,
+      "design": 3,
+      "platform": 14,
+      "techradar": 17,
+      "text": 1,
+      "video": 21
+    },
+    "runtime_by_domain": {
+      "crawler": 5,
+      "design": 3,
+      "platform": 6,
+      "techradar": 8,
+      "text": 1,
+      "video": 13
+    }
+  },
+  "capabilities": [
+    {
+      "id": "C01",
+      "domain": "crawler",
+      "status": "PARTIAL",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "登录墙/验证码/付费墙停止，不绕过；真实浏览器渲染本轮未启动（NOT_TESTED），协议与运行时路径已验证"
+    },
+    {
+      "id": "C02",
+      "domain": "platform",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "线程安全仅限单进程；并发需求需换 SQLite 级去重"
+    },
+    {
+      "id": "C03",
+      "domain": "video",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "授权未知素材 license_status=unknown，禁止进正式作品"
+    },
+    {
+      "id": "C04",
+      "domain": "video",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "画面语义描述需模型看帧补全，脚本不编造内容"
+    },
+    {
+      "id": "C05",
+      "domain": "video",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "BGM 兜底文件 bgm.mp3 当前缺失（BLOCKED 人工补料）"
+    },
+    {
+      "id": "C06",
+      "domain": "video",
+      "status": "PARTIAL",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "无人值守期间禁止真实公开发布；正式发布仍 BLOCKED（需人工批准+有效密钥）"
+    },
+    {
+      "id": "C07",
+      "domain": "platform",
+      "status": "BLOCKED",
+      "executable": false,
+      "state": "BLOCKED_OPTIONAL",
+      "entrypoint": null,
+      "detail": "当前 BLOCKED: AUTH_REQUIRED（2026-11-17 实测）"
+    },
+    {
+      "id": "C08",
+      "domain": "platform",
+      "status": "BLOCKED",
+      "executable": false,
+      "state": "BLOCKED_OPTIONAL",
+      "entrypoint": null,
+      "detail": "匿名 RSS 2026-11-13 终止；当前 BLOCKED: AUTH_REQUIRED"
+    },
+    {
+      "id": "C09",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "公开源不等同用户订阅；GitHub 未认证限额 10 req/min"
+    },
+    {
+      "id": "C10",
+      "domain": "platform",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "未在本轮做 MCP 实测（NOT_TESTED）"
+    },
+    {
+      "id": "C11",
+      "domain": "platform",
+      "status": "DISCOVERED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "无插件市场的客户端只能走平替；权限点需管理员审批"
+    },
+    {
+      "id": "C12",
+      "domain": "platform",
+      "status": "DISCOVERED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "本轮未安装（无新增需求时不预装）"
+    },
+    {
+      "id": "C13",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "管理接口 401 不触碰；上游 4 个 GitHub 采集器演示站当前禁用；正文覆盖率低（实测 2/8）；偶发读超时已内置重试"
+    },
+    {
+      "id": "C14",
+      "domain": "techradar",
+      "status": "PARTIAL",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "默认 dry-run；apply_purge=false 时 --apply 也被拦截；P0/收藏/洞察/深读永不自动删除；非 Windows 需改用 cron"
+    },
+    {
+      "id": "C15",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "FTS5 依赖 SQLite 编译选项（本机 3.50.4 已启用）；只读连接无法回填时自动降级 LIKE"
+    },
+    {
+      "id": "C16",
+      "domain": "video",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "只做基础项，复杂混剪仍以 aitoearn 为准；缺编码器/字体/授权 BGM 时明确 BLOCKED"
+    },
+    {
+      "id": "C17",
+      "domain": "techradar",
+      "status": "PARTIAL",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "Reddit 真实采集需官方 app-registration 与访问审批；Folo 需用户会话 Cookie；两者缺失时通道 A 照常运行"
+    },
+    {
+      "id": "C18",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "只抓公开 URL 且遵守 robots；短正文/非文本类型/403 不推进状态；不批量伪造阅读状态"
+    },
+    {
+      "id": "C19",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "The Record（Cloudflare Just a moment）与 Packet Storm（packetstorm.news TOS 同意页）无头浏览器仍拦，如实跳过；BleepingComputer 走无头浏览器通道（需 pip install playwright + 本机 chromium；缺失则自动跳过）；Exploit-DB 依赖 curl_cffi；SecurityWeek "
+    },
+    {
+      "id": "C20",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "付费墙/纯 JS 站会落 too_short 或 blocked，不得据此编造内容；单条 1-9 秒，按限速跑，daily 每轮只补 30 条；正文截断上限 120000 字符"
+    },
+    {
+      "id": "C22",
+      "domain": "video",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "冻结阈值 3s / 时长容差 1s / 段容差 0.35s / 冻结上限 --max-freeze 可经参数覆盖——艺术片固定机位项目显式声明放宽，冻结事实仍完整记录，禁止静默调低阈值"
+    },
+    {
+      "id": "C23",
+      "domain": "techradar",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "付费墙/纯 JS 站落 too_short/blocked 不编造；单条 1-9s 限速；Playwright 通道依赖 chromium-1243 内核（已在 01_crawler/runtime）"
+    },
+    {
+      "id": "C24",
+      "domain": "platform",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "LIKE 子串检索不走索引，库超过十万条时明显变慢；当前 972 条量级无感"
+    },
+    {
+      "id": "C25",
+      "domain": "video",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "静音阈值默认 -50dB / 6s；BGM 必须登记在 02_video/assets/BGM_LICENSES.json，未登记不得混入"
+    },
+    {
+      "id": "C26",
+      "domain": "platform",
+      "status": "NOT_TESTED",
+      "executable": false,
+      "state": "NON_RUNTIME",
+      "entrypoint": null,
+      "detail": "禁止为消灭警告修改判定标准；修复杂参赛产出必须重跑流水线并在 _logs/ 留痕；try/except 吞异常必须在日志打印警告"
+    },
+    {
+      "id": "platform.registry",
+      "domain": "platform",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "builtin:registry",
+      "detail": "registry"
+    },
+    {
+      "id": "platform.dag",
+      "domain": "platform",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "builtin:dag",
+      "detail": "dag"
+    },
+    {
+      "id": "platform.model_router",
+      "domain": "platform",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "builtin:model_router",
+      "detail": "model_router"
+    },
+    {
+      "id": "platform.mcp",
+      "domain": "platform",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.mcp_server:main",
+      "detail": "ksk_platform.mcp_server:main"
+    },
+    {
+      "id": "platform.plugin_manager",
+      "domain": "platform",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "builtin:plugin_manager",
+      "detail": "plugin_manager"
+    },
+    {
+      "id": "platform.media_tools",
+      "domain": "platform",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "builtin:media_tools",
+      "detail": "media_tools"
+    },
+    {
+      "id": "video.material_ingest",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:material_ingest",
+      "detail": "ksk_platform.video.pipeline:material_ingest"
+    },
+    {
+      "id": "video.story_brief",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:story_brief_cap",
+      "detail": "ksk_platform.video.pipeline:story_brief_cap"
+    },
+    {
+      "id": "video.shot_select",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:shot_select_cap",
+      "detail": "ksk_platform.video.pipeline:shot_select_cap"
+    },
+    {
+      "id": "video.storyboard",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:storyboard_cap",
+      "detail": "ksk_platform.video.pipeline:storyboard_cap"
+    },
+    {
+      "id": "video.rough_cut",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:rough_cut_cap",
+      "detail": "ksk_platform.video.pipeline:rough_cut_cap"
+    },
+    {
+      "id": "video.final_render",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:final_render_cap",
+      "detail": "ksk_platform.video.pipeline:final_render_cap"
+    },
+    {
+      "id": "video.technical_qc",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:technical_qc_cap",
+      "detail": "ksk_platform.video.pipeline:technical_qc_cap"
+    },
+    {
+      "id": "video.editorial_qc",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:editorial_qc_cap",
+      "detail": "ksk_platform.video.pipeline:editorial_qc_cap"
+    },
+    {
+      "id": "video.package",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:package_cap",
+      "detail": "ksk_platform.video.pipeline:package_cap"
+    },
+    {
+      "id": "video.music_analyze",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:music_analyze_cap",
+      "detail": "ksk_platform.video.pipeline:music_analyze_cap"
+    },
+    {
+      "id": "video.publish_check",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:publisher_cap",
+      "detail": "ksk_platform.video.pipeline:publisher_cap"
+    },
+    {
+      "id": "video.review_revise",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.pipeline:review_revise_cap",
+      "detail": "ksk_platform.video.pipeline:review_revise_cap"
+    },
+    {
+      "id": "video.material_search",
+      "domain": "video",
+      "status": "BLOCKED",
+      "executable": false,
+      "state": "BLOCKED_OPTIONAL",
+      "entrypoint": null,
+      "detail": "No search API/credentials configured on this host; local materials must be supplied."
+    },
+    {
+      "id": "crawler.extract_article",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "subprocess:01_crawler/scripts/extract_article.py",
+      "detail": "/home/user/Dev/Projects/pyproject/00_skill_ku/01_crawler/scripts/extract_article.py"
+    },
+    {
+      "id": "techradar.query",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:search_cap",
+      "detail": "ksk_platform.techradar:search_cap"
+    },
+    {
+      "id": "design.huashu_status",
+      "domain": "design",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.design:huashu_status_cap",
+      "detail": "ksk_platform.design:huashu_status_cap"
+    },
+    {
+      "id": "design.huashu_render_check",
+      "domain": "design",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.design:huashu_render_check_cap",
+      "detail": "ksk_platform.design:huashu_render_check_cap"
+    },
+    {
+      "id": "crawler.article_json",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.crawler:article_json_cap",
+      "detail": "ksk_platform.crawler:article_json_cap"
+    },
+    {
+      "id": "design.brief_render",
+      "domain": "design",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.design:brief_render_cap",
+      "detail": "ksk_platform.design:brief_render_cap"
+    },
+    {
+      "id": "techradar.init_db",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:init_db_cap",
+      "detail": "ksk_platform.techradar:init_db_cap"
+    },
+    {
+      "id": "techradar.ingest",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:ingest_cap",
+      "detail": "ksk_platform.techradar:ingest_cap"
+    },
+    {
+      "id": "crawler.site_probe",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.crawler:site_probe_cap",
+      "detail": "ksk_platform.crawler:site_probe_cap"
+    },
+    {
+      "id": "techradar.collect_github",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:collect_github_cap",
+      "detail": "ksk_platform.techradar:collect_github_cap"
+    },
+    {
+      "id": "crawler.spa_render",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.crawler:spa_render_cap",
+      "detail": "ksk_platform.crawler:spa_render_cap"
+    },
+    {
+      "id": "crawler.extract_any",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.crawler:extract_any_cap",
+      "detail": "ksk_platform.crawler:extract_any_cap"
+    },
+    {
+      "id": "techradar.collect_github_issues",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:collect_github_issues_cap",
+      "detail": "ksk_platform.techradar:collect_github_issues_cap"
+    },
+    {
+      "id": "techradar.collect_stackoverflow",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:collect_stackoverflow_cap",
+      "detail": "ksk_platform.techradar:collect_stackoverflow_cap"
+    },
+    {
+      "id": "techradar.collect_reddit",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:collect_reddit_cap",
+      "detail": "ksk_platform.techradar:collect_reddit_cap"
+    },
+    {
+      "id": "techradar.collect_folo",
+      "domain": "techradar",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.techradar:collect_folo_cap",
+      "detail": "ksk_platform.techradar:collect_folo_cap"
+    },
+    {
+      "id": "video.plan_from_brief",
+      "domain": "video",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.plan:plan_from_brief_cap",
+      "detail": "ksk_platform.video.plan:plan_from_brief_cap"
+    },
+    {
+      "id": "demo.word_count",
+      "domain": "text",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_plugins.demo_text_stats.plugin:word_count",
+      "detail": "ksk_plugins.demo_text_stats.plugin:word_count"
+    }
+  ]
+}

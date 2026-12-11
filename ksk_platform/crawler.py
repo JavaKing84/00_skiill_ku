@@ -17,7 +17,9 @@ from urllib.parse import urlparse
 
 import yaml
 
+from .browser import render_dom
 from .config import ROOT, python_exe, tool_env
+from .executor import CapabilityBlocked
 
 SCRIPT = ROOT / "01_crawler" / "scripts" / "extract_article.py"
 SAFE_BLOCKERS = ("captcha", "login_wall", "access_denied", "risk_control")
@@ -46,6 +48,96 @@ def select_profile(report: dict) -> dict:
     spec = dict(profiles.get(pid) or {})
     spec.update({"id": pid})
     return spec
+
+
+def _extract_module():
+    scripts = str(ROOT / "01_crawler" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import extract_article  # noqa: WPS433
+    return extract_article
+
+
+def _title_from_html(raw: str) -> str:
+    match = re.search(r"<title[^>]*>(.*?)</title>", raw or "", re.I | re.S)
+    return re.sub(r"\s+", " ", match.group(1)).strip()[:160] if match else ""
+
+
+def _blocked_names(report: dict) -> list[str]:
+    blockers = report.get("blockers") or {}
+    return [name for name in SAFE_BLOCKERS if blockers.get(name)]
+
+
+def spa_render_cap(input_data: dict, ctx) -> dict:
+    """Render a SPA with real Chrome and extract the rendered article text."""
+    url = str(input_data.get("url") or "")
+    file = str(input_data.get("file") or "")
+    if not url and not file:
+        raise ValueError("crawler.spa_render needs url or file")
+    target = url or str(Path(file).expanduser().resolve())
+    rendered = render_dom(
+        target,
+        timeout=float(input_data.get("timeout") or 30),
+        virtual_time_ms=int(input_data.get("wait_ms") or 5000),
+    )
+    if not rendered["ok"]:
+        raise RuntimeError(
+            f"SPA_RENDER_FAILED:{rendered['error_kind']}: {rendered['error']}")
+    extract_article = _extract_module()
+    text, engine = extract_article.extract(rendered["html"], "builtin")
+    out = ctx.output_dir("crawler_render")
+    html_path = out / "rendered.html"
+    text_path = out / "article.txt"
+    html_path.write_text(rendered["html"], encoding="utf-8")
+    text_path.write_text(text, encoding="utf-8")
+    return {"url": url, "file": file, "kind": "spa", "title": _title_from_html(rendered["html"]),
+            "text": text, "chars": len(text), "engine": engine,
+            "html_chars": len(rendered["html"]), "browser": rendered["browser"],
+            "elapsed_ms": rendered["elapsed_ms"],
+            "wait_ms": int(input_data.get("wait_ms") or 5000),
+            "status": "OK" if text.strip() else "EMPTY",
+            "html_path": str(html_path), "text_path": str(text_path)}
+
+
+def extract_any_cap(input_data: dict, ctx) -> dict:
+    """Unified Crawler entry: local file, SSR, SPA render, captcha stop, empty body."""
+    url = str(input_data.get("url") or "")
+    file = str(input_data.get("file") or "")
+    if not url and not file:
+        raise ValueError("crawler.extract_any needs url or file")
+    if file:
+        path = Path(file).expanduser().resolve()
+        raw = path.read_text(encoding="utf-8", errors="replace")
+        text, engine = _extract_module().extract(raw, str(input_data.get("engine") or "auto"))
+        return {"url": "", "file": str(path), "kind": "local", "title": _title_from_html(raw),
+                "text": text, "chars": len(text), "engine": engine,
+                "status": "OK" if text.strip() else "EMPTY", "profile": "local"}
+
+    scripts = str(ROOT / "01_crawler" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import probe_site  # noqa: WPS433
+    probe = probe_site.probe(url)
+    if not probe.get("http_status"):
+        raise RuntimeError(f"NETWORK_ERROR: {probe.get('error') or probe}")
+    blocked = _blocked_names(probe)
+    if blocked:
+        raise CapabilityBlocked(
+            f"NEEDS_HUMAN: {','.join(blocked)} detected at {url}; 不绕过验证码/登录墙")
+    layer = probe.get("render_layer") or "unknown"
+    profile = select_profile(probe)
+    if layer == "spa-shell" or (int(probe.get("visible_text_chars") or 0) < 200
+                                and int(probe.get("script_tags") or 0) > 0):
+        rendered = spa_render_cap({"url": url, "wait_ms": input_data.get("wait_ms", 5000),
+                                   "timeout": input_data.get("timeout", 30)}, ctx)
+        rendered.update({"profile": profile, "http_status": probe.get("http_status")})
+        return rendered
+    data = article_json_cap({"url": url,
+                             "engine": input_data.get("engine", "auto")}, ctx)
+    data.update({"kind": "ssr" if layer == "ssr" else "static",
+                 "profile": profile, "http_status": probe.get("http_status"),
+                 "status": "OK" if data["text"].strip() else "EMPTY"})
+    return data
 
 
 def site_probe_cap(input_data: dict, ctx) -> dict:

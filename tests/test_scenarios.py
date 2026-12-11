@@ -118,13 +118,14 @@ def main() -> int:
         httpd.shutdown()
 
         # ================= 场景 B：TechRadar → 视频 =================
+        qfile = tdp / "q_robot.json"
         topic = subprocess.run([sys.executable, str(ROOT / "04_techradar" / "scripts" / "radar_query.py"),
-                                "--db", str(REAL_DB), "--scenario", "ai-robot", "--limit", "5"],
+                                "--db", str(REAL_DB), "--scenario", "ai-robot", "--limit", "5",
+                                "--out", str(qfile)],
                                capture_output=True, text=True, cwd=str(ROOT), timeout=300)
         check(topic.returncode == 0 and "hits=" in topic.stdout,
               f"B1 从真实情报库检索选题：{topic.stdout.strip().splitlines()[0] if topic.stdout else ''}")
-        sel = json.loads((ROOT / "_reports" / "q_robot_after.json").read_text(encoding="utf-8")) \
-            if (ROOT / "_reports" / "q_robot_after.json").exists() else {"hits": []}
+        sel = json.loads(qfile.read_text(encoding="utf-8")) if qfile.exists() else {"hits": []}
         needs = []
         for h in sel.get("hits", [])[:2]:
             needs.append({"topic": h["title"], "url": h["url"], "category": h.get("category")})

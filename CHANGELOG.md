@@ -1,5 +1,34 @@
 # CHANGELOG.md
 
+## 2026-12-11 · 2.6 全量闭环：TechRadar 数据库/采集、SPA 渲染、四 Agent DAG
+
+### TechRadar
+- 默认库 `04_techradar/data/techradar.db` 真实初始化：schema v4、16 张表、
+  `PRAGMA integrity_check=ok`；幂等初始化、v1→v4 迁移、损坏/不可写路径显式报错。
+- 新增 CLI：`ksk techradar init|check|stats|collect --source ...`。
+- 5 个统一采集能力：GitHub 仓库、GitHub Issues、Stack Overflow、Reddit OAuth、Folo；
+  统一记录模型、`origin_source` 溯源、`IntelDB` 去重、凭据缺失/401/429 分类错误。
+- 公开源注册表登记 15 个来源；真实采集：GitHub 5、Issues 3、Stack Overflow 3。
+- `techradar.query` 改为真实 FTS5 查询（缺库时 BLOCKED，零命中如实返回）。
+
+### Crawler
+- 新增 `crawler.spa_render`：本机 Chrome `--dump-dom` + `--virtual-time-budget`，
+  支持 JS 动态/延迟正文、超时杀进程组、临时 profile 清理。
+- 新增 `crawler.extract_any`：SSR 直接抽取、SPA 浏览器渲染、验证码 NEEDS_HUMAN、
+  空正文 EMPTY；Planner 的 crawler 计划改用该入口。
+
+### Video / Design / 调度
+- 新增 `video.plan_from_brief`：简报 → 镜头节拍/素材需求，明确 `PLAN_ONLY`。
+- 新增四 Agent DAG：TechRadar → Crawler → Design → Video（`research_video` 意图）。
+- 新增能力总账测试，Registry/entrypoint/schema/health 对账，BROKEN=0。
+
+### 测试
+- 原 7 个 BLOCKED 全部转为可执行：初始化真实库、安装客户端壳/路由规则、
+  修复历史硬编码断言与 Windows-only 分支。
+- 新增 `test_ksk_browser.py`、`test_ksk_techradar_db.py`、
+  `test_ksk_research_video.py`、`test_ksk_capability_ledger.py`。
+- 全量结果见 `_reports/FINAL_TEST_REPORT.md`。
+
 ## 2026-12-11 · 2.5 目录重组：四 Agent 连续编号 + 跨 Agent DAG
 
 ### 目录标准

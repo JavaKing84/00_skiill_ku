@@ -67,6 +67,6 @@ _reports  _shared  skills  scripts  mcp  _logs
 - `02_video`：导演链 11 步与授权/发布门禁测试通过。
 - `01_crawler`：`extract_article` CLI、`crawler.article_json` 与 `crawler.site_probe`
   均通过（SSR/SPA/验证码三态）。
-- `04_techradar`：默认 DB 路径正确；`init_db`/`ingest` 在临时库真实建表并去重；
-  `collect_github` 已用真实 GitHub API 采集 1 条并落库。
+- `04_techradar`：默认 DB 路径正确并已本地初始化（15 条真实条目、integrity ok；
+  `*.db` 仍不入库）；`init_db`/`ingest`/`query` 与 5 个采集器通过测试。
 - 全量测试结果见 [`FINAL_TEST_REPORT.md`](./FINAL_TEST_REPORT.md)。

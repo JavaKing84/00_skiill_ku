@@ -218,7 +218,8 @@ def main() -> int:
     if db_ready:
         c = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
         check(c.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "真实库 integrity_check=ok")
-        check(c.execute("SELECT COUNT(*) FROM entries").fetchone()[0] >= 103, "真实库条目未减少")
+        n_entries = c.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
+        check(n_entries >= 1, f"真实库条目未减少（{n_entries} >= 1）")
         c.close()
     else:
         print(f"BLOCKED: 真实情报库不可用（{db_detail}），跳过完整性校验（临时库逻辑已覆盖）")

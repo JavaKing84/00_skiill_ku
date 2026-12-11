@@ -20,7 +20,8 @@
 |---|---|
 | Trae / MCP 客户端 | `scripts/ksk-mcp`（stdio JSON-RPC，15 tools） |
 | 命令行 | `scripts/ksk ...` 或 `.venv/bin/python -m ksk_platform.cli ...` |
-| 健康检查 | `scripts/ksk doctor`、`scripts/ksk agents`、`scripts/ksk capabilities` |
+| 健康检查 | `scripts/ksk doctor`、`scripts/ksk agents`、`scripts/ksk tools`、`scripts/ksk skills` |
+| TechRadar | `scripts/ksk techradar init|check|stats|collect --source ...` |
 | 任务状态 | `scripts/ksk status --workflow <id>` / `--task <id>` |
 | 恢复 | `scripts/ksk resume <id> --retry-failed` |
 | 插件 | `scripts/ksk plugins list|check|health|refresh|lock` |
@@ -43,6 +44,7 @@ MCP 工具：
 | 技术选型 / 趋势 / 开源项目 / 本地情报 | `techradar` | `ksk_run`（先 `techradar.init_db`；真实采集脚本在 `04_techradar/scripts/`） |
 | PPT / 原型 / 信息图 / 设计 / 页面检查 | `design` | `ksk_run`（传 `html`/`html_content`）或 `design.brief_render` |
 | 抓取并生成网页简报 | `brief` | `ksk_run`（跨 Agent：`crawl_article → design_brief`） |
+| 技术情报做成视频 | `research_video` | `ksk_run`（四 Agent：TechRadar → Crawler → Design → Video PLAN_ONLY） |
 | 需求分析 / 数据库 / 课程 / 论文 | `school` | 不在四大 Agent 范围，未注册 runtime |
 | 维护平台本身（审计/迁移/插件） | `platform` | `ksk_doctor` + `ksk_capabilities` + `tests/test_ksk_*` |
 
@@ -116,7 +118,8 @@ MCP 工具：
 
 | 套件 | 命令 | 断言 |
 |---|---|---|
-| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 55 项（含示例插件）、29 runtime、entrypoint、健康检查 |
+| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 62 项（含示例插件）、36 runtime、entrypoint、健康检查 |
+| 能力总账 | `tests/test_ksk_capability_ledger.py` | Registry/entrypoint/schema/health 对账，BROKEN=0 |
 | 意图 | `tests/test_ksk_intent.py` | 用户例句→11 步视频 DAG；缺库/未迁移域拒绝；generic 不误触发 |
 | 四 Agent | `tests/test_ksk_agents.py` | 01–04 目录/技能/runtime；TechRadar 建库与持久化 |
 | 跨 Agent | `tests/test_ksk_cross_agent.py` | Crawler 全文经 `$ref` 传 Design，Chrome 校验 PASS |
@@ -128,7 +131,7 @@ MCP 工具：
 | MCP | `tests/test_ksk_mcp.py`、`tests/test_ksk_mcp_video.py` | 真实 stdio + 视频工具 |
 | 视频 E2E | `tests/test_ksk_video_e2e.py` | 3 类素材，技术 PASS，Editorial ≥80 |
 | 前后对比 | `tests/compare_before_after.py` | 真实基线 vs 导演链路 |
-| 全量 | `tests/run_all.py` | 结果见 `_reports/FINAL_TEST_REPORT.md`（真实 PASS/BLOCKED/FAIL） |
+| 全量 | `tests/run_all.py` | **PASS 46 / BLOCKED 0 / FAIL 0**（2026-12-11，报告 `_reports/FINAL_TEST_REPORT.md`） |
 
 BLOCKED 是退出码 3：缺 `04_techradar/data/techradar.db`（可用 `techradar.init_db` 初始化）
 或客户端壳/规则未安装；未执行断言，不算 PASS，也不算代码 FAIL。

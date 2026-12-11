@@ -323,6 +323,6 @@ def brief_render_cap(input_data: dict, ctx) -> dict:
                           min_body=int(input_data.get("min_body", 14)))
     report.update({"schema": "design-brief-v1", "title": title,
                    "chars": len(text), "source": source, "engine": engine,
-                   "html": str(brief)})
+                   "text": text[:4000], "html": str(brief)})
     report["report_path"] = str(_write(report, out / "brief_check.json"))
     return report

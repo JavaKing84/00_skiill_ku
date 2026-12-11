@@ -1,4 +1,4 @@
-# 00_skiill_ku 2.0 — Agent 插件平台 + 四核生产力能力
+# 00_skiill_ku 2.6 — Agent 插件平台 + 四核生产力能力
 
 > 升级日期：2026-12-09（初版）· 验收：2026-12-11
 > 定位：不再是一本给模型读的操作手册，而是一个可以被 Trae / MCP 客户端直接调用的**插件运行时**：
@@ -29,12 +29,17 @@
 | 插件健康/依赖/权限/冲突/锁定 | `scripts/ksk plugins ...` | 已实测 |
 | 模型路由/费用/缓存/预算/降级 | `ksk_platform/router.py` | 本地假 provider 实测；真实 DeepSeek 需配置密钥 |
 | 爬虫正文抽取兼容接入 | `crawler.extract_article` | 本地 HTML 实测 |
-| 技术情报检索 | `techradar.query` | **BLOCKED**：克隆缺少 `04_techradar/data/techradar.db` |
+| 统一正文抽取（SSR/SPA/验证码） | `crawler.extract_any` / `crawler.spa_render` | 已实测：真实 Chrome 158 渲染 JS，验证码返回 NEEDS_HUMAN |
+| 技术情报检索 | `techradar.query` | 已实测：本地库 FTS5 查询；未初始化时明确 BLOCKED |
 | 站点探测与适配选择 | `crawler.site_probe` | 已实测：SSR/SPA/验证码三态与 profile 选择 |
-| GitHub 公开仓库采集 | `techradar.collect_github` | 已实测：真实 API 1 条 + 本地 2 条去重 |
-| 情报库初始化/持久化 | `techradar.init_db` / `techradar.ingest` | 已实测：integrity ok、entry_id/去重 |
+| 情报库初始化/持久化 | `techradar.init_db` / `techradar.ingest` | 已实测：integrity ok、幂等迁移、去重 |
+| GitHub 仓库 / Issues 采集 | `techradar.collect_github` / `collect_github_issues` | 已实测：真实 API 5 条 + 3 条 |
+| Stack Overflow 采集 | `techradar.collect_stackoverflow` | 已实测：真实 API 3 条 |
+| Reddit / Folo 采集 | `techradar.collect_reddit` / `collect_folo` | 适配器完成；无凭据时 CREDENTIAL_MISSING，模拟 401 已测 |
 | 花叔 Design 技能包校验 | `design.huashu_status` | 已实测：276 文件哈希、v3.4.2、MIT |
 | 页面渲染与视觉事实检查 | `design.huashu_render_check` | 已实测：Chrome 截图 + 结构/空白/字号检查 |
+| 情报简报生成 | `design.brief_render` | 已实测：Crawler 正文 → HTML → Chrome PASS |
+| 情报视频计划 | `video.plan_from_brief` | 已实测：四 Agent DAG 末段，PLAN_ONLY 不渲染 |
 
 完整状态与证据见 [`CAPABILITY_REGISTRY.yaml`](./CAPABILITY_REGISTRY.yaml)。
 
@@ -51,20 +56,29 @@ bash scripts/install.sh
 # 2) 环境/注册表/插件/模型状态
 scripts/ksk doctor
 scripts/ksk agents
+scripts/ksk tools
 scripts/ksk capabilities --domain video
 
-# 3) 生成 Trae MCP 配置（先只写候选；--apply 会备份并合并 ~/.trae-cn/mcp.json）
+# 3) TechRadar：初始化本地库 + 真实采集 + 状态
+scripts/ksk techradar init
+scripts/ksk techradar collect --source github --query "mcp agent" --limit 5
+scripts/ksk techradar stats
+
+# 4) 生成 Trae MCP 配置（先只写候选；--apply 会备份并合并 ~/.trae-cn/mcp.json）
 scripts/ksk install-trae
 scripts/ksk install-trae --apply
 
-# 4) 一句话做视频
+# 5) 一句话做视频
 scripts/ksk video produce "制作30秒竖屏科技产品宣传片，突出快和省" \
   --materials a.mp4 b.mp4 c.mp4 --duration 30 --aspect 9:16 --video-type promo
 
-# 5) 跨 Agent：抓取网页 → Design 生成简报并做浏览器检查
+# 6) 跨 Agent：抓取网页 → Design 生成简报并做浏览器检查
 scripts/ksk run "抓取并生成网页简报" --file page.html
 
-# 6) 查状态/恢复
+# 7) 四 Agent：TechRadar → Crawler → Design → Video（PLAN_ONLY）
+scripts/ksk run "技术情报做成视频" --query "agent" --duration 30
+
+# 8) 查状态/恢复
 scripts/ksk status --workflow <id>
 scripts/ksk resume <id> --retry-failed
 ```
@@ -196,8 +210,8 @@ ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK
 ```bash
 # 全量（旧套件 + 平台/四 Agent/视频）
 .venv/bin/python tests/run_all.py
-# 2026-12-11 实测：PASS 35 / PENDING 0 / BLOCKED 7 / FAIL 0
-# 报告：_reports/FINAL_TEST_REPORT.md、_reports/TEST_REPORT_20261211_182517.md
+# 2026-12-11 实测：PASS 46 / PENDING 0 / BLOCKED 0 / FAIL 0
+# 报告：_reports/FINAL_TEST_REPORT.md、_reports/TEST_REPORT_20261211_202223.md
 # BLOCKED = 缺本地 techradar.db 或未安装客户端壳/规则，未执行断言，不冒充 PASS
 
 # 平台层

@@ -73,6 +73,7 @@
 │   ├── config
 │   ├── video
 │   ├── agents.py
+│   ├── browser.py
 │   ├── cli.py
 │   ├── config.py
 │   ├── crawler.py
@@ -91,6 +92,7 @@
 │   ├── sandbox.py
 │   ├── state.py
 │   ├── techradar.py
+│   ├── techradar_collectors.py
 │   └── webui.py
 ├── ksk_plugins
 │   ├── demo_text_stats
@@ -129,7 +131,7 @@
 └── VERIFICATION_RULES.md
 ```
 
-（`tests/` 内 49 个文件未逐项展开；完整列表见仓库本身或 `tree -L 2` 输出。）
+（`tests/` 内 45 个测试文件未逐项展开；完整列表见仓库本身或 `tree -L 2` 输出。）
 
 ## 3. 结构校验
 
@@ -151,7 +153,7 @@
 | `01_crawler/` | 24 |
 | `02_video/` | 120 |
 | `03_design/` | 277 |
-| `04_techradar/` | 58 |
+| `04_techradar/` | 58（另有本地 `data/techradar.db`，不入库） |
 | `_reports/archive/` | 18（含 60s 运行证据） |
 | `_reports/delivery/` | 27 |
 

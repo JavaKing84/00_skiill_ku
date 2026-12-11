@@ -11,7 +11,8 @@
       "files": 24,
       "skill_md": true,
       "registry": ["C01", "crawler.extract_article", "crawler.article_json", "crawler.site_probe"],
-      "runtime": ["crawler.extract_article", "crawler.article_json", "crawler.site_probe"],
+      "runtime": ["crawler.extract_article", "crawler.article_json",
+                  "crawler.site_probe", "crawler.spa_render", "crawler.extract_any"],
       "tests": ["tests/test_crawl_tools.py"],
       "notes": "脚本 + skills/web-scraping 文档；extract_article 为真实 subprocess 入口"
     },
@@ -23,7 +24,7 @@
       "files": 120,
       "skill_md": true,
       "registry": ["video.* (20)"],
-      "runtime": ["video.material_ingest ... video.publish_check"],
+      "runtime": ["video.material_ingest ... video.publish_check", "video.plan_from_brief"],
       "tests": ["tests/test_ksk_video_director.py", "tests/test_ksk_video_e2e.py",
                 "tests/test_ksk_video_60s.py"],
       "notes": "目录从 03_video 迁移为 02_video；11 步导演链路与授权台账已实测"
@@ -69,14 +70,18 @@
       "name": "techradar",
       "original_path": "06_techradar",
       "current_path": "04_techradar",
-      "status": "PARTIAL",
+      "status": "PRESENT",
       "files": 58,
       "skill_md": true,
       "registry": ["C09/C13/C14/C15/C17/C18/C19/C20", "techradar.*"],
-      "runtime": ["techradar.init_db", "techradar.ingest", "techradar.collect_github"],
-      "tests": ["tests/test_techradar.py", "tests/test_quality_review.py"],
-      "blocked": "04_techradar/data/techradar.db 不随仓库分发；相关旧套件保持 BLOCKED_DATA",
-      "notes": "目录从 06_techradar 迁移为 04_techradar；采集脚本齐全；拒绝生成伪业务库"
+      "runtime": ["techradar.init_db", "techradar.ingest", "techradar.search",
+                  "techradar.collect_github", "techradar.collect_github_issues",
+                  "techradar.collect_stackoverflow", "techradar.collect_reddit",
+                  "techradar.collect_folo"],
+      "tests": ["tests/test_techradar.py", "tests/test_ksk_agents.py",
+                "tests/test_ksk_collectors.py", "tests/test_ksk_techradar_db.py"],
+      "blocked": "",
+      "notes": "目录从 06_techradar 迁移为 04_techradar；默认库已本地初始化（不入库），公开源采集与检索链路已接通"
     },
     {
       "name": "library-architect",

@@ -15,15 +15,21 @@ from .registry import CapabilityRegistry
 DOMAIN_SIGNALS = {
     "video": ["视频", "剪辑", "成片", "宣传片", "混剪", "竖屏", "横屏", "分镜", "镜头",
               "edl", "storyboard", "字幕", "配音", "bgm", "promo", "video"],
+    "techradar": ["技术选型", "趋势", "开源项目", "情报", "调研", "radar", "tech radar"],
     "crawler": ["抓取", "采集", "爬取", "爬虫", "反爬", "批量下载", "登录态", "403", "429",
                 "scrape", "crawl"],
-    "techradar": ["技术选型", "趋势", "开源项目", "情报", "调研", "radar", "tech radar"],
     "design": ["ppt", "原型", "信息图", "设计", "deck", "封面", "海报"],
     "brief": ["网页简报", "研究简报", "正文简报", "抓取并生成", "抓取并渲染",
               "crawl and brief", "web brief"],
+    "research_video": ["情报视频", "情报到视频", "情报选题", "技术情报做成视频",
+                       "research video", "radar video"],
     "school": ["需求分析", "prd", "数据库设计", "课程", "论文"],
     "platform": ["插件", "能力", "健康检查", "任务状态", "工作流", "调度", "mcp", "platform"],
 }
+
+
+DOMAIN_ORDER = ["research_video", "brief", "video", "design", "techradar",
+                "crawler", "school", "platform"]
 
 
 def detect_intent(goal: str, inputs: dict | None = None) -> dict:
@@ -35,7 +41,7 @@ def detect_intent(goal: str, inputs: dict | None = None) -> dict:
         if hits:
             scores[domain] = len(hits)
             evidence.append({"domain": domain, "hits": hits})
-    domain = max(scores, key=scores.get) if scores else "generic"
+    domain = max(scores, key=lambda d: (scores[d], -DOMAIN_ORDER.index(d))) if scores else "generic"
     if domain == "generic" and inputs.get("materials"):
         domain = "video"
         evidence.append({"domain": "video", "hits": ["materials provided"]})
@@ -109,6 +115,8 @@ def build_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict
         return _design_plan(intent, inputs, registry)
     if domain == "brief":
         return _brief_plan(intent, inputs, registry)
+    if domain == "research_video":
+        return _research_video_plan(intent, inputs, registry)
     if domain == "school":
         raise ValueError("school 不在四大 Agent 产品范围内，未注册 runtime capability。")
     if domain == "platform":
@@ -294,7 +302,7 @@ def _task(task_id: str, cap: str, name: str, deps: list[str], input_data: dict,
 
 
 def _crawler_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
-    _require(registry, "crawler.extract_article")
+    _require(registry, "crawler.extract_any")
     url = inputs.get("url") or ""
     file = inputs.get("file") or ""
     if file:
@@ -303,19 +311,43 @@ def _crawler_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> d
         raise ValueError("crawler 需要 url 或 file")
     return {
         "workflow_type": "crawler", "intent": intent,
-        "tasks": [_task("crawl_article", "crawler.extract_article", "正文抽取", [],
-                        {"url": url, "file": file}, timeout=120,
-                        success="正文落盘、引擎与字数可核查")],
+        "tasks": [_task("crawl_article", "crawler.extract_any", "正文抽取（SSR/SPA）", [],
+                        {"url": url, "file": file,
+                         "wait_ms": int(inputs.get("wait_ms", 5000))}, timeout=150,
+                        success="返回结构化正文；SPA 走真实浏览器，验证码返回 NEEDS_HUMAN")],
     }
 
 
 def _techradar_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    source = str(inputs.get("source") or "").lower()
+    if source in ("github", "github_issues", "stackoverflow", "reddit", "folo"):
+        cap_id = f"techradar.collect_{source}"
+        _require(registry, cap_id)
+        params = {k: {"$input": k} for k in
+                  ("query", "limit", "tags", "subreddit", "base_url", "token_url", "db")
+                  if inputs.get(k) not in (None, "", [])}
+        return {
+            "workflow_type": "techradar", "intent": intent,
+            "tasks": [_task("radar_collect", cap_id, f"采集 {source} 情报", [],
+                            params, timeout=120,
+                            success="真实请求数据源并写入本地 SQLite；计数可核查")],
+        }
     _require(registry, "techradar.query")
+    from .techradar import db_status
+    status = db_status(create=False)
+    if not status["exists"] or status["entries"] == 0:
+        raise ValueError(
+            "capability 'techradar.query' needs an initialized database with entries; "
+            "run `ksk techradar init` and a collector first")
+    payload = {"text": inputs.get("text") or intent["goal"],
+               "limit": int(inputs.get("limit", 10))}
+    for key in ("tags", "since", "until", "order", "engine"):
+        if inputs.get(key) not in (None, "", []):
+            payload[key] = {"$input": key}
     return {
         "workflow_type": "techradar", "intent": intent,
         "tasks": [_task("radar_query", "techradar.query", "情报检索", [],
-                        {"text": inputs.get("text") or intent["goal"],
-                         "limit": int(inputs.get("limit", 10))}, timeout=120,
+                        payload, timeout=120,
                         success="返回真实 SQLite 行；零命中如实声明")],
     }
 
@@ -385,4 +417,47 @@ def _brief_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dic
         ],
         "notes": ["跨 Agent DAG：01_crawler 输出经 $ref 传给 03_design。",
                   "正文来自真实抓取/本地 HTML，不编造内容。"],
+    }
+
+
+def _research_video_plan(intent: dict, inputs: dict,
+                         registry: CapabilityRegistry) -> dict:
+    """Four-agent DAG: 04_techradar -> 01_crawler -> 03_design -> 02_video."""
+    for cap in ("techradar.collect_github", "crawler.extract_any",
+                "design.brief_render", "video.plan_from_brief"):
+        _require(registry, cap)
+    query = str(inputs.get("query") or "").strip()
+    if not query:
+        raise ValueError("research_video 需要 query（TechRadar 采集关键词）")
+    return {
+        "workflow_type": "research_video", "intent": intent,
+        "inputs": {"query": query, "limit": int(inputs.get("limit", 3)),
+                   "base_url": inputs.get("base_url", ""), "db": inputs.get("db", ""),
+                   "duration": float(inputs.get("duration", 30)),
+                   "aspect": str(inputs.get("aspect", "9:16")),
+                   "wait_ms": int(inputs.get("wait_ms", 5000))},
+        "tasks": [
+            _task("radar_collect", "techradar.collect_github", "TechRadar 采集情报", [],
+                  {k: {"$input": k} for k in ("query", "limit", "base_url", "db")
+                   if inputs.get(k) not in (None, "", [])}, timeout=120,
+                  success="真实请求 GitHub Search 并写入 SQLite，返回 top_url"),
+            _task("crawl_article", "crawler.extract_any", "Crawler 获取相关资料",
+                  ["radar_collect"],
+                  {"url": {"$ref": "radar_collect.top_url"},
+                   "wait_ms": {"$input": "wait_ms"}}, timeout=150,
+                  success="返回结构化正文；SPA 自动走真实浏览器"),
+            _task("design_brief", "design.brief_render", "Design 生成情报简报",
+                  ["crawl_article"],
+                  {"article": {"$ref": "crawl_article"}, "title": {"$ref": "crawl_article.title"},
+                   "width": 1440, "height": 900, "min_body": 14}, timeout=180,
+                  success="生成 brief.html 并通过 Chrome 检查"),
+            _task("video_plan", "video.plan_from_brief", "Video 生成制作计划",
+                  ["design_brief"],
+                  {"brief": {"$ref": "design_brief"},
+                   "duration": {"$input": "duration"},
+                   "aspect": {"$input": "aspect"}}, timeout=60,
+                  success="输出 PLAN_ONLY 计划；不渲染、不发布、不伪造成片"),
+        ],
+        "notes": ["四 Agent 链路：04 TechRadar → 01 Crawler → 03 Design → 02 Video。",
+                  "Video 节点只产出 plan_only 计划，明确 render=false。"],
     }

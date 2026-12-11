@@ -56,14 +56,25 @@ def main() -> int:
     if not dep["ok"]:
         failures.append(f"dependency check failed: {dep}")
 
-    # BLOCKED capabilities must not be planned as if available.
-    for goal, inputs in (("分析一下技术趋势", {"text": "MCP"}),
-                         ("做一个 PPT 原型", {})):
-        try:
-            orch.plan(goal, inputs)
-            failures.append(f"blocked domain was planned: {goal}")
-        except ValueError:
-            pass
+    # BLOCKED capabilities must not be planned as if available; available ones must plan.
+    from ksk_platform.techradar import db_status
+    radar_ready = db_status(create=False)
+    try:
+        plan = orch.plan("分析一下技术趋势", {"text": "MCP"})
+        if radar_ready["exists"] and radar_ready["entries"] > 0:
+            caps = [t.get("capability_id") for t in plan.get("tasks", [])]
+            if caps != ["techradar.query"]:
+                failures.append(f"ready techradar planned wrong caps: {caps}")
+        else:
+            failures.append("blocked techradar was planned")
+    except ValueError:
+        if radar_ready["exists"] and radar_ready["entries"] > 0:
+            failures.append("ready techradar was rejected")
+    try:
+        orch.plan("做一个 PPT 原型", {})
+        failures.append("design without html was planned")
+    except ValueError:
+        pass
 
     for resolver in (resolve_ffmpeg, resolve_ffprobe):
         try:

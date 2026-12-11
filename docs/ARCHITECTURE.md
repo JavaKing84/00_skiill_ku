@@ -37,38 +37,56 @@ Agent 自己负责专业实现：
 
 | Agent | 目录 | 运行入口示例 | 测试 |
 |---|---|---|---|
-| 01 Crawler | `01_crawler/` | `crawler.extract_article`（subprocess）、`crawler.article_json`（全文）、`crawler.site_probe`（适配 profile） | `test_crawl_tools.py`、`test_ksk_cross_agent.py`、`test_ksk_collectors.py` |
-| 02 Video | `02_video/` + `ksk_platform/video/` | `video.material_ingest` … `video.publish_check` | `test_ksk_video_*` |
+| 01 Crawler | `01_crawler/` | `crawler.extract_article`、`crawler.article_json`、`crawler.site_probe`、`crawler.spa_render`、`crawler.extract_any` | `test_crawl_tools.py`、`test_ksk_browser.py`、`test_ksk_cross_agent.py` |
+| 02 Video | `02_video/` + `ksk_platform/video/` | `video.material_ingest` … `video.publish_check`、`video.plan_from_brief` | `test_ksk_video_*`、`test_ksk_research_video.py` |
 | 03 Design | `03_design/huashu-design/` + `ksk_platform/design.py` | `design.huashu_status`、`design.huashu_render_check`、`design.brief_render` | `test_ksk_design.py`、`test_ksk_cross_agent.py` |
-| 04 TechRadar | `04_techradar/` + `ksk_platform/techradar.py` | `techradar.init_db`、`techradar.ingest`、`techradar.collect_github`、`techradar.query` | `test_techradar.py`、`test_ksk_agents.py`、`test_ksk_collectors.py` |
+| 04 TechRadar | `04_techradar/` + `ksk_platform/techradar.py` | `techradar.init_db`、`techradar.ingest`、`techradar.query`、5 个 source collector | `test_techradar.py`、`test_ksk_agents.py`、`test_ksk_collectors.py`、`test_ksk_techradar_db.py` |
 
 ## 3. 跨 Agent DAG
 
-`planner` 已内置一条真实的跨 Agent 链路：
+两条真实链路：
 
 ```text
-01_crawler.crawler.article_json
-        │  article（$ref）
-        ▼
-03_design.design.brief_render
-        │  brief.html
-        ▼
-headless Chrome 截图 + 结构/视觉事实检查
+A) 01 Crawler --> 03 Design
+crawler.article_json --$ref--> design.brief_render --> Chrome PASS
+
+B) 04 TechRadar --> 01 Crawler --> 03 Design --> 02 Video
+techradar.collect_github --top_url--> crawler.extract_any
+    --article--> design.brief_render --brief--> video.plan_from_brief (PLAN_ONLY)
 ```
 
-对应目标语句示例：`抓取并生成网页简报`。测试 `tests/test_ksk_cross_agent.py`
-用本地 HTML 走完整 `Planner → TaskStore → WorkflowRunner → Executor`，断言正文确实
-从 Crawler 节点传给 Design 节点，而不是各节点自循环。
+- `tests/test_ksk_cross_agent.py` 验证 A 链。
+- `tests/test_ksk_research_video.py` 验证 B 链，断言 Video 只产出 `plan_only=True`，
+  不渲染、不发布、不伪造成片。
+- 两条链路都走真实 `Planner → TaskStore → WorkflowRunner → Executor`。
+
+## 3.1 Crawler：SSR / SPA / 验证码
+
+```text
+URL -> crawler.site_probe
+  SSR/静态 -> crawler.article_json
+  SPA      -> crawler.spa_render（Chrome --dump-dom + virtual-time-budget）
+  验证码    -> CapabilityBlocked(NEEDS_HUMAN)，不绕过
+```
+
+- `ksk_platform/browser.py` 使用本机 Chrome，不引入 Playwright/Selenium。
+- 超时杀进程组、临时 profile 必删、空 DOM/浏览器异常分别报错。
+- 统一入口 `crawler.extract_any` 返回 `kind/status/chars`；空正文 `status=EMPTY`。
 
 ## 4. TechRadar 数据路径
 
 - 默认数据库：`04_techradar/data/techradar.db`（`*.db` 不入库）
-- 初始化：`techradar.init_db` 使用 `_shared/skillkit/inteldb.py` 建库/迁移并跑
-  `PRAGMA integrity_check`
-- 持久化：`techradar.ingest` 要求真实 URL/标题，返回 `inserted`/`duplicate` 与 `entry_id`
-- 真实采集脚本仍在 `04_techradar/scripts/`（GitHub/Reddit/StackOverflow/Folo 等），
-  运行前需初始化数据库并配置来源；未联网时如实标记 BLOCKED，不伪造情报
-- 已封装真实 GitHub 公开仓库采集：`techradar.collect_github`（Search API，已实测 1 条）
+- 初始化：`ksk techradar init` / `techradar.init_db`，建表、迁移、`PRAGMA integrity_check`，
+  并登记 15 个公开源到 `source_registry`
+- 状态：`ksk techradar check|stats`，输出 entries/bytes/integrity/schema_version
+- 检索：`techradar.query` 使用 FTS5，缺表时降级 LIKE；零命中如实返回
+- 采集：统一能力 `techradar.collect_github`、`collect_github_issues`、
+  `collect_stackoverflow`、`collect_reddit`、`collect_folo`
+  - GitHub/SO 零凭证可用；Reddit 需 `REDDIT_CLIENT_ID/SECRET`；
+    Folo 需 `FOLO_SESSION_TOKEN`
+  - 无凭据抛 `CREDENTIAL_MISSING`，401 抛 `AUTH_FAILED`，429 抛 `RATE_LIMITED`
+  - 统一记录字段与 `IntelDB` 去重，`origin_source` 保留真实来源
+- 真实子系统：`04_techradar/scripts/` 仍保留批量采集/生命周期/调度脚本
 
 ## 5. 报告与证据
 

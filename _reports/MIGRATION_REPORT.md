@@ -68,12 +68,26 @@
 - `_reports/secret_audit.md` 为历史扫描证据，保留原样。
 - `REMOVED_ASSETS.json` / `SKILL_ASSET_STATUS.json` 显式记录 `original_path`，属于迁移档案。
 
-## 6. 验证入口
+## 6. 2.6 闭环补充（2026-12-11）
+
+在目录迁移基础上继续完成：
+
+- TechRadar 默认库真实初始化（schema v4），`ksk techradar init|check|stats|collect`。
+- 5 个采集器进入 Registry/Runtime：GitHub 仓库、GitHub Issues、Stack Overflow、
+  Reddit OAuth、Folo；统一记录与错误分类。
+- Crawler 增加 `crawler.spa_render` / `crawler.extract_any`，使用 Chrome dump-dom。
+- Video 增加 `video.plan_from_brief`，打通四 Agent DAG。
+- 原 7 个 BLOCKED 全部转 PASS；全量 46 套件 FAIL=0。
+
+验证入口：
 
 ```bash
 .venv/bin/python tests/test_ksk_agents.py
-.venv/bin/python tests/test_ksk_cross_agent.py
-.venv/bin/python tests/test_ksk_design.py
-.venv/bin/python tests/test_ksk_skill_assets.py
+.venv/bin/python tests/test_ksk_browser.py
+.venv/bin/python tests/test_ksk_techradar_db.py
+.venv/bin/python tests/test_ksk_collectors.py
+.venv/bin/python tests/test_ksk_research_video.py
+.venv/bin/python tests/test_ksk_capability_ledger.py
 .venv/bin/python tests/run_all.py
 ```
+

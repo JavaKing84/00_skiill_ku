@@ -64,14 +64,22 @@ def main() -> int:
     cp = build_plan(ci, {"url": "https://example.com/a"}, orch.registry)
     check([t["task_id"] for t in cp["tasks"]] == ["crawl_article"], "爬虫计划为正文抽取")
 
-    # 3) 情报域当前缺库：必须明确失败，不能假装可执行
+    # 3) 情报域：库未初始化时明确失败；库就绪时应生成真实查询计划
     ti = detect_intent("帮我看看最近的开源项目趋势")
     check(ti["domain"] == "techradar", f"意图命中 techradar（实际 {ti['domain']}）")
-    try:
-        build_plan(ti, {}, orch.registry)
-        check(False, "techradar 缺库时不应生成可执行计划")
-    except ValueError as exc:
-        check("techradar.query" in str(exc), f"techradar 计划被注册表拒绝：{exc}")
+    from ksk_platform.techradar import db_status
+    status = db_status(create=False)
+    if not status["exists"] or status["entries"] == 0:
+        try:
+            build_plan(ti, {}, orch.registry)
+            check(False, "techradar 缺库时不应生成可执行计划")
+        except ValueError as exc:
+            check("techradar.query" in str(exc), f"techradar 计划被注册表拒绝：{exc}")
+    else:
+        tp = build_plan(ti, {}, orch.registry)
+        check([t["task_id"] for t in tp["tasks"]] == ["radar_query"]
+              and tp["tasks"][0]["capability_id"] == "techradar.query",
+              f"techradar 库就绪时生成真实查询计划（entries={status['entries']}）")
 
     # 4) design 已恢复：缺 html 显式拒绝，给 html_content 则生成两步 DAG；
     #    求职域已退出产品范围，不再有 domain 与计划。

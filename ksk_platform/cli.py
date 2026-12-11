@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from .config import RUNTIME_DIR, ensure_runtime_dirs
+from .config import ROOT, RUNTIME_DIR, ensure_runtime_dirs
 from .orchestrator import Orchestrator, _trae_config_candidate
 
 
@@ -18,7 +18,8 @@ def _inputs(a) -> dict:
     data = {}
     for key in ("materials", "duration", "aspect", "width", "height", "fps",
                 "video_type", "audience", "style", "script", "platform", "budget_usd",
-                "url", "file", "text", "limit"):
+                "url", "file", "text", "limit", "query", "source", "tags",
+                "subreddit", "base_url", "db"):
         val = getattr(a, key, None)
         if val not in (None, ""):
             data[key] = val
@@ -49,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     p_caps = sub.add_parser("capabilities", help="list capabilities")
     p_caps.add_argument("--domain", default="")
     sub.add_parser("agents", help="four-agent topology and runtime health")
+    sub.add_parser("skills", help="skill assets from skills.json with existence checks")
+    sub.add_parser("tools", help="executable capabilities from the live registry")
 
     for name in ("plan", "run"):
         p = sub.add_parser(name, help=f"{name} a goal")
@@ -72,6 +75,12 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--file", default="")
         p.add_argument("--text", default="")
         p.add_argument("--limit", type=int)
+        p.add_argument("--query", default="")
+        p.add_argument("--source", default="")
+        p.add_argument("--tags", default="")
+        p.add_argument("--subreddit", default="")
+        p.add_argument("--base-url", dest="base_url", default="")
+        p.add_argument("--db", default="")
 
     p_st = sub.add_parser("status", help="workflow/task status")
     p_st.add_argument("--workflow", default="")
@@ -95,6 +104,22 @@ def main(argv: list[str] | None = None) -> int:
 
     p_models = sub.add_parser("models", help="model routes, probe and token/cost stats")
     p_models.add_argument("--probe", action="store_true", help="probe /models endpoints")
+
+    p_tr = sub.add_parser("techradar", help="TechRadar database and collectors")
+    tr_sub = p_tr.add_subparsers(dest="tr_cmd", required=True)
+    for cmd in ("init", "check", "stats"):
+        p_t = tr_sub.add_parser(cmd)
+        p_t.add_argument("--db", default="")
+    p_collect = tr_sub.add_parser("collect", help="run a real source collector")
+    p_collect.add_argument("--source", required=True,
+                           choices=["github", "github_issues", "stackoverflow", "reddit", "folo"])
+    p_collect.add_argument("--query", default="")
+    p_collect.add_argument("--tags", default="")
+    p_collect.add_argument("--subreddit", default="Python")
+    p_collect.add_argument("--limit", type=int, default=10)
+    p_collect.add_argument("--db", default="")
+    p_collect.add_argument("--base-url", dest="base_url", default="")
+    p_collect.add_argument("--token-url", dest="token_url", default="")
 
     p_pl = sub.add_parser("plugins", help="plugin manager")
     pl_sub = p_pl.add_subparsers(dest="plug_cmd", required=True)
@@ -168,6 +193,60 @@ def main(argv: list[str] | None = None) -> int:
         report = discover(orch.registry)
         _print(report)
         return 0 if report["ok"] else 1
+    if a.cmd == "skills":
+        data = json.loads((ROOT / "skills.json").read_text(encoding="utf-8"))
+        rows, missing = [], []
+        for item in data.get("skills", []):
+            entry = ROOT / str(item.get("entry") or "")
+            ok = entry.is_file()
+            rows.append({"name": item.get("name"), "path": item.get("path"),
+                         "entry": item.get("entry"), "exists": ok})
+            if not ok:
+                missing.append(item.get("name"))
+        _print({"count": len(rows), "missing": missing, "skills": rows})
+        return 0 if not missing else 1
+    if a.cmd == "tools":
+        tools = [{"id": c.id, "domain": c.domain, "status": c.status,
+                  "entrypoint": c.entrypoint} for c in orch.registry.all() if c.executable]
+        _print({"count": len(tools), "tools": tools})
+        return 0
+    if a.cmd == "techradar":
+        from . import techradar as tr
+        from . import techradar_collectors as tc
+        if a.tr_cmd in ("init", "check", "stats"):
+            report = tr.db_status(a.db or None, create=a.tr_cmd == "init")
+            if a.tr_cmd == "stats":
+                report = {k: report.get(k) for k in
+                          ("db", "exists", "entries", "bytes", "integrity",
+                           "schema_version", "tables", "ok")}
+            _print(report)
+            return 0 if report.get("ok") else 1
+        kwargs = {}
+        if a.base_url:
+            kwargs["base_url"] = a.base_url
+        if a.token_url and a.source == "reddit":
+            kwargs["token_url"] = a.token_url
+        try:
+            if a.source == "github":
+                result = tc.collect_github(a.query or "agent", a.limit,
+                                           tr.resolve_db(a.db or None), **kwargs)
+            elif a.source == "github_issues":
+                result = tc.collect_github_issues(a.query or "error", a.limit,
+                                                  tr.resolve_db(a.db or None), **kwargs)
+            elif a.source == "stackoverflow":
+                tags = [t.strip() for t in (a.tags or "python").split(",") if t.strip()]
+                result = tc.collect_stackoverflow(tags, a.limit,
+                                                  tr.resolve_db(a.db or None), **kwargs)
+            elif a.source == "reddit":
+                result = tc.collect_reddit(a.subreddit, a.limit,
+                                           tr.resolve_db(a.db or None), **kwargs)
+            else:
+                result = tc.collect_folo(a.limit, tr.resolve_db(a.db or None), **kwargs)
+        except tc.CollectorError as exc:
+            _print({"ok": False, "code": exc.code, "error": str(exc)})
+            return 3 if exc.code == "CREDENTIAL_MISSING" else 2
+        _print(result.as_dict())
+        return 0
     if a.cmd == "plan":
         _print(orch.plan(a.goal, _inputs(a)))
         return 0
