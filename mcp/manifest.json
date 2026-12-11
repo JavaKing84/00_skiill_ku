@@ -1,7 +1,7 @@
 {
   "schema": "mcp-server-manifest-v1",
   "name": "00-skill-ku",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "protocolVersion": "2024-11-05",
   "transport": "stdio",
   "command": "python -m ksk_platform.mcp_server",

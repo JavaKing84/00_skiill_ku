@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from .music import analyze_music
 from .publish import check_publish, publish_markdown
 from .render import (RenderError, render_final, render_rough_cut, technical_qc)
 from .revision import apply_review
+from .semantics import analyze_semantics, semantics_summary
 from .selector import select_shots
 from .story import build_story_brief
 from .storyboard import (aspect_size, build_edl, build_storyboard,
@@ -97,7 +99,25 @@ def material_ingest(input_data: dict, ctx) -> dict:
 
     catalog: list[dict] = []
     excluded: dict[str, dict] = {}
+    semantic_map: dict[str, dict] = {}
+    semantics_cfg = clean.get("semantics") or {}
+    provider = None
+    if semantics_cfg.get("enabled", True):
+        provider = (getattr(ctx, "extras", {}) or {}).get("vision_provider")
+        if provider is None and getattr(ctx, "router", None) is not None \
+                and os.environ.get("KSK_VISION_ENABLED") == "1":
+            from .semantics import RouterVisionProvider
+            provider = RouterVisionProvider(ctx.router)
+    for prof in result["materials"]:
+        prof["semantics"] = analyze_semantics(
+            prof, provider=provider, hint=clean.get("goal") or "")
+        stem = Path(prof["source"]).stem
+        for sid, entry in (prof["semantics"].get("shots") or {}).items():
+            semantic_map[sid] = entry
+            semantic_map[f"{stem}:{sid}"] = entry
     for shot in public_shot_catalog(result["materials"]):
+        shot["semantic"] = semantic_map.get(shot["shot_id"]) or {
+            "status": "UNOBSERVED", "reason": "not analyzed"}
         record = ledger.for_path(shot["source"]) or build_record(shot["source"], {})
         draft = decide(record, Use.DRAFT)
         publish = decide(record, Use.PUBLISH)
@@ -144,6 +164,8 @@ def material_ingest(input_data: dict, ctx) -> dict:
             "total_duration": result["total_duration"],
             "scene_methods": sorted({m["scene_detection"] for m in result["materials"]}),
             "license_counts": ledger.summary()["counts"],
+            "semantics": [semantics_summary(p.get("semantics") or {})
+                          for p in result["materials"]],
         },
     }
     path = _write_json(report, out / "materials.json")
@@ -159,6 +181,8 @@ def material_ingest(input_data: dict, ctx) -> dict:
         "replacements": replaced,
         "ignored_policy_inputs": ignored_policy,
         "gap": gap,
+        "semantics": [semantics_summary(p.get("semantics") or {})
+                      for p in result["materials"]],
     }
 
 

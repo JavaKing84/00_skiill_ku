@@ -140,6 +140,11 @@ class CapabilityExecutor:
     def execute(self, cap: Capability, input_data: dict, ctx: ExecutionContext,
                 timeout: float | None = None) -> dict:
         timeout = float(timeout if timeout is not None else (cap.timeout or 600))
+        if cap.plugin_id:
+            plugin = (cap.raw or {}).get("_plugin") or {}
+            if str(plugin.get("isolation") or "bwrap") != "inprocess":
+                from .sandbox import run_plugin_capability
+                return run_plugin_capability(cap, input_data, ctx, timeout=timeout)
         if cap.entrypoint and cap.entrypoint.startswith("python:"):
             fn = _import_callable(cap.entrypoint)
             return self._run_python(fn, input_data, ctx, timeout)

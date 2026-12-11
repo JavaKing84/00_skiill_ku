@@ -128,6 +128,7 @@ def build_render(inputs: list[Path], out: Path, aspect: str, subtitle: str | Non
                   f"crop={w}:{h},setsar=1,fps={fps}[v{i}]")
     vconcat = "".join(f"[v{i}]" for i in range(len(inputs)))
     fc.append(f"{vconcat}concat=n={len(inputs)}:v=1:a=0[vcat]")
+    short_audio = False
     if len(audios) == len(inputs) and audios:
         for i in range(len(inputs)):
             fc.append(f"[{i}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]")
@@ -135,9 +136,21 @@ def build_render(inputs: list[Path], out: Path, aspect: str, subtitle: str | Non
         fc.append(f"{acat}concat=n={len(inputs)}:v=0:a=1[aout]")
         audio_label = "[aout]"
     else:
-        fc.append("anullsrc=r=48000:cl=stereo,atrim=duration=0.1[aout0]")
-        fc.append("[aout0]apad[aout]")
+        total = 0.0
+        for src in inputs:
+            try:
+                data = ffprobe(str(src))
+                total += float((data.get("format") or {}).get("duration") or 0.0)
+            except Exception:
+                total = 0.0
+                break
+        # A finite silence track avoids the infinite `apad` (which hangs the
+        # encoder when the source has no audio).
+        fc.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={max(total, 0.1):.3f}[aout]")
         audio_label = "[aout]"
+        # loudnorm needs real audio; on digital silence it can emit NaN samples
+        # and the AAC encoder fails.
+        short_audio = True
 
     if bgm:
         args += ["-stream_loop", "-1", "-i", str(bgm)]
@@ -146,7 +159,10 @@ def build_render(inputs: list[Path], out: Path, aspect: str, subtitle: str | Non
                   f"volume={bgm_gain_db}dB[bgm]")
         fc.append(f"{audio_label}[bgm]amix=inputs=2:duration=first:dropout_transition=0[amixed]")
         audio_label = "[amixed]"
-    fc.append(f"{audio_label}loudnorm=I=-16:TP=-1.5:LRA=11[afinal]")
+    if short_audio:
+        fc.append(f"{audio_label}anull[afinal]")
+    else:
+        fc.append(f"{audio_label}loudnorm=I=-16:TP=-1.5:LRA=11[afinal]")
     audio_label = "[afinal]"
 
     vlabel = "[vcat]"
@@ -207,7 +223,8 @@ def main() -> int:
            "-filter_complex", ";".join(fc),
            "-map", vlabel, "-map", alabel,
            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-ar", "48000", "-movflags", "+faststart", str(out)]
+           "-c:a", "aac", "-ar", "48000", "-movflags", "+faststart",
+           str(out)]
     p = run(cmd)
     if p.returncode != 0 or not out.exists():
         print("FAIL: ffmpeg 渲染失败")

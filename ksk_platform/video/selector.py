@@ -222,6 +222,21 @@ def score_shot(shot: dict, beat: dict, prev: dict | None, usage: dict[str, int],
             duration_fit = -8.0
             fit_reasons.append("would leave a tiny tail (<1s); penalized")
     base = rel + vis + emo + qua + con + duration_fit
+    sem_score = 0.0
+    sem_reasons: list[str] = []
+    semantic = shot.get("semantic") or {}
+    if semantic.get("status") == "OBSERVED":
+        haystack = " ".join(str(x) for x in [
+            semantic.get("description"), semantic.get("setting"), semantic.get("emotion"),
+            *(semantic.get("subjects") or []), *(semantic.get("actions") or []),
+        ]).lower()
+        beat_text = " ".join(str(beat.get(k) or "") for k in
+                             ("purpose", "emotion", "stage", "shot_role")).lower()
+        hits = {t for t in (list(goal_terms or []) + terms(beat_text)) if t and t in haystack}
+        if hits:
+            sem_score = min(8.0, 2.0 * len(hits))
+            sem_reasons.append("语义命中: " + ", ".join(sorted(hits)[:4]))
+            base += sem_score
     penalty = 0.0
     reasons = []
     used = usage.get(shot["shot_id"], 0)
@@ -243,9 +258,10 @@ def score_shot(shot: dict, beat: dict, prev: dict | None, usage: dict[str, int],
             "relevance": round(rel, 2), "visual_fit": round(vis, 2),
             "emotion_fit": round(emo, 2), "quality": round(qua, 2),
             "continuity": round(con, 2), "duration_fit": round(duration_fit, 2),
+            "semantic": round(sem_score, 2),
             "penalty": round(penalty, 2),
         },
-        "reasons": reasons + fit_reasons + rel_r + vis_r + emo_r + qua_r + con_r,
+        "reasons": reasons + fit_reasons + rel_r + vis_r + emo_r + qua_r + con_r + sem_reasons,
         "keyword_misses": misses,
     }
 

@@ -1,0 +1,133 @@
+{
+  "schema": "college-model-matrix-v1",
+  "checked_at": "2026-12-11T15:08:27",
+  "note": "no credential is written; absent key => BLOCKED_AUTH",
+  "services": {
+    "primary": {
+      "label": "qwen3.8-27b (campus A)",
+      "base_url": "http://202.204.64.234:11434/v1",
+      "model": "qwen3.8-27b",
+      "key_present": false,
+      "tcp": {
+        "ok": true,
+        "error": ""
+      },
+      "capabilities": {
+        "text_generation": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "multi_turn": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "system_prompt": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "json_output": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "long_context": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "stream": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "tools": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "timeout": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "error_handling": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "chinese_code": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "code_fix": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        },
+        "planning": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_PRIMARY_API_KEY"
+        }
+      },
+      "counts": {
+        "BLOCKED_AUTH": 12
+      }
+    },
+    "fallback": {
+      "label": "qwen3.6-35b-a3b (campus B)",
+      "base_url": "http://59.65.232.180:18000/v1",
+      "model": "qwen3.6-35b-a3b",
+      "key_present": false,
+      "tcp": {
+        "ok": true,
+        "error": ""
+      },
+      "capabilities": {
+        "text_generation": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "multi_turn": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "system_prompt": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "json_output": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "long_context": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "stream": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "tools": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "timeout": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "error_handling": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "chinese_code": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "code_fix": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        },
+        "planning": {
+          "status": "BLOCKED_AUTH",
+          "detail": "missing KSK_QWEN_FALLBACK_API_KEY"
+        }
+      },
+      "counts": {
+        "BLOCKED_AUTH": 12
+      }
+    }
+  }
+}

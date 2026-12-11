@@ -1,5 +1,38 @@
 # CHANGELOG.md
 
+## 2026-12-11 · Phase 2：Coding Agent、插件沙箱、视频语义、可管理控制台
+
+### 新增
+- `ksk_platform/agent/`：Coding Agent Runtime（`tools.py` / `state.py` / `runtime.py`）。
+  - 11 个有界工具：搜索/读取/结构/编辑/写文件/删除/ git status/diff/跑测试/失败分析/进度；
+  - 状态机 QUEUED→PLANNING→RUNNING→…，含 WAITING_APPROVAL / PARTIAL_SUCCESS / TIMED_OUT / CANCELLED；
+  - 每步持久化、取消标志、deadline 预算、断点恢复、幂等编辑、危险操作审批。
+- `ksk_platform/sandbox.py`：bwrap 插件隔离（项目根只读、仅工作区可写、默认断网、
+  PID/IPC/UTS 命名空间、超时、RLIMIT）；无 bwrap 时降级 subprocess 并如实暴露边界。
+- `ksk_platform/video/semantics.py`：语义观察层（provenance/confidence/status），
+  未配置视觉模型时全部 `UNOBSERVED`，语义命中最多 +8 参与选镜。
+- Web 控制台升级：`/api/agents` 创建/查询/取消/批准，Token 鉴权、root 白名单、
+  危险动作二次确认；工作流事件接口。
+- `scripts/college_model_matrix.py`：12 项能力矩阵，无密钥 → `BLOCKED_AUTH`。
+- `.github/workflows/ci.yml`：编译 + 注册表校验 + 全量测试 + 报告 artifact。
+- 新增 7 套测试：agent_tools(25)、agent_runtime(13)、agent_control(12)、sandbox(13)、
+  video_semantics(14)、console(16)、subtitles(3)。
+
+### 修复
+- `03_video/scripts/render.py`：无音轨 + 字幕时 `apad` 无限补音导致渲染挂起；
+  改为有限静音轨；静音时不跑 loudnorm（短音频 NaN 导致 AAC 失败）。
+- 插件 DAG 执行改为沙箱路径，修复相对导入错误。
+- Agent 测试发现并修复“同尺寸编辑 + 同秒 mtime 导致 .pyc 过期”的测试假失败：
+  跑测试前清理 `__pycache__` 并禁止写字节码。
+
+### 环境
+- 安装系统 ffmpeg 6.1.1（含 `drawtext`）与 Noto CJK 字体，字幕烧录由 BLOCKED 转为真实 PASS。
+
+### 实测
+- 学院模型：A/B 均 TCP 可达、`/v1/models` 返回 401；无 `KSK_QWEN_*` 密钥，
+  12 项能力全部 `BLOCKED_AUTH`，未伪造认证结果。
+- 全量测试结果见 `DELIVERY/TEST_EVIDENCE.md`。
+
 ## 2026-12-11 · 2.2 插件 SDK、学院模型路由、部分成功与操作看板
 
 ### 新增

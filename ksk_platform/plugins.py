@@ -29,7 +29,8 @@ def plugin_dir() -> Path:
     return Path(os.environ.get("KSK_PLUGIN_DIR") or DEFAULT_PLUGIN_DIR)
 
 
-def _seed(plugin: dict, cap: dict, plugin_id: str, version: str) -> dict:
+def _seed(plugin: dict, cap: dict, plugin_id: str, version: str,
+          root: Path) -> dict:
     entrypoint = str(cap.get("entrypoint") or "")
     module = entrypoint.split(":", 1)[1].split(":", 1)[0] if entrypoint.startswith("python:") else ""
     return {
@@ -53,7 +54,9 @@ def _seed(plugin: dict, cap: dict, plugin_id: str, version: str) -> dict:
         "status": cap.get("status") or "PASS",
         "runtime": {"enabled": True, **(cap.get("runtime") or {})},
         "tags": ["plugin", plugin_id, *(cap.get("tags") or [])],
-        "_plugin": {"id": plugin_id, "version": version},
+        "_plugin": {"id": plugin_id, "version": version, "root": str(root),
+                    "permissions": plugin.get("permissions") or [],
+                    "isolation": plugin.get("isolation") or "bwrap"},
     }
 
 
@@ -111,7 +114,7 @@ def load_plugins(directory: str | Path | None = None) -> dict:
                 report["errors"].append(f"{pid}: capability without 'id'")
                 bad = True
                 continue
-            entry = _seed(plugin, cap, pid, info["version"])
+            entry = _seed(plugin, cap, pid, info["version"], manifest_path.parent)
             ep = entry["entrypoint"]
             if not ep.startswith("python:") or ":" not in ep.split(":", 1)[1]:
                 report["errors"].append(

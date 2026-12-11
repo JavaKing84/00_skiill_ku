@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile check
+        run: python -m compileall -q ksk_platform ksk_plugins scripts tests
+      - name: Static import check
+        run: |
+          python - <<'PY'
+          import ksk_platform
+          from ksk_platform.registry import CapabilityRegistry
+          from ksk_platform.agent import CodingAgent, AgentStore, Toolbox
+          from ksk_platform.sandbox import runtime_health
+          rep = CapabilityRegistry().validate()
+          print("capabilities", rep["capabilities"], "runtime", rep["runtime_capabilities"])
+          print("plugins", rep["plugins"])
+          print("sandbox", runtime_health())
+          if not rep["ok"]:
+              raise SystemExit(f"registry invalid: {rep['errors']}")
+          PY
+      - name: Full test suite
+        env:
+          KSK_RUNTIME_DIR: ${{ runner.temp }}/ksk_runtime
+          KSK_DB: ${{ runner.temp }}/ksk_runtime/ksk.db
+        run: python tests/run_all.py
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: _reports/
+          if-no-files-found: warn

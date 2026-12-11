@@ -5,4 +5,4 @@ capability registry, SQLite task store, DAG scheduler, model router,
 plugin manager, MCP stdio server and the AI video director pipeline.
 """
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"

@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from ksk_platform.agent import AgentStore  # noqa: E402
 from ksk_platform.state import TaskStore  # noqa: E402
 from ksk_platform.webui import make_server, snapshot  # noqa: E402
 
@@ -44,7 +45,9 @@ def main() -> int:
         check(snap["workflows"][0]["tasks"][0]["task_id"] == "alpha",
               "task ids are shown without the workflow prefix")
 
-        server = make_server(store, "127.0.0.1", 0)
+        server = make_server(store, "127.0.0.1", 0,
+                             agent_store=AgentStore(Path(td) / "agent.db"),
+                             allowed_roots=[Path(td)])
         port = server.server_address[1]
         import threading
         threading.Thread(target=server.serve_forever, daemon=True).start()

@@ -1,6 +1,6 @@
 {
   "schema": "college-models-probe-v1",
-  "checked_at": "2026-12-11T01:30:35",
+  "checked_at": "2026-12-11T15:08:31",
   "note": "no credential is written; absent key => authenticated stages BLOCKED",
   "services": {
     "primary": {
@@ -25,7 +25,7 @@
         }
       },
       "verdict": "UNAUTHORIZED",
-      "elapsed_ms": 3
+      "elapsed_ms": 29
     },
     "fallback": {
       "label": "模型 B · qwen3.6-35b-a3b（学院）",
@@ -40,12 +40,16 @@
           ]
         },
         "tcp": {
+          "status": "PASS"
+        },
+        "http": {
           "status": "FAIL",
-          "error": "TimeoutError: timed out"
+          "http_status": 401,
+          "error": "HTTP 401 Unauthorized"
         }
       },
-      "verdict": "UNREACHABLE_TCP",
-      "elapsed_ms": 6006
+      "verdict": "UNAUTHORIZED",
+      "elapsed_ms": 2
     }
   }
 }

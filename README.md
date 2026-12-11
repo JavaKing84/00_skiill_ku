@@ -139,6 +139,20 @@ ksk models --probe              # 模型路由与探测（不打印密钥）
 `KSK_QWEN_FALLBACK_*` 环境变量接入，主备切换与超时降级见 `DELIVERY/MODEL_ROUTING.md`。
 可选任务失败记为 `SKIPPED`，工作流降为 `PARTIAL_SUCCESS`，不会伪装成全成功。
 
+### 4.2 Coding Agent 与沙箱（Phase 2）
+
+```bash
+ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK_CONSOLE_TOKEN）
+.venv/bin/python tests/test_ksk_agent_runtime.py   # 真实临时项目修 Bug
+.venv/bin/python tests/test_ksk_sandbox.py         # bwrap 读写/网络/超时/崩溃隔离
+```
+
+- Agent 循环：Plan → Act → Observe → Evaluate → Replan；状态持久化、可取消、可恢复，
+  危险操作（删除）暂停等待批准；`finish SUCCEEDED` 在测试失败时会被拒绝。
+- 插件默认在 bwrap 中运行：项目根只读、仅工作区可写、默认断网；无 bwrap 时降级
+  subprocess 并明确暴露真实边界。
+- 视频语义：只有视觉模型输出才标记 `OBSERVED`；没有模型时全部 `UNOBSERVED`。
+
 ---
 
 ## 5. 目录

@@ -1,9 +1,9 @@
 {
-  "workflow_id": "wf_20261211013614_feffe1d4",
+  "workflow_id": "wf_20261211152933_98a45cfb",
   "status": "SUCCEEDED",
-  "elapsed_sec": 22.3,
-  "video": "/tmp/ksk_60s_am68i3m6/workspaces/wf_20261211013614_feffe1d4/06_final/final.mp4",
-  "video_bytes": 31960890,
+  "elapsed_sec": 38.6,
+  "video": "/tmp/ksk_60s_a264sux1/workspaces/wf_20261211152933_98a45cfb/06_final/final.mp4",
+  "video_bytes": 31960980,
   "duration": 60.021,
   "resolution": "360x640",
   "segments": 15,
@@ -21,5 +21,5 @@
     "UNKNOWN": 0,
     "RESTRICTED": 0
   },
-  "workspace": "/tmp/ksk_60s_am68i3m6"
+  "workspace": "/tmp/ksk_60s_a264sux1"
 }
