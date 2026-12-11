@@ -1,0 +1,29 @@
+# Crawler 多站点适配配置
+# profile 由 crawler.site_probe 根据真实探测结果选择；不按域名硬编码。
+version: "1"
+profiles:
+  ssr:
+    when: "render_layer=ssr 且有结构化数据"
+    extractor: crawler.article_json
+    engine: auto
+    note: 服务端渲染，可直接抽正文
+  static:
+    when: "可见正文 >= 800 字"
+    extractor: crawler.article_json
+    engine: builtin
+    note: 静态 HTML，内置清洗即可
+  spa:
+    when: "render_layer=spa-shell"
+    extractor: crawler.article_json
+    engine: builtin
+    note: 页面是 JS 空壳；当前只取初始 HTML，完整渲染需浏览器适配器
+  stop:
+    when: "验证码/登录墙/访问受限/风控"
+    extractor: none
+    engine: none
+    note: 立即停止，不绕过登录或验证码
+  generic:
+    when: "其他"
+    extractor: crawler.article_json
+    engine: auto
+    note: 先按通用规则抽取并记录证据

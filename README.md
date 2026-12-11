@@ -30,6 +30,9 @@
 | 模型路由/费用/缓存/预算/降级 | `ksk_platform/router.py` | 本地假 provider 实测；真实 DeepSeek 需配置密钥 |
 | 爬虫正文抽取兼容接入 | `crawler.extract_article` | 本地 HTML 实测 |
 | 技术情报检索 | `techradar.query` | **BLOCKED**：克隆缺少 `04_techradar/data/techradar.db` |
+| 站点探测与适配选择 | `crawler.site_probe` | 已实测：SSR/SPA/验证码三态与 profile 选择 |
+| GitHub 公开仓库采集 | `techradar.collect_github` | 已实测：真实 API 1 条 + 本地 2 条去重 |
+| 情报库初始化/持久化 | `techradar.init_db` / `techradar.ingest` | 已实测：integrity ok、entry_id/去重 |
 | 花叔 Design 技能包校验 | `design.huashu_status` | 已实测：276 文件哈希、v3.4.2、MIT |
 | 页面渲染与视觉事实检查 | `design.huashu_render_check` | 已实测：Chrome 截图 + 结构/空白/字号检查 |
 
@@ -193,8 +196,8 @@ ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK
 ```bash
 # 全量（旧套件 + 平台/四 Agent/视频）
 .venv/bin/python tests/run_all.py
-# 2026-12-11 实测：PASS 34 / PENDING 0 / BLOCKED 7 / FAIL 0
-# 报告：_reports/FINAL_TEST_REPORT.md、_reports/TEST_REPORT_20261211_181620.md
+# 2026-12-11 实测：PASS 35 / PENDING 0 / BLOCKED 7 / FAIL 0
+# 报告：_reports/FINAL_TEST_REPORT.md、_reports/TEST_REPORT_20261211_182517.md
 # BLOCKED = 缺本地 techradar.db 或未安装客户端壳/规则，未执行断言，不冒充 PASS
 
 # 平台层

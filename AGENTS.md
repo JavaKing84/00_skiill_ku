@@ -116,7 +116,7 @@ MCP 工具：
 
 | 套件 | 命令 | 断言 |
 |---|---|---|
-| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 53 项（含示例插件）、运行时 entrypoint、健康检查 |
+| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 55 项（含示例插件）、29 runtime、entrypoint、健康检查 |
 | 意图 | `tests/test_ksk_intent.py` | 用户例句→11 步视频 DAG；缺库/未迁移域拒绝；generic 不误触发 |
 | 四 Agent | `tests/test_ksk_agents.py` | 01–04 目录/技能/runtime；TechRadar 建库与持久化 |
 | 跨 Agent | `tests/test_ksk_cross_agent.py` | Crawler 全文经 `$ref` 传 Design，Chrome 校验 PASS |

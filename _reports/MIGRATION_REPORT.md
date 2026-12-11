@@ -51,9 +51,11 @@
 | 能力 | 作用 | 测试 |
 |---|---|---|
 | `crawler.article_json` | 返回完整正文，供下游 Agent 消费 | `test_ksk_cross_agent.py` |
+| `crawler.site_probe` | SSR/SPA/拦截探测 + 适配 profile 选择 | `test_ksk_collectors.py` |
 | `design.brief_render` | 正文 → HTML 简报 → 真实 Chrome 校验 | `test_ksk_cross_agent.py` |
 | `techradar.init_db` | 真实 SQLite 建库/迁移 + integrity_check | `test_ksk_agents.py` |
 | `techradar.ingest` | 真实来源条目持久化 + 去重 | `test_ksk_agents.py` |
+| `techradar.collect_github` | GitHub Search API 公开仓库采集 | `test_ksk_collectors.py` + 真实 API 实跑 |
 
 跨 Agent DAG：`crawl_article → design_brief`，正文通过 `$ref: crawl_article` 传递，
 由 `tests/test_ksk_cross_agent.py` 走真实 `Planner → TaskStore → WorkflowRunner → Executor` 验证。

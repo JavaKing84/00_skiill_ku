@@ -2,13 +2,13 @@
 
 - 日期：2026-12-11
 - 运行器：`tests/run_all.py`
-- 原始报告：`_reports/TEST_REPORT_20261211_181620.md`
-- 日志：`_logs/test_run_20261211_181620/`
+- 原始报告：`_reports/TEST_REPORT_20261211_182517.md`
+- 日志：`_logs/test_run_20261211_182517/`
 
 ## 1. 总览
 
 ```text
-SUMMARY: PASS=34 PENDING=0 BLOCKED=7 FAIL=0
+SUMMARY: PASS=35 PENDING=0 BLOCKED=7 FAIL=0
 ```
 
 `PASS` = 真实执行且断言通过；`BLOCKED` = 缺本地数据/客户端，未执行断言；
@@ -55,6 +55,7 @@ SUMMARY: PASS=34 PENDING=0 BLOCKED=7 FAIL=0
 | `test_ksk_skill_assets.py` | PASS | 0.3 | 41 项：四目录/05 MISSING/注册表 |
 | `test_ksk_agents.py` | PASS | 0.4 | 23 项：拓扑/运行时/TechRadar DB |
 | `test_ksk_cross_agent.py` | PASS | 0.9 | 9 项：01→03 跨 Agent DAG |
+| `test_ksk_collectors.py` | PASS | 1.1 | 7 项：站点 SSR/SPA/stop + GitHub 采集/去重 |
 | `test_ksk_video_60s.py` | PASS | 51.5 | 60 秒真实出片 + QC |
 | `test_ksk_mcp.py` | PASS | 0.4 | 真实 stdio JSON-RPC |
 | `test_ksk_mcp_video.py` | PASS | 15.2 | MCP 视频工具 |
@@ -81,8 +82,9 @@ SUMMARY: PASS=34 PENDING=0 BLOCKED=7 FAIL=0
 | Video 导演链/授权门禁 | `test_ksk_video_director.py`、`test_ksk_licensing.py`、`test_ksk_video_e2e.py` |
 | Crawler 原功能 | `test_crawl_tools.py` + `test_ksk_cross_agent.py` |
 | TechRadar DB 路径正确 | `test_ksk_agents.py`：`04_techradar/data/techradar.db`，临时库 integrity ok |
+| TechRadar 真实采集 | `test_ksk_collectors.py` + 真实 GitHub API 1 条（见 `_reports/delivery/TECHRADAR_COLLECTION.md`） |
 | Planner 识别四 Agent | `test_ksk_agents.py`：crawler/video/design/techradar 四域 |
 | DAG 跨 Agent 传数据 | `test_ksk_cross_agent.py`：`crawl_article → design_brief`，正文 1017 字经 `$ref` 传递 |
-| 测试未被跳过/放宽 | 本轮 PASS 34（上一轮 32），新增 2 套真实测试；BLOCKED 均为外部数据/客户端缺失 |
+| 测试未被跳过/放宽 | 本轮 PASS 35（上一轮 32），新增 3 套真实测试；BLOCKED 均为外部数据/客户端缺失 |
 | 无求职默认注册 | `test_ksk_skill_assets.py`：注册表无 C21/C27/jobsearch/boss |
 | 无失效旧路径 | 见 `MIGRATION_REPORT.md` 第 5 节残余扫描 |

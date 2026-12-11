@@ -12,15 +12,18 @@
 
 ### 运行时
 - 新增 `crawler.article_json`：返回完整正文，供下游 Agent 消费。
+- 新增 `crawler.site_probe`：公开探测 SSR/SPA/拦截状态，按 `config/crawler_sites.yaml`
+  选择站点适配 profile（不按域名硬编码）。
 - 新增 `design.brief_render`：消费 Crawler 正文生成 HTML 简报并用真实 Chrome 校验。
 - 新增 `techradar.init_db` / `techradar.ingest`：真实 SQLite 初始化与条目持久化。
+- 新增 `techradar.collect_github`：GitHub Search API 公开仓库采集（真实 API 已实测）。
 - Planner 新增 `brief` 跨 Agent 计划：`crawl_article → design_brief`（`$ref` 传正文）。
 - `scripts/ksk agents` 输出四个 Agent 的资产与 runtime 健康状态。
 - TechRadar 生命周期备份从 `_backup/` 改到 `.ksk/backups/lifecycle`。
 
 ### 测试
-- 新增 `test_ksk_agents.py`（拓扑/运行时/TechRadar DB）与 `test_ksk_cross_agent.py`
-  （Crawler → Design 真实 DAG）。
+- 新增 `test_ksk_agents.py`（拓扑/运行时/TechRadar DB）、`test_ksk_cross_agent.py`
+  （Crawler → Design 真实 DAG）、`test_ksk_collectors.py`（站点 profile + GitHub 采集）。
 - 全量结果见 `_reports/FINAL_TEST_REPORT.md`。
 
 ## 2026-12-11 · 产品范围收敛：四核能力 + huashu-design v3.4.2 恢复

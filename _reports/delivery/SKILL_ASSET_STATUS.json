@@ -10,8 +10,8 @@
       "status": "PRESENT",
       "files": 24,
       "skill_md": true,
-      "registry": ["C01", "crawler.extract_article"],
-      "runtime": ["crawler.extract_article"],
+      "registry": ["C01", "crawler.extract_article", "crawler.article_json", "crawler.site_probe"],
+      "runtime": ["crawler.extract_article", "crawler.article_json", "crawler.site_probe"],
       "tests": ["tests/test_crawl_tools.py"],
       "notes": "脚本 + skills/web-scraping 文档；extract_article 为真实 subprocess 入口"
     },
@@ -73,7 +73,7 @@
       "files": 58,
       "skill_md": true,
       "registry": ["C09/C13/C14/C15/C17/C18/C19/C20", "techradar.*"],
-      "runtime": [],
+      "runtime": ["techradar.init_db", "techradar.ingest", "techradar.collect_github"],
       "tests": ["tests/test_techradar.py", "tests/test_quality_review.py"],
       "blocked": "04_techradar/data/techradar.db 不随仓库分发；相关旧套件保持 BLOCKED_DATA",
       "notes": "目录从 06_techradar 迁移为 04_techradar；采集脚本齐全；拒绝生成伪业务库"

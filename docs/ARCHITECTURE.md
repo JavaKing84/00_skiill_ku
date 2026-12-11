@@ -37,10 +37,10 @@ Agent 自己负责专业实现：
 
 | Agent | 目录 | 运行入口示例 | 测试 |
 |---|---|---|---|
-| 01 Crawler | `01_crawler/` | `crawler.extract_article`（subprocess）、`crawler.article_json`（全文） | `test_crawl_tools.py`、`test_ksk_cross_agent.py` |
+| 01 Crawler | `01_crawler/` | `crawler.extract_article`（subprocess）、`crawler.article_json`（全文）、`crawler.site_probe`（适配 profile） | `test_crawl_tools.py`、`test_ksk_cross_agent.py`、`test_ksk_collectors.py` |
 | 02 Video | `02_video/` + `ksk_platform/video/` | `video.material_ingest` … `video.publish_check` | `test_ksk_video_*` |
 | 03 Design | `03_design/huashu-design/` + `ksk_platform/design.py` | `design.huashu_status`、`design.huashu_render_check`、`design.brief_render` | `test_ksk_design.py`、`test_ksk_cross_agent.py` |
-| 04 TechRadar | `04_techradar/` + `ksk_platform/techradar.py` | `techradar.init_db`、`techradar.ingest`、`techradar.query` | `test_techradar.py`、`test_ksk_agents.py` |
+| 04 TechRadar | `04_techradar/` + `ksk_platform/techradar.py` | `techradar.init_db`、`techradar.ingest`、`techradar.collect_github`、`techradar.query` | `test_techradar.py`、`test_ksk_agents.py`、`test_ksk_collectors.py` |
 
 ## 3. 跨 Agent DAG
 
@@ -68,6 +68,7 @@ headless Chrome 截图 + 结构/视觉事实检查
 - 持久化：`techradar.ingest` 要求真实 URL/标题，返回 `inserted`/`duplicate` 与 `entry_id`
 - 真实采集脚本仍在 `04_techradar/scripts/`（GitHub/Reddit/StackOverflow/Folo 等），
   运行前需初始化数据库并配置来源；未联网时如实标记 BLOCKED，不伪造情报
+- 已封装真实 GitHub 公开仓库采集：`techradar.collect_github`（Search API，已实测 1 条）
 
 ## 5. 报告与证据
 

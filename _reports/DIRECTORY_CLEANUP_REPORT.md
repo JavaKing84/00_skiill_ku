@@ -65,6 +65,8 @@ _reports  _shared  skills  scripts  mcp  _logs
 - `ksk agents`：四个 Agent 目录/技能/runtime 全部加载。
 - `03_design`：276 个哈希文件校验通过，SKILL.md 3.4.2，MIT LICENSE 存在。
 - `02_video`：导演链 11 步与授权/发布门禁测试通过。
-- `01_crawler`：`extract_article` CLI 与 `crawler.article_json` 均通过。
-- `04_techradar`：默认 DB 路径正确；`init_db`/`ingest` 在临时库真实建表并去重。
+- `01_crawler`：`extract_article` CLI、`crawler.article_json` 与 `crawler.site_probe`
+  均通过（SSR/SPA/验证码三态）。
+- `04_techradar`：默认 DB 路径正确；`init_db`/`ingest` 在临时库真实建表并去重；
+  `collect_github` 已用真实 GitHub API 采集 1 条并落库。
 - 全量测试结果见 [`FINAL_TEST_REPORT.md`](./FINAL_TEST_REPORT.md)。

@@ -2657,3 +2657,112 @@ capabilities:
   - mcp
   limits: 调用方必须提供真实 URL；不生成伪情报
   notes: 真实网络采集脚本仍在 04_techradar/scripts，需配置来源后运行
+- id: crawler.site_probe
+  name: 站点探测与适配配置选择
+  domain: crawler
+  description: 单次公开 GET 探测 SSR/SPA/拦截状态，并按 config/crawler_sites.yaml 选择抽取适配器
+  preferred_impl: ksk_platform/crawler.py:site_probe_cap + 01_crawler/scripts/probe_site.py
+  alternatives:
+  - probe_site.py 命令行（人工探测，不进入 DAG）
+  depends_on:
+  - crawler.extract_article
+  install_steps:
+  - 无需额外安装；使用仓库内 probe_site.py 与 _shared/skillkit
+  config_requirements:
+  - config/crawler_sites.yaml（适配配置）
+  verify_steps:
+  - tests/test_ksk_collectors.py
+  entrypoint: python:ksk_platform.crawler:site_probe_cap
+  input_schema:
+    url: string
+    api: boolean
+  output_schema:
+    render_layer: string
+    blockers: object
+    structured_data: boolean
+    profile: object
+  dependencies:
+  - crawler.extract_article
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 120
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.crawler
+  acceptance_tests:
+  - tests/test_ksk_collectors.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - crawler
+  - probe
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 单次公开探测；验证码/登录墙立即停止，不绕过
+  notes: profile 由真实探测结果选择，不按域名硬编码
+- id: techradar.collect_github
+  name: GitHub 公开仓库采集
+  domain: techradar
+  description: 通过 GitHub Search API 采集公开仓库并写入本地情报库
+  preferred_impl: ksk_platform/techradar.py:collect_github_cap
+  alternatives:
+  - 04_techradar/scripts/collect_github_issues.py（Issues 采集）
+  depends_on:
+  - techradar.init_db
+  install_steps:
+  - 可选设置 GITHUB_TOKEN 提高速率；不设置也能低速率公开采集
+  config_requirements:
+  - GITHUB_TOKEN（可选，仅从环境读取，不写报告）
+  verify_steps:
+  - tests/test_ksk_collectors.py
+  entrypoint: python:ksk_platform.techradar:collect_github_cap
+  input_schema:
+    query: string
+    limit: integer
+    base_url: string
+    db: string
+  output_schema:
+    fetched: integer
+    inserted: integer
+    duplicates: integer
+    entries: integer
+  dependencies:
+  - techradar.init_db
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 90
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar
+  acceptance_tests:
+  - tests/test_ksk_collectors.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - github
+  - collector
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 只采集公开仓库元数据；不抓私有库、不绕速率限制
+  notes: 网络不可达时如实报错，不伪造条目

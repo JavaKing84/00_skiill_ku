@@ -64,7 +64,8 @@
 │   ├── trae
 │   └── workbuddy
 ├── config
-│   └── agents.yaml
+│   ├── agents.yaml
+│   └── crawler_sites.yaml
 ├── docs
 │   └── ARCHITECTURE.md
 ├── ksk_platform
@@ -107,7 +108,7 @@
 │   ├── MIGRATION_REPORT.md
 │   ├── REMOVED_ASSETS.json
 │   ├── secret_audit.md
-│   └── TEST_REPORT_20261211_181620.(md|json)
+│   └── TEST_REPORT_20261211_182517.(md|json)
 ├── scripts
 ├── _shared
 ├── skills
@@ -128,7 +129,7 @@
 └── VERIFICATION_RULES.md
 ```
 
-（`tests/` 内 50 个文件未逐项展开；完整列表见仓库本身或 `tree -L 2` 输出。）
+（`tests/` 内 49 个文件未逐项展开；完整列表见仓库本身或 `tree -L 2` 输出。）
 
 ## 3. 结构校验
 

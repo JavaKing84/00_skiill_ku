@@ -16,6 +16,9 @@ from __future__ import annotations
 import json
 import os
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 from .config import ROOT
@@ -86,4 +89,65 @@ def ingest_cap(input_data: dict, ctx) -> dict:
     (out / "ingest.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     report["report_path"] = str(out / "ingest.json")
+    return report
+
+
+def collect_github_cap(input_data: dict, ctx) -> dict:
+    """Collect real public GitHub repositories through the Search API.
+
+    ``base_url`` exists for tests with a local HTTP server; production uses
+    ``https://api.github.com``. The token, if present, is read from the
+    environment and never written to reports.
+    """
+    query = str(input_data.get("query") or "agent").strip()
+    limit = max(1, min(int(input_data.get("limit") or 10), 30))
+    base = str(input_data.get("base_url") or "https://api.github.com").rstrip("/")
+    api = (f"{base}/search/repositories?q={urllib.parse.quote(query)}"
+           f"&sort=stars&order=desc&per_page={limit}")
+    headers = {"Accept": "application/vnd.github+json",
+               "User-Agent": "ksk-techradar"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(api, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"GitHub API HTTP {exc.code} for {api}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"GitHub API unreachable: {exc.reason}") from exc
+
+    items = payload.get("items") or []
+    db = _resolve_db(input_data)
+    IntelDB = _inteldb()
+    inserted = duplicates = 0
+    with IntelDB(db) as store:
+        for item in items[:limit]:
+            html_url = str(item.get("html_url") or "")
+            full_name = str(item.get("full_name") or "")
+            if not html_url or not full_name:
+                continue
+            result = store.add_entry(
+                source_name="github", source_kind="github",
+                url=html_url, title=full_name,
+                summary=(item.get("description") or "")[:500],
+                published_at=item.get("updated_at"),
+                metrics={"stars": item.get("stargazers_count"),
+                         "forks": item.get("forks_count")},
+                extra={"language": item.get("language"),
+                       "topics": item.get("topics") or []},
+                tags=list(item.get("topics") or [])[:8],
+            )
+            inserted += result == "inserted"
+            duplicates += result == "duplicate"
+        total = store.conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
+
+    report = {"schema": "techradar-collect-github-v1", "query": query,
+              "api": api, "fetched": len(items), "inserted": inserted,
+              "duplicates": duplicates, "entries": int(total), "db": str(db)}
+    out = ctx.output_dir("techradar")
+    path = out / "collect_github.json"
+    path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    report["report_path"] = str(path)
     return report
