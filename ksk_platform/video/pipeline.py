@@ -598,9 +598,9 @@ def review_revise_cap(input_data: dict, ctx) -> dict:
 
 
 def _bgm_registry_entry(path: str) -> dict:
-    """Look up a track in 03_video/assets/BGM_LICENSES.json (path or sha256)."""
+    """Look up a track in 02_video/assets/BGM_LICENSES.json (path or sha256)."""
     from ..config import ROOT
-    registry = ROOT / "03_video" / "assets" / "BGM_LICENSES.json"
+    registry = ROOT / "02_video" / "assets" / "BGM_LICENSES.json"
     if not registry.exists():
         return {}
     try:

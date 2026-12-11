@@ -53,7 +53,7 @@ def main() -> int:
         env = {**tool_env(), "KSK_FFMPEG": ffmpeg, "KSK_FFPROBE": resolve_ffprobe(),
                "KSK_SUBTITLE_FONT": str(font)}
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "03_video" / "scripts" / "render.py"),
+            [sys.executable, str(ROOT / "02_video" / "scripts" / "render.py"),
              "--inputs", str(src), "--out", str(out), "--aspect", "9:16",
              "--subtitle", "你好 00_skill_ku 字幕测试", "--fps", "24"],
             capture_output=True, text=True, timeout=300, env=env)

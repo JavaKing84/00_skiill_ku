@@ -13,13 +13,13 @@
 
 | 文件 | 行号 | 读取方式 | 结论 |
 |---|---|---|---|
-| 03_video/generative/ai_video_api.py | 35-36 | `os.environ.get(BACKENDS[backend]["env_key"])` | 合规，dry-run 只输出 `has_api_key` 布尔 |
-| 03_video/generative/two_step_video.py | 47 | `os.environ.get("SILICONFLOW_API_KEY")` | 合规 |
-| 03_video/generative/llm_script_splitter.py | 89 | `os.environ.get("SILICONFLOW_API_KEY")` | 合规 |
-| 03_video/adapters/semantic_adapter.py | 115 / 227 | `os.environ.get("SILICONFLOW_API_KEY")` / `VOLC_API_KEY` | 合规 |
-| 06_techradar/scripts/collect_reddit.py | 193-195 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` / `REDDIT_REFRESH_TOKEN` | 合规，缺失时输出 BLOCKED |
-| 06_techradar/scripts/collect_folo.py | 155 | `FOLO_SESSION_TOKEN` | 合规，缺失时输出 BLOCKED |
-| 06_techradar/scripts/collect_github_issues.py | 45 | `GITHUB_TOKEN` | 合规 |
+| 02_video/generative/ai_video_api.py | 35-36 | `os.environ.get(BACKENDS[backend]["env_key"])` | 合规，dry-run 只输出 `has_api_key` 布尔 |
+| 02_video/generative/two_step_video.py | 47 | `os.environ.get("SILICONFLOW_API_KEY")` | 合规 |
+| 02_video/generative/llm_script_splitter.py | 89 | `os.environ.get("SILICONFLOW_API_KEY")` | 合规 |
+| 02_video/adapters/semantic_adapter.py | 115 / 227 | `os.environ.get("SILICONFLOW_API_KEY")` / `VOLC_API_KEY` | 合规 |
+| 04_techradar/scripts/collect_reddit.py | 193-195 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` / `REDDIT_REFRESH_TOKEN` | 合规，缺失时输出 BLOCKED |
+| 04_techradar/scripts/collect_folo.py | 155 | `FOLO_SESSION_TOKEN` | 合规，缺失时输出 BLOCKED |
+| 04_techradar/scripts/collect_github_issues.py | 45 | `GITHUB_TOKEN` | 合规 |
 
 ## 二、发现的风险点（已脱敏）
 
@@ -28,7 +28,7 @@
 | R-01 | `_interview_prep/repos/Python_RESTfulAPI_Codegen/codegenerate/testcodegen/template/unit_test/.env` | JWT 形态 token，形如 `eyJh****ymqI` | 位于第三方克隆目录，已在 .gitignore 排除（`/_interview_prep/repos/`），未进入 Git 历史；建议本地删除该克隆 |
 | R-02 | `_interview_prep/repos/.ncepu_ideal-skills/test/sql-to-flask-example/test/unitest/.env` | 仅含 `base_url=http****.com`，无密钥 | 同上，已被排除 |
 | R-03 | `05_school/sql-to/.../project_structure/.env.docker` | 示例弱口令 `SECRET_KEY=chan****ease`、`MYSQL_ROOT_PASSWORD=root****word` | 教学模板默认值，非真实凭据；`/05_school/` 已排除入库 |
-| R-04 | 06_techradar/data/techradar.db | 数据库内可能含 Folo / Reddit 会话衍生数据 | `*.db` 已在 .gitignore 排除，未入库 |
+| R-04 | 04_techradar/data/techradar.db | 数据库内可能含 Folo / Reddit 会话衍生数据 | `*.db` 已在 .gitignore 排除，未入库 |
 
 > 说明：R-01 中的 token 属于第三方示例工程，但仍建议在本地删除该目录，避免日后误提交。
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-10T00:58:22+08:00",
-  "count": 3,
+  "generated_at": "2026-12-11T18:05:32+08:00",
+  "count": 4,
   "skills": [
     {
       "name": "01-crawler",
@@ -67,6 +67,15 @@
       ],
       "path": "skills/data/60s-api",
       "entry": "skills/data/60s-api/SKILL.md"
+    },
+    {
+      "name": "personal-ai-skill-architect",
+      "description": "审计、重构和验证个人 AI 技能库，完善爬虫、视频素材发现与剪辑发布、TechRadar 技术情报，并建立跨 AI 客户端迁移能力。",
+      "version": "1.0.0",
+      "triggers": [],
+      "not_triggers": [],
+      "path": "skills/meta/library-architect",
+      "entry": "skills/meta/library-architect/SKILL.md"
     },
     {
       "name": "03-video-pipeline",

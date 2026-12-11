@@ -28,7 +28,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "DELIVERY" / "evidence" / "COLLEGE_MODELS_PROBE.json"
+OUT = ROOT / "_reports" / "delivery" / "evidence" / "COLLEGE_MODELS_PROBE.json"
 
 SERVICES = {
     "primary": {

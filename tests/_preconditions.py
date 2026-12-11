@@ -3,7 +3,7 @@
 Some legacy suites were written on the author's Windows machine and depend on
 local data that is intentionally not shipped with the repository:
 
-* ``06_techradar/data/techradar.db`` (real intelligence database, ignored by git)
+* ``04_techradar/data/techradar.db`` (real intelligence database, ignored by git)
 * ``~/.trae-cn/user_rules/*`` (installed client routing rules)
 
 Missing user data is not a code failure.  These helpers return exit code 3
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TECHRADAR_DB = ROOT / "06_techradar" / "data" / "techradar.db"
+TECHRADAR_DB = ROOT / "04_techradar" / "data" / "techradar.db"
 BLOCKED_EXIT = 3
 
 
@@ -65,7 +65,7 @@ def require_techradar_db() -> int | None:
     if ok:
         return None
     return blocked(
-        f"06_techradar/data/techradar.db 不可用（{detail}）；"
+        f"04_techradar/data/techradar.db 不可用（{detail}）；"
         "真实情报库由用户本地维护，*.db 不入库"
     )
 

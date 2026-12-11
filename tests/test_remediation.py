@@ -25,10 +25,10 @@ from _preconditions import BLOCKED_EXIT, apply_tool_env, techradar_db_ready  # n
 from skillkit.inteldb import IntelDB, content_hash_for  # noqa: E402
 from skillkit import search as sx  # noqa: E402
 
-REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
-CLI = ROOT / "06_techradar" / "scripts" / "lifecycle_run.py"
-SCHED = ROOT / "06_techradar" / "scripts" / "scheduler.py"
-RENDER = ROOT / "03_video" / "scripts" / "render.py"
+REAL_DB = ROOT / "04_techradar" / "data" / "techradar.db"
+CLI = ROOT / "04_techradar" / "scripts" / "lifecycle_run.py"
+SCHED = ROOT / "04_techradar" / "scripts" / "scheduler.py"
+RENDER = ROOT / "02_video" / "scripts" / "render.py"
 failures: list[str] = []
 
 

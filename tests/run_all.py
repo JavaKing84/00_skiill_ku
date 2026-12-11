@@ -66,6 +66,8 @@ SUITES = [
     "test_ksk_console.py",
     "test_ksk_design.py",
     "test_ksk_skill_assets.py",
+    "test_ksk_agents.py",
+    "test_ksk_cross_agent.py",
     "test_ksk_video_60s.py",
     "test_ksk_mcp.py",
     "test_ksk_mcp_video.py",

@@ -1,0 +1,347 @@
+{
+  "generated_at": "2026-12-11T18:05:04+08:00",
+  "policy": "Git 历史保留；工作区删除。删除前已核对运行时/Registry/Planner 无依赖。",
+  "moved": [
+    {
+      "from": "00_library_architect/",
+      "to": "skills/meta/library-architect/",
+      "reason": "通用技能库架构方法论仍有价值，迁移到技能兼容层而非业务 Agent 目录",
+      "files": 5
+    }
+  ],
+  "removed": [
+    {
+      "dir": "02_jobsearch",
+      "files": 6,
+      "bytes": 40702,
+      "items": [
+        {
+          "path": "02_jobsearch/README.md",
+          "bytes": 3194,
+          "sha256": "e4a0797a7c0ff14d186cdaf71b064c226c1adc8eb77acf20c7adf25da51075dd"
+        },
+        {
+          "path": "02_jobsearch/workbuddy-skill-jobradar/SKILL.md",
+          "bytes": 16648,
+          "sha256": "61876cfafaa773d0dbd5a27678bb9f854396b159aed5bd7551c9995210484e77"
+        },
+        {
+          "path": "02_jobsearch/workbuddy-skill-jobradar/references/candidate-workflow.md",
+          "bytes": 4747,
+          "sha256": "935a51f3b6b7aba64f2b30f970d34b860b99b41c8be0c2661ab7b09f56a36bfb"
+        },
+        {
+          "path": "02_jobsearch/workbuddy-skill-jobradar/references/examples.md",
+          "bytes": 1646,
+          "sha256": "f09d7eb64b74b6fbb6c6a1f3bd0828cb444a7f3a154fbc176d7c41d52d67c33f"
+        },
+        {
+          "path": "02_jobsearch/workbuddy-skill-jobradar/references/fields.md",
+          "bytes": 11321,
+          "sha256": "767514c5f16a12dfc5877b2de6bab07ee9c701b5e1987e40859e2fe428fad9c7"
+        },
+        {
+          "path": "02_jobsearch/workbuddy-skill-jobradar/references/setup.md",
+          "bytes": 3146,
+          "sha256": "7a7a281f0ed5cb650762279ee29ef41df4bc61b678b054fbb056a8d32aef408b"
+        }
+      ]
+    },
+    {
+      "dir": "07_bossauto",
+      "files": 17,
+      "bytes": 172254,
+      "items": [
+        {
+          "path": "07_bossauto/README.md",
+          "bytes": 7269,
+          "sha256": "5e93141d7df2e09b7d206aa25c07cb37c9bd8c4830843cbde37a0b2c488ae1b9"
+        },
+        {
+          "path": "07_bossauto/SKILL.md",
+          "bytes": 9227,
+          "sha256": "749a437ca88869bfae307f10e296cb075de5c0d29c8fbfe37b84aa1b2cf34232"
+        },
+        {
+          "path": "07_bossauto/bossctl.js",
+          "bytes": 35942,
+          "sha256": "dcedfb47de4ba99de394dbbeaf1144310935ed9fc57d64714eb93c94e925b423"
+        },
+        {
+          "path": "07_bossauto/cdp_lib.js",
+          "bytes": 1755,
+          "sha256": "c6b79887db8d6788497bca7784f1a42fe2a5120e58d0d44b5ec7cadbe34983bb"
+        },
+        {
+          "path": "07_bossauto/companies.json",
+          "bytes": 1448,
+          "sha256": "5df4b6ae338f9ba0689a82576b621b1a2cadd7d610197659d464ae5c68ab7e90"
+        },
+        {
+          "path": "07_bossauto/daily.log",
+          "bytes": 52274,
+          "sha256": "6c711b2d6f89798f224bc7d3d2ce23e9343294cec48d0e2c6dfc7ce946634eaf"
+        },
+        {
+          "path": "07_bossauto/ensure_chrome.ps1",
+          "bytes": 1780,
+          "sha256": "243d9b1310d583e1710999ae7f5bcab3bc3f4b331cfb19774a2abcc5dd8936a5"
+        },
+        {
+          "path": "07_bossauto/guard.js",
+          "bytes": 3491,
+          "sha256": "1daef17010e122f22ecafd9cb901b3befb40fe907d2e0278f3667ad77ea7f5d8"
+        },
+        {
+          "path": "07_bossauto/humanize.js",
+          "bytes": 5299,
+          "sha256": "7a6a5101052dd0405ace303b44ce9095f869355831dc0f80ff9d4023a72aad90"
+        },
+        {
+          "path": "07_bossauto/resend.log",
+          "bytes": 18808,
+          "sha256": "97b33f8eec1b5652ae6b043ef596f0e64f659eb735a80d7974060b5c2b6ad6b4"
+        },
+        {
+          "path": "07_bossauto/resend_applied.json",
+          "bytes": 5518,
+          "sha256": "ef8e12cce8ddff3d93b04399cb8e6e236a83686092d8f518aa52e56e245ddedf"
+        },
+        {
+          "path": "07_bossauto/resend_final.js",
+          "bytes": 5072,
+          "sha256": "f704b00f312b8cd5f0bfaaec468f0c94d4d230c390bb6270ea0ba8118507a944"
+        },
+        {
+          "path": "07_bossauto/resend_scan.json",
+          "bytes": 12863,
+          "sha256": "3e8da52f351f6e0cb13a3d4e629f16d72d362bd3407ef38e04e910352be16e0c"
+        },
+        {
+          "path": "07_bossauto/run_scheduled.ps1",
+          "bytes": 3724,
+          "sha256": "52cae49a825260c2b9f301db866a52d9f4b00609b3e6d65e96a0f9e93cefcc2e"
+        },
+        {
+          "path": "07_bossauto/state.json",
+          "bytes": 1974,
+          "sha256": "a2c021976820b8682ba3e3959dbdd70b19c5b6fa87f8dfba88fe7851f04054af"
+        },
+        {
+          "path": "07_bossauto/tests/test_pipeline.js",
+          "bytes": 4402,
+          "sha256": "0cecf4b6aedca18b86f25058d5b864924c6911621c290574fc544d6575a4ea44"
+        },
+        {
+          "path": "07_bossauto/tiers.json",
+          "bytes": 1408,
+          "sha256": "b21d42b331c2362e3ed9437c6babbeab763d8f5ed2e14ad6df3f479bb418e57b"
+        }
+      ]
+    },
+    {
+      "dir": "_interview_prep",
+      "files": 8,
+      "bytes": 37332,
+      "items": [
+        {
+          "path": "_interview_prep/scripts/bisect_bleed.py",
+          "bytes": 1454,
+          "sha256": "81ccd40f3e1f9a03a2ee7b61211a67623d812d892c3ef53ba4be465120815663"
+        },
+        {
+          "path": "_interview_prep/scripts/bleed_matrix.py",
+          "bytes": 2095,
+          "sha256": "d2110e9e10eb0c91fa135e45ac5981383d2347a14458dc18e229cb2fe4a65769"
+        },
+        {
+          "path": "_interview_prep/scripts/build_pdf.py",
+          "bytes": 21840,
+          "sha256": "b5cedb12c3995d1208eff0170caab9b5a656db1238882a4fe19eefe38ea91297"
+        },
+        {
+          "path": "_interview_prep/scripts/collect_repo_facts.py",
+          "bytes": 7203,
+          "sha256": "2259ea5f40f0010d5ace373f4ac43d2d59b27d571783ddb89d7d488de7dc184b"
+        },
+        {
+          "path": "_interview_prep/scripts/fetch_commits.py",
+          "bytes": 1801,
+          "sha256": "e1cd5fbd63bb542006212028998084671fdc114e9ea6ff54a816423f8d693ddf"
+        },
+        {
+          "path": "_interview_prep/scripts/find_wide.py",
+          "bytes": 979,
+          "sha256": "9daba82517e690ea3e5e3cdcd390f5c8b22de4add0e3ac5f3f01abeac20f99b2"
+        },
+        {
+          "path": "_interview_prep/scripts/find_wide2.py",
+          "bytes": 999,
+          "sha256": "74b481773d19dca7274e516f08187d9d1ba3c235e982f24895f2f0c86fd5eb4f"
+        },
+        {
+          "path": "_interview_prep/scripts/renumber.py",
+          "bytes": 961,
+          "sha256": "ab5759002d262ea8d8ff1cdb69f9b5f0619089118bd8340f2c505df2eb423244"
+        }
+      ]
+    },
+    {
+      "dir": "_backup",
+      "files": 30,
+      "bytes": 1868587,
+      "items": [
+        {
+          "path": "_backup/lifecycle/20261210_234501_monthly/manifest.json",
+          "bytes": 366,
+          "sha256": "4c2ba2fd59f61aac7a55b11e13e5ece39cc9102870f5d0f647ccccc4756cdde4"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234501_monthly/techradar.db",
+          "bytes": 4096,
+          "sha256": "ac7fbf4732ec6b1a11c3af81cea48005c158e39d9043800a4d7895506a32b5b5"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234543_monthly/manifest.json",
+          "bytes": 366,
+          "sha256": "7406952854f4a260cd4ff6114e25efd898c24b11eee44d805b85f0b04337213e"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234543_monthly/techradar.db",
+          "bytes": 4096,
+          "sha256": "ac7fbf4732ec6b1a11c3af81cea48005c158e39d9043800a4d7895506a32b5b5"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234600_monthly/manifest.json",
+          "bytes": 366,
+          "sha256": "f671733d9513cf87bae8450be33e1b56684ae6d095e39e0db2a600daf4fb3314"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234600_monthly/techradar.db",
+          "bytes": 4096,
+          "sha256": "ac7fbf4732ec6b1a11c3af81cea48005c158e39d9043800a4d7895506a32b5b5"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234618_monthly/manifest.json",
+          "bytes": 366,
+          "sha256": "60e5bb1b5c0b24680d7a7a699c6a01d0c650a244b7811f19822e383f414b5901"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234618_monthly/techradar.db",
+          "bytes": 4096,
+          "sha256": "ac7fbf4732ec6b1a11c3af81cea48005c158e39d9043800a4d7895506a32b5b5"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234646_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "0a346708f98410843ffc7b9f63436f6016bf8b1bfede20d163b98a0a1072bdfa"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234646_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "5ef793f6bc0a4eb852060c2303a85553123bcb5ee86e620ae78436673b3014b8"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234702_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "aa424b1873ac28152131ef70f891238e884b65afe582e602acd923a299709940"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_234702_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "6e664cad0c2f865c69ba3dd8d77b2df9ce769e6c0ed775d9da557e7b3bfa5c14"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_235241_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "2d8de471655fe27b12d6d91c3ebbdf86edf89d238daf94112f6bd67a8fbf265d"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_235241_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "14c6fab5d3d0dd93362fae1a26ae51255496c0d0015a0b55b52376f9e67d9077"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_235251_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "52bae4fea1afb134d5c6af705f6e0ce04cb6d4bf7494e2ce23c35e88a6be0279"
+        },
+        {
+          "path": "_backup/lifecycle/20261210_235251_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "245f11b5d761bf6abc28c966c36fd57ca3ee41ea915b7aa292f5556bf244fbb6"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_010722_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "4e2d6acc5791936fa69db69e8c1e904cfb628f011a3c387810f50f82801f53d7"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_010722_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "d254e22e695c4270c536dce1e4b15e70471c07539a29f23782989947a06c203d"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_013318_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "cfcbe9017885da4f4c4fd8cb2b900c874b26de72a840e0e7872ab05078d59d4d"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_013318_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "4babb36f7587e796bf6a4684694380da3219e9e18a4af0ad02913fc18817f6ee"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_013521_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "1a42359e572e42db53a88bd24baf37bf521cbc13653eadb6fa491e3ab5cda9d0"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_013521_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "c39deeb90c7517968826d8e0f0f4918584b5b212c355dbba2a7bf7a716625aa1"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_152307_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "c29170645a3926a6e8bad2413ef5dd4ff24caa1b8d3a64fdca789eaf78dc6e77"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_152307_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "f99a13eb1617eca74ccb414f1b5d1b0afe667b0af8d7fdd033a6a2e3265e06a3"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_152749_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "bee495776e0e63865a7006a97cb7eaf31e8d553e92ffe47090257dbfe9931c6a"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_152749_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "311fb9edc711a3bbf29d7cbea749cd7bf67aec9c55e214ebad6a9ccfb1cc133e"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_171029_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "4686a626b3f4a5f106cdc0909eb34435ca3bb8dc3f9f186da309aa9caa874a3f"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_171029_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "fa75bff45e4fd79debfca24bb92b0e16001a7ccced40c924fa02f3906cd1baf5"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_171543_monthly/manifest.json",
+          "bytes": 313,
+          "sha256": "5dbb2e964a33a3182e0006ca54718de4c8556b35b3240ef497e9f08d02b72a83"
+        },
+        {
+          "path": "_backup/lifecycle/20261211_171543_monthly/techradar.db",
+          "bytes": 167936,
+          "sha256": "27014f780b30e1d3022ddf7022d51fce5aa87777c99b967223e2a0dc18af7c72"
+        }
+      ]
+    }
+  ]
+}

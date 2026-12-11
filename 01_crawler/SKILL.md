@@ -11,7 +11,7 @@ protocol: P0-P5
 hard_constraints: 12
 triggers: [抓取, 采集, 爬取, 爬虫, 批量下载, 翻页, 反爬, 403, 429, 验证码, XHR, 签名参数, 登录态, 断点续采, 去重, 找素材]
 not_triggers: [打开网页, 阅读单篇文章, 总结已有文章, 普通搜索, 网页技术概念解释, 视频剪辑, 技术选型与趋势研究]
-executor: 03_video/material-sourcing-crawler/scripts/material_crawler.py（库内源；安装壳可选）
+executor: 02_video/material-sourcing-crawler/scripts/material_crawler.py（库内源；安装壳可选）
 browser_runtime: 01_crawler/runtime（Playwright + Camoufox；由 PLAYWRIGHT_BROWSERS_PATH 指定）
 browser_ready: Playwright SDK 与 chromium 已实测可用；Camoufox 内核在，Python SDK 未装
 ---
@@ -478,5 +478,5 @@ $PY = "D:\00_skiill_ku\.venv\Scripts\python.exe"
 ```
 
 > 真实采集/下载请走执行器：
-> `python ~\.trae-cn\skills\material-sourcing-crawler\scripts\material_crawler.py ...`（库内源在 `03_video\material-sourcing-crawler`）。
+> `python ~\.trae-cn\skills\material-sourcing-crawler\scripts\material_crawler.py ...`（库内源在 `02_video\material-sourcing-crawler`）。
 > 本目录脚本只做探测与抽取，不生成 `assets_manifest.json`。

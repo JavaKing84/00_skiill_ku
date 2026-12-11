@@ -4,26 +4,26 @@ description: 视频导演与成片生产（Story Brief → 选镜 → Storyboard
 version: 2.0.0
 triggers: [剪辑, 成片, 宣传片, 人物故事, 纪录片, 混剪, 分镜, 故事板, 参考视频, 字幕, 花字, 配音, BGM, 转场, 画幅, 竖屏, 批量剪辑, 压缩导出, 成片质检, 黑屏, 无声, 发布预览]
 not_triggers: [只分析视频内容, 只下载视频, 视频生成技术研究, 纯图片修图, 只讨论剪辑理论, 普通问答]
-entry: ../../../03_video/SKILL.md
-scripts_dir: ../../../03_video/scripts
+entry: ../../../02_video/SKILL.md
+scripts_dir: ../../../02_video/scripts
 runtime: ../../../ksk_platform/video
-executor: ../../../ksk_platform/video/pipeline.py + ../../../03_video/scripts/montage_edit.py
+executor: ../../../ksk_platform/video/pipeline.py + ../../../02_video/scripts/montage_edit.py
 ---
 
 # 03-video-pipeline 2.0
 
-跨客户端标准入口。业务规则以 [`03_video/SKILL.md`](../../../03_video/SKILL.md) 为唯一来源；
-创作决策由 `ksk_platform/video/` 的导演引擎执行，渲染复用 `03_video/scripts/` 的确定性工具。
+跨客户端标准入口。业务规则以 [`02_video/SKILL.md`](../../../02_video/SKILL.md) 为唯一来源；
+创作决策由 `ksk_platform/video/` 的导演引擎执行，渲染复用 `02_video/scripts/` 的确定性工具。
 
 ## 路径映射
 
 | 能力 | 实际路径 |
 |---|---|
-| 业务规则（canonical） | `../../../03_video/SKILL.md` |
+| 业务规则（canonical） | `../../../02_video/SKILL.md` |
 | 导演引擎（Story/选镜/EDL/QC） | `../../../ksk_platform/video/` |
-| 渲染 / 质检脚本 | `../../../03_video/scripts/` |
+| 渲染 / 质检脚本 | `../../../02_video/scripts/` |
 | 统一运行时 / MCP | `../../../ksk_platform/`、`scripts/ksk-mcp` |
-| 素材与 BGM 许可台账 | `../../../03_video/assets/BGM_LICENSES.json` |
+| 素材与 BGM 许可台账 | `../../../02_video/assets/BGM_LICENSES.json` |
 
 ## 首选调用（不要手动拼几十个脚本）
 

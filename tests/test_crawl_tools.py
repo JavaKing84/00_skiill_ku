@@ -87,7 +87,7 @@ def main() -> int:
               f"探测：B 站公开 API 结构完整（code={d.get('api_code')}）")
 
     # 5. 混剪渲染器
-    sys.path.insert(0, str(ROOT / "03_video" / "scripts"))
+    sys.path.insert(0, str(ROOT / "02_video" / "scripts"))
     import montage_edit  # noqa: E402
     check(set(montage_edit.GRADES) >= {"none", "dark_cool"}, "渲染：调色预设存在")
     edl = Path(r"E:\Trae_Video_Workspace\work\v4_edit\edl.json")
@@ -103,7 +103,7 @@ def main() -> int:
     # 6. 编码与凭据规则
     bad = []
     for p in list((ROOT / "01_crawler" / "scripts").glob("*.py")) + \
-             list((ROOT / "03_video" / "scripts").glob("*.py")):
+             list((ROOT / "02_video" / "scripts").glob("*.py")):
         if p.read_bytes().startswith(b"\xef\xbb\xbf"):
             bad.append(p.name)
     check(not bad, f"编码：新增脚本无 BOM（{bad or 'none'}）")

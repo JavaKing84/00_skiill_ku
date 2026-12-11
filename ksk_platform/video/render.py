@@ -1,7 +1,7 @@
 """Render adapters.
 
 Rough cut and final render both go through the existing, already-tested
-``03_video/scripts/montage_edit.py``.  The platform does not re-implement
+``02_video/scripts/montage_edit.py``.  The platform does not re-implement
 FFmpeg concatenation; it produces the EDL contract and verifies the result.
 """
 from __future__ import annotations

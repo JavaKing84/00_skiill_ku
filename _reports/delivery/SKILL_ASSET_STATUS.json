@@ -1,0 +1,123 @@
+{
+  "schema": "skill-asset-status-v2",
+  "generated_at": "2026-12-11",
+  "policy": "PRESENT/MOVED/PARTIAL/MISSING/REMOVED/BLOCKED; 四大 Agent 连续编号；求职资产已从工作区删除，仅保留 Git 历史",
+  "assets": [
+    {
+      "name": "crawler",
+      "original_path": "01_crawler",
+      "current_path": "01_crawler",
+      "status": "PRESENT",
+      "files": 24,
+      "skill_md": true,
+      "registry": ["C01", "crawler.extract_article"],
+      "runtime": ["crawler.extract_article"],
+      "tests": ["tests/test_crawl_tools.py"],
+      "notes": "脚本 + skills/web-scraping 文档；extract_article 为真实 subprocess 入口"
+    },
+    {
+      "name": "video",
+      "original_path": "03_video",
+      "current_path": "02_video + ksk_platform/video",
+      "status": "MOVED",
+      "files": 120,
+      "skill_md": true,
+      "registry": ["video.* (20)"],
+      "runtime": ["video.material_ingest ... video.publish_check"],
+      "tests": ["tests/test_ksk_video_director.py", "tests/test_ksk_video_e2e.py",
+                "tests/test_ksk_video_60s.py"],
+      "notes": "目录从 03_video 迁移为 02_video；11 步导演链路与授权台账已实测"
+    },
+    {
+      "name": "huashu-design",
+      "original_path": "04_design/huashu-design",
+      "current_path": "03_design/huashu-design",
+      "status": "MOVED",
+      "files": 277,
+      "skill_md": true,
+      "version": "3.4.2",
+      "license": "MIT",
+      "upstream": "https://github.com/alchaincyf/huashu-design",
+      "upstream_ref": "v3.4.2",
+      "upstream_commit": "e1d3a59806",
+      "registry": ["design.huashu_status", "design.huashu_render_check"],
+      "runtime": ["design.huashu_status", "design.huashu_render_check"],
+      "tests": ["tests/test_ksk_design.py", "tests/test_ksk_skill_assets.py"],
+      "notes": "目录从 04_design 迁移为 03_design；原 SKILL.md/LICENSE/scripts/references/demos 原样纳管；200 个媒体/BGM 文件因体积未纳管，见 UPSTREAM.json"
+    },
+    {
+      "name": "school",
+      "original_path": "05_school",
+      "current_path": "",
+      "status": "MISSING",
+      "files": 0,
+      "skill_md": false,
+      "registry": [],
+      "runtime": [],
+      "tests": [],
+      "checked": [
+        "repository worktree",
+        "git log --all -- 05_school",
+        "git rev-list --all --objects",
+        "~/.trae-cn/skills",
+        "/home/user/Dev/Projects (maxdepth 4)",
+        "_backup/ (已于 2026-12-11 删除)"
+      ],
+      "notes": "全仓与 Git 历史都没有真实文件；不编造、不重建"
+    },
+    {
+      "name": "techradar",
+      "original_path": "06_techradar",
+      "current_path": "04_techradar",
+      "status": "PARTIAL",
+      "files": 58,
+      "skill_md": true,
+      "registry": ["C09/C13/C14/C15/C17/C18/C19/C20", "techradar.*"],
+      "runtime": [],
+      "tests": ["tests/test_techradar.py", "tests/test_quality_review.py"],
+      "blocked": "04_techradar/data/techradar.db 不随仓库分发；相关旧套件保持 BLOCKED_DATA",
+      "notes": "目录从 06_techradar 迁移为 04_techradar；采集脚本齐全；拒绝生成伪业务库"
+    },
+    {
+      "name": "library-architect",
+      "original_path": "00_library_architect",
+      "current_path": "skills/meta/library-architect",
+      "status": "MOVED",
+      "files": 5,
+      "skill_md": true,
+      "registry": [],
+      "runtime": [],
+      "notes": "通用技能库架构方法论，迁移到技能兼容层；旧目录已删除"
+    },
+    {
+      "name": "jobsearch",
+      "original_path": "02_jobsearch",
+      "current_path": "",
+      "status": "REMOVED",
+      "files": 0,
+      "registry": [],
+      "runtime": [],
+      "notes": "2026-12-11 从工作区删除，仅保留 Git 历史；不进入默认注册表"
+    },
+    {
+      "name": "bossauto",
+      "original_path": "07_bossauto",
+      "current_path": "",
+      "status": "REMOVED",
+      "files": 0,
+      "registry": [],
+      "runtime": [],
+      "notes": "2026-12-11 从工作区删除，仅保留 Git 历史；C27 已移除"
+    },
+    {
+      "name": "interview-prep",
+      "original_path": "_interview_prep",
+      "current_path": "",
+      "status": "REMOVED",
+      "files": 0,
+      "registry": [],
+      "runtime": [],
+      "notes": "2026-12-11 从工作区删除，仅保留 Git 历史"
+    }
+  ]
+}

@@ -1,24 +1,47 @@
 # CHANGELOG.md
 
+## 2026-12-11 · 2.5 目录重组：四 Agent 连续编号 + 跨 Agent DAG
+
+### 目录标准
+- `03_video` → `02_video`、`04_design` → `03_design`、`06_techradar` → `04_techradar`；
+  `01_crawler` 保持不变。四个业务 Agent 连续编号 `01`–`04`。
+- 删除 `02_jobsearch`、`07_bossauto`、`_interview_prep`、`_backup`；
+  `00_library_architect` 的通用方法论迁移到 `skills/meta/library-architect/`。
+- `AUDIT_REPORTS/` → `_reports/archive/`，`DELIVERY/` → `_reports/delivery/`。
+- 新增 `config/agents.yaml`（拓扑清单）与 `docs/ARCHITECTURE.md`。
+
+### 运行时
+- 新增 `crawler.article_json`：返回完整正文，供下游 Agent 消费。
+- 新增 `design.brief_render`：消费 Crawler 正文生成 HTML 简报并用真实 Chrome 校验。
+- 新增 `techradar.init_db` / `techradar.ingest`：真实 SQLite 初始化与条目持久化。
+- Planner 新增 `brief` 跨 Agent 计划：`crawl_article → design_brief`（`$ref` 传正文）。
+- `scripts/ksk agents` 输出四个 Agent 的资产与 runtime 健康状态。
+- TechRadar 生命周期备份从 `_backup/` 改到 `.ksk/backups/lifecycle`。
+
+### 测试
+- 新增 `test_ksk_agents.py`（拓扑/运行时/TechRadar DB）与 `test_ksk_cross_agent.py`
+  （Crawler → Design 真实 DAG）。
+- 全量结果见 `_reports/FINAL_TEST_REPORT.md`。
+
 ## 2026-12-11 · 产品范围收敛：四核能力 + huashu-design v3.4.2 恢复
 
 ### 新增
-- `04_design/huashu-design/`：按上游 tag `v3.4.2` 原样纳管 277 个文件（SKILL.md、MIT LICENSE、scripts、references、demos、模板），
+- `03_design/huashu-design/`：按上游 tag `v3.4.2` 原样纳管 277 个文件（SKILL.md、MIT LICENSE、scripts、references、demos、模板），
   `UPSTREAM.json` 记录来源/tag/commit/抓取时间与 276 个文件 SHA256；200 个媒体/BGM 因体积未纳管并注明原因。
 - `ksk_platform/design.py`：`design.huashu_status`（哈希/版本/LICENSE 校验）与
   `design.huashu_render_check`（真实 headless Chrome 渲染 + 截图 + 结构/视觉事实检查）。
 - Planner 新增 `design` 计划：`design_status → design_render` 两步 DAG，经真实 Runner/Executor 执行。
-- `DELIVERY/SKILL_ASSET_STATUS.json`：四大核心能力 + 05/06/求职技能的可机读状态清单。
+- `_reports/delivery/SKILL_ASSET_STATUS.json`：四大核心能力 + 05/06/求职技能的可机读状态清单。
 - 测试：`test_ksk_design.py`（11）、`test_ksk_skill_assets.py`（26）。
 
 ### 变更
-- `.gitignore` 移除 `/04_design/` 整体忽略，防止交付资产被静默排除。
+- `.gitignore` 移除 `/03_design/` 整体忽略，防止交付资产被静默排除。
 - 注册表删除 `C21`、`design.produce`（无 runtime/占位）与 `C27`（BOSS 投递）；
   新增两个 design runtime 条目；求职/招聘目录保留但不再进入默认注册表。
 - 产品范围收敛为 Crawler / Video / Design / TechRadar 四核；05_school 确认为 MISSING，未编造。
 
 ### 未完成
-- TechRadar 真实库 `06_techradar/data/techradar.db` 仍缺失（BLOCKED_DATA）。
+- TechRadar 真实库 `04_techradar/data/techradar.db` 仍缺失（BLOCKED_DATA）。
 - 上游 `scripts/design_lint.py` 需要 Playwright，标记 BLOCKED_OPTIONAL。
 - 四能力跨域组合模板尚未实现（目前只有 Design 两步 DAG）。
 
@@ -41,7 +64,7 @@
   video_semantics(14)、console(16)、subtitles(3)。
 
 ### 修复
-- `03_video/scripts/render.py`：无音轨 + 字幕时 `apad` 无限补音导致渲染挂起；
+- `02_video/scripts/render.py`：无音轨 + 字幕时 `apad` 无限补音导致渲染挂起；
   改为有限静音轨；静音时不跑 loudnorm（短音频 NaN 导致 AAC 失败）。
 - 插件 DAG 执行改为沙箱路径，修复相对导入错误。
 - Agent 测试发现并修复“同尺寸编辑 + 同秒 mtime 导致 .pyc 过期”的测试假失败：
@@ -53,7 +76,7 @@
 ### 实测
 - 学院模型：A/B 均 TCP 可达、`/v1/models` 返回 401；无 `KSK_QWEN_*` 密钥，
   12 项能力全部 `BLOCKED_AUTH`，未伪造认证结果。
-- 全量测试结果见 `DELIVERY/TEST_EVIDENCE.md`。
+- 全量测试结果见 `_reports/delivery/TEST_EVIDENCE.md`。
 
 ## 2026-12-11 · 2.2 插件 SDK、学院模型路由、部分成功与操作看板
 
@@ -61,7 +84,7 @@
 - `ksk_platform/plugins.py`：`ksk_plugins/*/plugin.yaml` 自动发现、api_version 校验、依赖检查、禁用开关、核心 ID 防遮蔽；插件能力与内置能力同权进入 DAG。
 - `ksk_plugins/demo_text_stats/`：可运行示例插件（文本统计），由 `test_ksk_plugin_sdk.py` 通过真实 DAG 执行验证。
 - `ksk_platform/webui.py` + `ksk serve`：stdlib 只读控制台，展示工作流、任务状态、失败节点；`/api/workflows` JSON。
-- `scripts/probe_college_models.py`：学院模型分阶段探测（dns/tcp/http/auth/basic/json/stream/tools），证据落 `DELIVERY/evidence/`。
+- `scripts/probe_college_models.py`：学院模型分阶段探测（dns/tcp/http/auth/basic/json/stream/tools），证据落 `_reports/delivery/evidence/`。
 - 模型路由：`qwen_primary`（qwen3.8-27b）/ `qwen_fallback`（qwen3.6-35b-a3b）providers 与 `text.code`/`text.doc` 路由；provider 级 `timeout_sec`；probe 返回 `stage/http_status/latency_ms`。
 - 状态机：可选任务失败 → `SKIPPED`，工作流 → `PARTIAL_SUCCESS`（不再伪装成整体 SUCCEEDED/FAILED）。
 - CLI：`ksk plugins`、`ksk serve`、`ksk models --probe`；`ksk license <wf>`。
@@ -75,10 +98,10 @@
 ### 实测记录
 - 模型 A：TCP 可达，`GET /v1/models` → 401（环境无 `KSK_QWEN_*` 密钥，认证后能力 BLOCKED）。
 - 模型 B：TCP 超时，当前网络不可达。
-- 未伪造任何模型能力；详见 `DELIVERY/MODEL_ROUTING.md`。
+- 未伪造任何模型能力；详见 `_reports/delivery/MODEL_ROUTING.md`。
 
 ### 交付
-- `DELIVERY/` 下 12 份设计与交付文档 + `FINAL_PROJECT_DELIVERY_REPORT.md`。
+- `_reports/delivery/` 下 12 份设计与交付文档 + `FINAL_PROJECT_DELIVERY_REPORT.md`。
 
 ## 2026-12-11 · 2.1 授权状态与导演流水线解耦
 
@@ -101,9 +124,9 @@
 ### 验收
 - 全量：PASS 18 / PENDING 1 / BLOCKED 7 / FAIL 0（`_reports/TEST_REPORT_20261211_010710.md`）。
 - 新增套件：`test_ksk_licensing`（45 断言）、`test_ksk_license_degrade`（30 断言，A–G）、`test_ksk_video_60s`（19 断言）。
-- 60 秒真实出片：60.021s / 360×640 / 15 镜头 / 技术 QC PASS / Editorial 91.4，发布检查通过（`AUDIT_REPORTS/VIDEO_60S_RUN.json`）。
+- 60 秒真实出片：60.021s / 360×640 / 15 镜头 / 技术 QC PASS / Editorial 91.4，发布检查通过（`_reports/archive/VIDEO_60S_RUN.json`）。
 - 调度：默认 11 步（含审片反馈时 12 步），`video_music` 与 `video_publish` 接入 DAG。
-- 详见 `AUDIT_REPORTS/PLUGIN_PLATFORM_2.1_LICENSE_DECOUPLING.md`。
+- 详见 `_reports/archive/PLUGIN_PLATFORM_2.1_LICENSE_DECOUPLING.md`。
 
 ## 2026-12-10 · 2.0 验收复跑：跨平台测试语义 + 真实 30s 成片复核
 
@@ -111,15 +134,15 @@
 - 旧测试跨平台前置条件：新增 `tests/_preconditions.py`，缺 `techradar.db` / 未安装客户端壳时返回退出码 3（BLOCKED），不再伪装 FAIL 或 PASS。
 - `tests/run_all.py`：支持 BLOCKED 状态；为子进程注入 `tool_env()` 的 ffmpeg/ffprobe，可在无系统 ffmpeg 的 Ubuntu 上跑旧视频测试。
 - `test_triggers`：移除硬编码 `C:\Users\26808\...` 路径，改为 `~/.trae-cn/user_rules/*`；未安装时 BLOCKED；新增 `test_ksk_intent.py` 用真实 planner 覆盖 9 步视频 DAG。
-- `06_techradar/scripts/lifecycle_run.py`：weekly/monthly 备份与 quarterly 统计改用 `--db` 参数，不再误建/误写默认真实库（测试在临时库上复现并修复）。
+- `04_techradar/scripts/lifecycle_run.py`：weekly/monthly 备份与 quarterly 统计改用 `--db` 参数，不再误建/误写默认真实库（测试在临时库上复现并修复）。
 - `test_remediation`：真实库缺失时用临时 schema 库继续测 FTS/状态机/四周期；字幕渲染缺 drawtext/中文字体时记 PENDING。
 
 ### 验收
 - 全量：PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0（`_reports/TEST_REPORT_20261210_235244.md`）。
 - 3 类 30s 竖屏成片（540x960，PyAV 独立复核）：promo 93.0 / interview 92.3 / narrative 92.4，技术 QC 全 PASS，交付批准。
 - 工作流：`wf_20261210234752_84407ee9`、`wf_20261210234811_4529f6d2`、`wf_20261210234830_a6f429ae`。
-- MCP 复验：15 tools、`ksk_doctor.ok=true`、protocol `2024-11-05`（`AUDIT_REPORTS/MCP_VERIFICATION.json`）。
-- 证据：`AUDIT_REPORTS/ACCEPTANCE_20261210.json`、`AUDIT_REPORTS/ACCEPTANCE_VERIFY_20261210.json`、`AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md`（46.0 → 93.0）。
+- MCP 复验：15 tools、`ksk_doctor.ok=true`、protocol `2024-11-05`（`_reports/archive/MCP_VERIFICATION.json`）。
+- 证据：`_reports/archive/ACCEPTANCE_20261210.json`、`_reports/archive/ACCEPTANCE_VERIFY_20261210.json`、`_reports/archive/VIDEO_BEFORE_AFTER.md`（46.0 → 93.0）。
 
 ## 2026-12-09 · 2.0：Agent 插件运行时 + AI 视频导演引擎
 
@@ -142,11 +165,11 @@
 - 固定本机依赖版本；修复 `requirements.txt` 重复的 imageio-ffmpeg 版本。
 - ffmpeg 优先 imageio-ffmpeg 完整构建；ffprobe 使用 Trae 自带构建；`tool_env()` 为旧脚本注入 PATH，避免裁剪版 ffmpeg 造成 `volume/setpts/mjpeg` 失败。
 - 修复 `montage_edit.py` 相对路径 concat 解析缺陷（列表内改用绝对路径）。
-- `README.md` / `AGENTS.md` / `INSTALLATION_GUIDE.md` / `VERIFICATION_RULES.md` / `03_video/SKILL.md` / `skills/video/03-video-pipeline/SKILL.md` 同步 2.0。
+- `README.md` / `AGENTS.md` / `INSTALLATION_GUIDE.md` / `VERIFICATION_RULES.md` / `02_video/SKILL.md` / `skills/video/03-video-pipeline/SKILL.md` 同步 2.0。
 
 ### 真实阻塞
-- `04_design/`、`05_school/` 不在当前克隆；相关能力 BLOCKED，不伪造。
-- `06_techradar/data/techradar.db` 未被 git 跟踪；`techradar.query` BLOCKED。
+- `03_design/`、`05_school/` 不在当前克隆；相关能力 BLOCKED，不伪造。
+- `04_techradar/data/techradar.db` 未被 git 跟踪；`techradar.query` BLOCKED。
 - 未配置 DeepSeek/OpenAI 密钥；本地规则规划可用，真实模型费用为 0；视觉能力未启用。
 - 未安装 faster-whisper；无词级 ASR 时对白切点检查如实 UNKNOWN。
 
@@ -157,16 +180,16 @@
 TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 脱节、07 BOSS 域无 SKILL/测试且额度用尽只有模糊日志。
 
 ### 变更
-- `06_techradar/SKILL.md`：文档同步 2026-11-24；新增 §2.0.3 排障型情报源、§4.0.1/4.0.2 新采集命令、
+- `04_techradar/SKILL.md`：文档同步 2026-11-24；新增 §2.0.3 排障型情报源、§4.0.1/4.0.2 新采集命令、
   §4.5 脚本清单（23 个）、§4.6 标签体系、§4.7 知识库、§4.8 代码片段；补 `--intent`/`--order`/`--all`/`--no-browser` 等参数。
-- 新增 `01_crawler/CLI_REFERENCE.md`、`03_video/CLI_REFERENCE.md`、`06_techradar/CLI_REFERENCE.md`：
+- 新增 `01_crawler/CLI_REFERENCE.md`、`02_video/CLI_REFERENCE.md`、`04_techradar/CLI_REFERENCE.md`：
   由 argparse 自动提取，消除“文档参数靠手写”的漂移源。
 - `01_crawler/SKILL.md`：修正“本库没有 .py”的过期表述；新增 §10 脚本参数参考。
-- `03_video/SKILL.md`：新增 §10 脚本参数速查（24 个脚本的关键参数）。
-- `06_techradar/data/TASK_REGISTRY.json`：registry_version=1.3.0、skill_version=1.4.0（对齐 canonical）、
+- `02_video/SKILL.md`：新增 §10 脚本参数速查（24 个脚本的关键参数）。
+- `04_techradar/data/TASK_REGISTRY.json`：registry_version=1.3.0、skill_version=1.4.0（对齐 canonical）、
   updated_at=2026-11-24；回填 daily run_id=15（collected=310/inserted=150/deduped=160）
   与 weekly run_id=13；写入 11-23/11-24 漏跑排查结论与下次触发时间。
-- `06_techradar/scripts/fetch_bodies.py`：正文成功落库后自动 `mark_read_state_by_id(content_fetched)` 并写 `read_log`；
+- `04_techradar/scripts/fetch_bodies.py`：正文成功落库后自动 `mark_read_state_by_id(content_fetched)` 并写 `read_log`；
   新增 `--sync-read-state` 幂等回填（本次回填 242 篇）。
 - `07_bossauto/SKILL.md`：新建模型入口（输入/输出/重试/额度策略/安全边界）。
 - `07_bossauto/tests/test_pipeline.js`：新增 10 项离线链路测试（node --test）。
@@ -197,7 +220,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 台账恒显 collected=0（实际采集一直在入库）——两类问题的根子都是"硬编码 / 单点截断"，
 换素材、换环境就会复发。
 
-### 变更（03_video/scripts）
+### 变更（02_video/scripts）
 - `montage_edit.py`：BGM ducking 由写死参数升级为**动态侧链压缩**——参数由 EDL `bgm.ducking` 驱动，
   混音后实测台词段压低量（`measure_duck`），<6dB 自动加强（ratio+3 / threshold×0.6 / 静态-3dB）重混。
   大象45s 实测压低 7.0dB（`audio_duck_check.json` guard=PASS）。
@@ -210,7 +233,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - `video_qc.py`：新增 `--max-freeze` 参数（与 duration_tolerance 同模式）——冻结判定标准不变，
   固定机位空镜多的文艺片项目显式声明放宽，冻结事实仍完整记录。
 
-### 修复（06_techradar/scripts）
+### 修复（04_techradar/scripts）
 - `lifecycle_run.py`：`run_collectors()` 原来只保留采集器 stdout **第一行**，
   `collect_public_suite` 的 `SUMMARY collected=...`（在表格后）永远被丢弃 → 台账假空转。
   改为 `stdout_full` 全文保留 + `parse_counts()` 全文扫描。单元验证旧 0 → 新 60；
@@ -239,17 +262,17 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 换客户端或搬机器时，任何一处漏改都会让能力静默失效。
 
 ### 变更
-- 目录重命名：`00_crawl_Skills`→`01_crawler`、`01_jobsearch_Skills`→`02_jobsearch`、`02_video_pipeline`→`03_video`、
-  `03_techradar`→`06_techradar`、`04_huashu_design`→`04_design`、`05_idealskills`→`05_school`、
+- 目录重命名：`00_crawl_Skills`→`01_crawler`、`01_jobsearch_Skills`→`02_jobsearch`、`02_video_pipeline`→`02_video`、
+  `03_techradar`→`04_techradar`、`04_huashu_design`→`03_design`、`05_idealskills`→`05_school`、
   `00_personal_ai_skill_architect`→`00_library_architect`。
 - `D:\00_toolbox\00_crawl_Skills\{Playwright,Camoufox}`（3.8 GB）移入 `01_crawler\runtime\`，`D:\00_toolbox` 清空删除。
-- `material-sourcing-crawler` 与 `aitoearn` 复制进 `03_video\`（库内为源，客户端 `skills\` 为安装壳）。
+- `material-sourcing-crawler` 与 `aitoearn` 复制进 `02_video\`（库内为源，客户端 `skills\` 为安装壳）。
 - 顶层重写 `AGENTS.md`（路由表 / 路径地图 / 状态 / 重建 SOP）与 `README.md`（人看的目录说明）。
 - 同步更新：库内脚本与测试、4 个 Trae 技能壳、3 个 WorkBuddy 壳、3 条用户规则、
   4 个计划任务（`scheduler.py --action install`，全部 UPDATED）、`PLAYWRIGHT_BROWSERS_PATH`。
 
 ### 验证
-- `scheduler.py --action status`：4 个任务 Ready，Task To Run 指向 `06_techradar\scripts\tasks\*.cmd`。
+- `scheduler.py --action status`：4 个任务 Ready，Task To Run 指向 `04_techradar\scripts\tasks\*.cmd`。
 - SQLite：`integrity_check=ok`，972 entries / 115 bodies / 11 job_runs。
 - 通过测试：skillkit 契约、techradar、registry（21 项）、lifecycle、triggers（80 用例静态）、crawl_tools。
 - `.venv` 补装 `requests / pillow / playwright / trafilatura / readability-lxml / curl_cffi`，
@@ -268,7 +291,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 把 RSS 当结果用，等于存了一堆书签，检索命中后还得再点链接。这是设计缺口，不是小事。
 
 ### 新增
-- `06_techradar/scripts/fetch_bodies.py`：正文回源抓取。
+- `04_techradar/scripts/fetch_bodies.py`：正文回源抓取。
   - 三级通道回退：`HttpClient` → `curl_cffi(impersonate=chrome)` → 无头浏览器（复用 `_BrowserFetch`，整批只启一次）。
   - 抽取引擎：`trafilatura`（已装 2.3.1）→ `readability-lxml` → 内置正则兜底。
   - 状态机：`ok / http_error / blocked / too_short(<200字) / not_html / error`，失败也留行便于重试与统计。
@@ -276,7 +299,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - `_shared/skillkit/inteldb.py`：Schema **v3 → v4**，新增 `article_bodies` 表
   （entry_id 主键、status/engine/via/char_len/body/http_status/error/attempts/fetched_at + 两个索引）
   与 `_migrate_v4()`（幂等，只建新表不动已有数据）。
-- `06_techradar/scripts/lifecycle_run.py`：`run_collectors()` 末尾接入 `fetch_bodies.py --category security --limit 30`，
+- `04_techradar/scripts/lifecycle_run.py`：`run_collectors()` 末尾接入 `fetch_bodies.py --category security --limit 30`，
   每日任务自动补一轮正文。
 
 ### 实测（2026-11-19）
@@ -285,7 +308,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - 抽取质量抽查（SecurityAffairs 5818 字）：开头是导语、结尾是署名，无导航/评论区噪声。
 
 ### 文档
-- `06_techradar/SKILL.md` 新增 §2.0.2：采集与抓正文是两道工序、引用前必须确认 `status='ok'`、
+- `04_techradar/SKILL.md` 新增 §2.0.2：采集与抓正文是两道工序、引用前必须确认 `status='ok'`、
   `too_short` 意味着没有内容必须降级表述。
 
 ---
@@ -293,7 +316,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 ## 2026-11-19 · 安全 / 黑客技术情报源接入（本地 Skill + Trae Skill 同步）
 
 ### 新增
-- `06_techradar/scripts/public_sources.py`：
+- `04_techradar/scripts/public_sources.py`：
   - `SEC_FEEDS` 12 站黑客/安全媒体 RSS（The Hacker News、Krebs on Security、Dark Reading、HackRead、CyberScoop、Cybersecurity Dive、Securelist、PortSwigger Research、Seclists Full Disclosure、先知社区、Infosecurity Magazine、Security Affairs）+ `sec_rss()` 逐站故障隔离适配器。
   - `github_advisories()`：GitHub Security Advisories 公开 API（GHSA/CVE/CVSS/CWE/受影响包与修复版本）。
   - `cisa_kev()`：CISA 已知被利用漏洞目录（按 dateAdded 倒序，含处置截止日）。
@@ -301,7 +324,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
   - `build_specs()` 注册 `sec_rss` / `github_advisories` / `cisa_kev` 三个来源。
 
 ### 修改
-- `06_techradar/SKILL.md`：v1.3.0 → v1.4.0；§2 数据源分级表新增 S2 安全情报 / S2 漏洞证据 / S2 在野利用三行；新增 §2.0 安全情报源清单（含实测状态与取证强度排序）；§4 采集命令补安全源示例。
+- `04_techradar/SKILL.md`：v1.3.0 → v1.4.0；§2 数据源分级表新增 S2 安全情报 / S2 漏洞证据 / S2 在野利用三行；新增 §2.0 安全情报源清单（含实测状态与取证强度排序）；§4 采集命令补安全源示例。
 - `~\.trae-cn\skills\tech-radar\SKILL.md`：A0 增安全类问题体检步骤；A7 增 A7.1 黑客/安全技术源表与取证强度纪律；实测现状更新为 625 条 / 公开源 15 个就绪。
 - `CAPABILITY_REGISTRY.yaml`：新增 C19「黑客与安全技术情报采集」（PASS）。
 
@@ -312,8 +335,8 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 
 ### 追加（同日 · 受限源两级回退 `sec_restricted`）
 - `_shared/skillkit/http.py`：`HttpClient` 新增可选 `proxy` 参数（保持 `trust_env=False`，不隐式走系统代理）。
-- `06_techradar/scripts/public_sources.py`：新增 `RESTRICTED_FEEDS` + `sec_restricted()`，每站先试 `curl_cffi impersonate=chrome`，失败退 `SKILLKIT_PROXY` 代理，仍失败则跳过（不伪造、不影响其它站）；每条记录 `extra.via` 标注实际通道。
-- `06_techradar/SKILL.md`：新增 §2.0.1 受限源实测表（逐站拦法与解法）；§2 表增加 S2 受限安全行。
+- `04_techradar/scripts/public_sources.py`：新增 `RESTRICTED_FEEDS` + `sec_restricted()`，每站先试 `curl_cffi impersonate=chrome`，失败退 `SKILLKIT_PROXY` 代理，仍失败则跳过（不伪造、不影响其它站）；每条记录 `extra.via` 标注实际通道。
+- `04_techradar/SKILL.md`：新增 §2.0.1 受限源实测表（逐站拦法与解法）；§2 表增加 S2 受限安全行。
 - `.env.example`：新增 `SKILLKIT_PROXY`；`CAPABILITY_REGISTRY.yaml` C19 alternatives/verify/limits 同步。
 - 实测：无代理 5 条（Exploit-DB）、配 `SKILLKIT_PROXY=http://127.0.0.1:3067` 10 条（+SecurityWeek），复跑全部去重。
 - 仍未解决（需真浏览器渲染，不得声称已采）：BleepingComputer、The Record（Cloudflare 托管挑战）、Packet Storm（tos 拦截页）。
@@ -321,7 +344,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 ### 追加（同日 · 浏览器通道打通，`sec_restricted` 升级为三级回退）
 - 环境：`pip install playwright`（SDK，清华镜像无此包，走 `--proxy http://127.0.0.1:3067` 从 PyPI 装）；
   内核复用 `D:\00_skiill_ku\01_crawler\runtime\Playwright\chromium-1243`（chrome 153，`executable_path` 直连，未重新 download）。
-- `06_techradar/scripts/public_sources.py`：
+- `04_techradar/scripts/public_sources.py`：
   - 新增 `_BrowserFetch`（懒启动、整组复用一次会话）、`_default_browser_exe()`、`_feed_to_records()`。
   - `sec_restricted()` 改为**三级回退**：`curl_cffi` → 代理 → 无头浏览器 → 跳过；`via` 新增 `browser`。
   - `RESTRICTED_FEEDS` 增加第 5 字段 `browser_ok`；The Record / Packet Storm 标 `False`，不再空等（50.2s → 10.6s）。
@@ -342,11 +365,11 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - `01_crawler/scripts/probe_logged_in.py`：用户授权登录态判定（不导出凭据，遇验证即停）。
 - `01_crawler/scripts/extract_article.py`：正文抽取三引擎（trafilatura → readability → 内置兜底）。
 - `01_crawler/scripts/build_platform_matrix.py` + `reports/platform_matrix.{json,md}`：平台兼容矩阵。
-- `06_techradar/scripts/collect_topic.py`：主题检索补采（HN/GitHub 公开接口）。
-- `03_video/scripts/montage_edit.py`：EDL 驱动混剪（统一画幅/调色、侧链闪避 BGM、loudnorm）。
+- `04_techradar/scripts/collect_topic.py`：主题检索补采（HN/GitHub 公开接口）。
+- `02_video/scripts/montage_edit.py`：EDL 驱动混剪（统一画幅/调色、侧链闪避 BGM、loudnorm）。
 - `tests/test_crawl_tools.py`（18 项断言）。
 - 报告：`01_crawler/reports/{INTELLIGENCE_DRIVEN_TECH_REQUIREMENTS,BASELINE_COMPATIBILITY,TECH_ADOPTION_REPORT,ADVANCED_CAPABILITY_PLAN}.md`；
-  `AUDIT_REPORTS/UNATTENDED_ADAPTIVE_SKILL_UPGRADE_2026-11-18.md`。
+  `_reports/archive/UNATTENDED_ADAPTIVE_SKILL_UPGRADE_2026-11-18.md`。
 
 ### 修改
 - `01_crawler/SKILL.md` 新增 §8 工具层（平台基线、登录态硬边界、技术采纳结论）。
@@ -363,7 +386,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 
 ### 新增
 - `_shared/skillkit/provenance.py`：入库前溯源校验 + `provenance_quarantine` 隔离区。
-- `06_techradar/scripts/radar_read.py`：按需深度阅读入口（entry_id / FTS 候选 / robots 检查 / read_log）。
+- `04_techradar/scripts/radar_read.py`：按需深度阅读入口（entry_id / FTS 候选 / robots 检查 / read_log）。
 - `tests/test_quality_review.py`：R1–R10、R12 共 50 项断言。
 
 ### 修改
@@ -373,7 +396,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - `collect_public_suite.py`、`collect_folo.py`、`collect_reddit.py`：输出 `SUMMARY collected/inserted/deduped/failed` 机器可读行。
 - `lifecycle_run.py`：`parse_counts` 优先解析 SUMMARY，修复 job_runs 计数为 0 的问题。
 - `collect_folo.py`：修正归属——接口依据为**第三方** `folo-mcp`（hyoban v1.0.0 MIT），非官方 MCP/官方文档化 API，并注明兼容风险与 Cookie 安全要求。
-- `06_techradar/SKILL.md`：新增 §2.3 六态语义、§4.3 按需深度阅读、§4.4 关联能力边界（不是知识图谱）。
+- `04_techradar/SKILL.md`：新增 §2.3 六态语义、§4.3 按需深度阅读、§4.4 关联能力边界（不是知识图谱）。
 - `source_status.py`：展示新状态列，状态含义改为引用 `sources.STATUS_DOC`。
 
 ### 实测
@@ -387,10 +410,10 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 
 ### 新增
 - `_shared/skillkit/{http,sources,pipeline}.py`：共享 HTTP 层（退避/限速/脱敏）、Source Registry（状态机+三态分列）、统一管线（标准化/去重/入库/故障隔离）。
-- `06_techradar/scripts/public_sources.py` + `collect_public_suite.py`：通道 A 零凭证公开采集 9 源（HN、GitHub 搜索与 Release Atom、HF 模型/数据集/Daily Papers、arXiv、官方博客 RSS、Resource Radar）。
-- `06_techradar/scripts/collect_folo.py`：Folo 认证适配器（`api.follow.is` + `__Secure-better-auth.session_token` Cookie + `/subscriptions` `/entries` 增量水位）。
-- `06_techradar/scripts/collect_reddit.py`：Reddit 官方 OAuth 适配器（`/api/v1/access_token` client_credentials → `oauth.reddit.com`，after 游标分页、真实 UA、审批状态分列）。
-- `06_techradar/scripts/source_status.py`：来源注册表巡检与状态清单。
+- `04_techradar/scripts/public_sources.py` + `collect_public_suite.py`：通道 A 零凭证公开采集 9 源（HN、GitHub 搜索与 Release Atom、HF 模型/数据集/Daily Papers、arXiv、官方博客 RSS、Resource Radar）。
+- `04_techradar/scripts/collect_folo.py`：Folo 认证适配器（`api.follow.is` + `__Secure-better-auth.session_token` Cookie + `/subscriptions` `/entries` 增量水位）。
+- `04_techradar/scripts/collect_reddit.py`：Reddit 官方 OAuth 适配器（`/api/v1/access_token` client_credentials → `oauth.reddit.com`，after 游标分页、真实 UA、审批状态分列）。
+- `04_techradar/scripts/source_status.py`：来源注册表巡检与状态清单。
 - `.env.example` + `.gitignore`：凭据模板与密钥排除规则。
 - `tests/test_dual_channel.py`：A1–A4 / B1–B5 / C1–C3 / D1–D2 验收。
 
@@ -398,7 +421,7 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - `inteldb.py`：`add_entry` 支持 origin_source/aggregator/tags/external_key；聚合条目冲突时按 content_hash 归并；FTS 索引联动去重。
 - `search.py`：FTS 索引先删后插避免重复行，新增 `dedupe_fts`。
 - `lifecycle_run.py`：每日任务改走双通道采集器（退出码 3 = 认证源阻塞，不算失败）。
-- `06_techradar/SKILL.md`：新增 §2.2 双通道体系、§2.3 Source Registry；`CAPABILITY_REGISTRY.yaml` 新增 C17。
+- `04_techradar/SKILL.md`：新增 §2.2 双通道体系、§2.3 Source Registry；`CAPABILITY_REGISTRY.yaml` 新增 C17。
 
 ### 实测
 - 公开通道 9/9 READY，真实库 103 → **346 条**（新增 243），FTS 346 = 主表 346，integrity ok。
@@ -416,8 +439,8 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 
 ### canonical 与入口同步
 - `01_crawler/SKILL.md` v2.0→v2.1：补 description/triggers/not_triggers/executor/browser_runtime + §7 职责边界。
-- `03_video/SKILL.md` v1.0→v1.1：补 frontmatter 边界与 §0.1 职责分工（aitoearn 执行 / 02 管质量体系）。
-- `06_techradar/SKILL.md` v1.2→v1.3：补 frontmatter 触发/不触发/执行入口、§4.2 三级执行模式、新 read_state 状态机。
+- `02_video/SKILL.md` v1.0→v1.1：补 frontmatter 边界与 §0.1 职责分工（aitoearn 执行 / 02 管质量体系）。
+- `04_techradar/SKILL.md` v1.2→v1.3：补 frontmatter 触发/不触发/执行入口、§4.2 三级执行模式、新 read_state 状态机。
 - 客户端壳同步：tech-radar 壳新增 canonical 路由段（读 03 → 启动自检 → 真实调用 radar_query）；
   material-sourcing-crawler 壳补 canonical 指向与运行时新路径；aitoearn 壳补 02 关系段。
 - WorkBuddy 新增 `techradar`、`video-pipeline` 两个入口壳（保留原 crawl 副本，哈希一致）。
@@ -428,8 +451,8 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
   标签写入、显式关系登记、FTS 索引联动；`lifecycle.py` 清理时同步清理索引。
 - `radar_query.py`：新增 `--since/--until/--tag/--source/--related/--engine/--init-fts/--mark-fetched`，场景词改从配置读取。
 - `scheduler.py --action status` 改为真正只读（mode=ro、不迁移、不写库、不改 mtime）。
-- `03_video/scripts/render.py`（新）：拼接/画幅/字幕/授权 BGM/loudnorm/导出 + 自动 QC。
-- `03_video/assets/BGM_LICENSES.json`（新）：BGM 授权登记，未登记一律拒绝使用。
+- `02_video/scripts/render.py`（新）：拼接/画幅/字幕/授权 BGM/loudnorm/导出 + 自动 QC。
+- `02_video/assets/BGM_LICENSES.json`（新）：BGM 授权登记，未登记一律拒绝使用。
 
 ### 测试与安全
 - `tests/test_lifecycle.py`、`tests/test_zcl_integration.py` 改为默认隔离（临时副本），需 `--allow-real-db` 才写真实库。
@@ -447,17 +470,17 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 
 ### 新增
 - `_shared/skillkit/lifecycle.py`：价值动态评分（新颖性/价值/社区/维护/跨源/项目相关）、四档保留策略、观察期、快照降采样、安全清理与恢复、中断记录回收。
-- `06_techradar/scripts/lifecycle_run.py`：daily/weekly/monthly/quarterly 执行器，默认 dry-run，删除前强制备份并写 purge_log。
-- `06_techradar/scripts/scheduler.py`：Windows 计划任务幂等注册、状态巡检、首次触发测试、任务注册表（JSON + SQLite）。
-- `06_techradar/scripts/tasks/*.cmd`：四个任务包装脚本（固定工作目录 + 日志重定向）。
+- `04_techradar/scripts/lifecycle_run.py`：daily/weekly/monthly/quarterly 执行器，默认 dry-run，删除前强制备份并写 purge_log。
+- `04_techradar/scripts/scheduler.py`：Windows 计划任务幂等注册、状态巡检、首次触发测试、任务注册表（JSON + SQLite）。
+- `04_techradar/scripts/tasks/*.cmd`：四个任务包装脚本（固定工作目录 + 日志重定向）。
 - Schema v3：entries 增 value_score/value_tier/score_updated_at/is_pinned/link_checked_at/retention_until；新表 retention_policy / purge_log / job_runs / task_registry。
 - `tests/test_lifecycle.py`：36 项断言（保护/观察期/降采样/真实删除/恢复/完整性/CLI）。
 - 四个定时任务：TechRadar_Daily / Weekly / Monthly / Quarterly（已实际创建并触发验证）。
 
 ### 修改（先备份）
-- `06_techradar/SKILL.md` v1.1.0 → **v1.2.0**：新增「启动自检」与「生命周期管理（强制能力）」六小节。
+- `04_techradar/SKILL.md` v1.1.0 → **v1.2.0**：新增「启动自检」与「生命周期管理（强制能力）」六小节。
 - `CAPABILITY_REGISTRY.yaml`：新增 C14。
-- `06_techradar/data/lifecycle_config.json`：首次生成，`apply_purge=false`（默认永不真删）。
+- `04_techradar/data/lifecycle_config.json`：首次生成，`apply_purge=false`（默认永不真删）。
 
 ### 实测
 - 真实库：90 条数据零删除；四类 job 均 PASS；每日任务触发后实际采集 60 条、入库 13 条、去重 47 条。
@@ -468,8 +491,8 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 ## 2026-11-17（晚）· TechRadar 增量升级：接入二级聚合源「资源雷达」
 
 ### 新增
-- `06_techradar/scripts/collect_zcl.py`：radar.zichuanlan.top 公开只读 API 采集器（限速/退避/详情补正文/幂等 upsert）。
-- `06_techradar/scripts/radar_query.py`：场景化情报检索（ai-robot / small-model / douyin-growth / custom），带跨源复现标记与零命中声明。
+- `04_techradar/scripts/collect_zcl.py`：radar.zichuanlan.top 公开只读 API 采集器（限速/退避/详情补正文/幂等 upsert）。
+- `04_techradar/scripts/radar_query.py`：场景化情报检索（ai-robot / small-model / douyin-growth / custom），带跨源复现标记与零命中声明。
 - `_shared/skillkit/canonical.py`：跨来源 URL 规范化键（GitHub 收敛 owner/repo、剥离跟踪参数）。
 - `tests/test_zcl_integration.py`：13 项真实断言（健康/采集/正文/入库/幂等/跨源/溯源/4 回归/2 场景）。
 - 情报库 Schema v2：entries 增 10 列 + 3 索引 + schema_meta（增量 ADD COLUMN，旧数据回填，零破坏）。
@@ -477,8 +500,8 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 
 ### 修改（先备份）
 - `_shared/skillkit/inteldb.py`：v2 迁移机制、upsert_aggregated_entry / find_canonical_group / canonical_groups / correct_category / mark_link_status；add_entry 同步写 canonical_key。
-- `06_techradar/SKILL.md`：v1.1.0，新增 S1.5 源分级、接入事实、场景研判 Playbook。
-- `06_techradar/scripts/healthcheck.py`：新增 ZCL 健康探测（旧参数兼容）。
+- `04_techradar/SKILL.md`：v1.1.0，新增 S1.5 源分级、接入事实、场景研判 Playbook。
+- `04_techradar/scripts/healthcheck.py`：新增 ZCL 健康探测（旧参数兼容）。
 
 ### 实测
 - 真实入库 80 条、13 个上游源溯源完整；二跑 inserted=0；跨源关联经 huggingface opt-350m 真实 URL 验证；13 项测试全 PASS。
@@ -494,8 +517,8 @@ TASK_REGISTRY 停在 11-17 且漏记 11-24 补跑、242 篇正文与 read_state 
 - `_shared/skillkit/`：共享服务包（hashing / loggingx / manifest / policy / inteldb / media）。
 - `_shared/scripts/build_inventory.py`：全库 inventory 生成器。
 - `01_crawler/skills/web-scraping/08_unified_collection_contract.md`：统一采集契约 WS-08。
-- `03_video/`：canonical 视频技能 + 4 个可执行脚本（verify_asset / reference_analyze / video_qc / publish_preview）。
-- `06_techradar/`：canonical 情报技能 + healthcheck.py + collect_public.py + SQLite 情报库设计。
+- `02_video/`：canonical 视频技能 + 4 个可执行脚本（verify_asset / reference_analyze / video_qc / publish_preview）。
+- `04_techradar/`：canonical 情报技能 + healthcheck.py + collect_public.py + SQLite 情报库设计。
 - `CAPABILITY_REGISTRY.yaml`：12 项能力注册表（含状态、依赖、验收、客户端支持）。
 - `adapters/`：trae / workbuddy / loomi / claude-code / generic-agent 五套适配说明 + 飞书最小平替。
 - `INSTALLATION_GUIDE.md`、`VERIFICATION_RULES.md`、`requirements.txt`、`tests/`。

@@ -56,7 +56,7 @@ skip_when: 一次性只读侦察且不落盘（走 P0 四连命令即可）
 1. URL 级：`source_url` 命中 → `dup_url`，不重复下载。
 2. 内容级：落盘后 SHA256 命中已有记录 → `dup_hash`，保留首次记录，重复文件删除或移入 `_dupes/`，不许静默覆盖。
 
-情报适配器的 URL 去重同时写入 SQLite `entries.content_hash` 唯一索引（见 06_techradar 模块）。
+情报适配器的 URL 去重同时写入 SQLite `entries.content_hash` 唯一索引（见 04_techradar 模块）。
 
 ## 5. 媒体验证门禁（material 适配器）
 

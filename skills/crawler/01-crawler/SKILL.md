@@ -6,7 +6,7 @@ triggers: [抓取, 采集, 爬取, 爬虫, 批量下载, 翻页, 反爬, 403, 42
 not_triggers: [打开网页, 阅读单篇文章, 总结已有文章, 普通搜索, 网页技术概念解释, 视频剪辑, 技术选型与趋势研究]
 entry: ../../../01_crawler/SKILL.md
 scripts_dir: ../../../01_crawler/scripts
-executor: ../../../03_video/material-sourcing-crawler/scripts/material_crawler.py
+executor: ../../../02_video/material-sourcing-crawler/scripts/material_crawler.py
 ---
 
 # 01-crawler
@@ -18,7 +18,7 @@ executor: ../../../03_video/material-sourcing-crawler/scripts/material_crawler.p
 | 能力 | 实际路径 |
 |---|---|
 | 协议库（canonical） | `../../../01_crawler/SKILL.md` |
-| 采集执行器 | `../../../03_video/material-sourcing-crawler/scripts/material_crawler.py` |
+| 采集执行器 | `../../../02_video/material-sourcing-crawler/scripts/material_crawler.py` |
 | 浏览器内核 | `../../../01_crawler/runtime`（Playwright / Camoufox） |
 | 收藏仓库参考 | `../../../01_crawler/repos`（第三方克隆，不入库） |
 

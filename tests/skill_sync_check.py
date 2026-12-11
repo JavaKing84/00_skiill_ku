@@ -22,8 +22,8 @@ USER = Path.home()
 
 CANONICAL = {
     "crawl": ROOT / "01_crawler" / "SKILL.md",
-    "video": ROOT / "03_video" / "SKILL.md",
-    "techradar": ROOT / "06_techradar" / "SKILL.md",
+    "video": ROOT / "02_video" / "SKILL.md",
+    "techradar": ROOT / "04_techradar" / "SKILL.md",
 }
 SHELLS = {
     "crawl": USER / ".trae-cn" / "skills" / "material-sourcing-crawler" / "SKILL.md",

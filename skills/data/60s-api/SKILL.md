@@ -67,4 +67,4 @@ python skills/data/60s-api/scripts/fetch.py --path /v2/60s --head 100
 - 单实例失败自动重试 1 次并切换下一实例；全部失败返回 `BLOCKED:` 与逐实例原因，退出码 2。
 - 超时默认 10 秒，可用 `--timeout` 调整。
 - 仅依赖 `requests`，不引入额外 SDK。
-- 不缓存、不落库；需要沉淀请交给 `06_techradar` 入库流程。
+- 不缓存、不落库；需要沉淀请交给 `04_techradar` 入库流程。

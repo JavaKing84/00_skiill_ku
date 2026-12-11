@@ -19,8 +19,8 @@ DOMAIN_SIGNALS = {
                 "scrape", "crawl"],
     "techradar": ["技术选型", "趋势", "开源项目", "情报", "调研", "radar", "tech radar"],
     "design": ["ppt", "原型", "信息图", "设计", "deck", "封面", "海报"],
-    "jobsearch": ["求职", "岗位", "简历", "jobradar", "面试"],
-    "boss": ["boss", "投递", "打招呼", "自动投递"],
+    "brief": ["网页简报", "研究简报", "正文简报", "抓取并生成", "抓取并渲染",
+              "crawl and brief", "web brief"],
     "school": ["需求分析", "prd", "数据库设计", "课程", "论文"],
     "platform": ["插件", "能力", "健康检查", "任务状态", "工作流", "调度", "mcp", "platform"],
 }
@@ -107,8 +107,10 @@ def build_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict
         return _techradar_plan(intent, inputs, registry)
     if domain == "design":
         return _design_plan(intent, inputs, registry)
-    if domain in ("jobsearch", "boss", "school"):
-        raise ValueError(f"{domain} 目前只有文档/旧脚本，没有 runtime capability；必须先迁移。")
+    if domain == "brief":
+        return _brief_plan(intent, inputs, registry)
+    if domain == "school":
+        raise ValueError("school 不在四大 Agent 产品范围内，未注册 runtime capability。")
     if domain == "platform":
         raise ValueError(
             "平台检查不是工作流：请直接用 `ksk doctor` / `ksk capabilities` "
@@ -347,4 +349,40 @@ def _design_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> di
         ],
         "notes": ["设计能力来自本地纳管的 huashu-design v3.4.2，不重写 SKILL.md。",
                   "design_lint.py 需要 Playwright；未安装时在报告中标记 BLOCKED_OPTIONAL。"],
+    }
+
+
+def _brief_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    """Cross-agent workflow: 01_crawler -> 03_design (article -> HTML brief)."""
+    _require(registry, "crawler.article_json")
+    _require(registry, "design.brief_render")
+    url = inputs.get("url") or ""
+    file = inputs.get("file") or ""
+    if file:
+        file = str(Path(file).expanduser().resolve())
+    if not url and not file:
+        raise ValueError("brief 任务需要 url 或 file（Crawler 输入）")
+    return {
+        "workflow_type": "brief", "intent": intent,
+        "inputs": {"url": url, "file": file, "engine": inputs.get("engine", "auto"),
+                   "title": inputs.get("title", ""),
+                   "width": int(inputs.get("width", 1440)),
+                   "height": int(inputs.get("height", 900)),
+                   "min_body": int(inputs.get("min_body", 14))},
+        "tasks": [
+            _task("crawl_article", "crawler.article_json", "Crawler 抽取正文", [],
+                  {"url": {"$input": "url"}, "file": {"$input": "file"},
+                   "engine": {"$input": "engine"}}, timeout=150,
+                  success="返回完整正文、引擎与字数，正文非空"),
+            _task("design_brief", "design.brief_render", "Design 生成并校验简报",
+                  ["crawl_article"],
+                  {"article": {"$ref": "crawl_article"},
+                   "title": {"$input": "title"},
+                   "width": {"$input": "width"},
+                   "height": {"$input": "height"},
+                   "min_body": {"$input": "min_body"}}, timeout=180,
+                  success="生成 brief.html，headless Chrome 截图且 verdict=PASS"),
+        ],
+        "notes": ["跨 Agent DAG：01_crawler 输出经 $ref 传给 03_design。",
+                  "正文来自真实抓取/本地 HTML，不编造内容。"],
     }

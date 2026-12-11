@@ -1,7 +1,7 @@
 """Capability execution: Python callables and subprocess adapters.
 
 Existing business scripts stay where they are.  A registry entry can wrap one
-with ``entrypoint: subprocess:03_video/scripts/video_qc.py`` plus a command
+with ``entrypoint: subprocess:02_video/scripts/video_qc.py`` plus a command
 template, so the runtime calls the real script instead of re-implementing it.
 """
 from __future__ import annotations

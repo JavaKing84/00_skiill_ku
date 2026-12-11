@@ -8,7 +8,6 @@
 | 组件 | 要求 | 验证 |
 |---|---|---|
 | Python | 3.10+（实测 3.12.3） | `python3 --version` |
-| Node.js | 可选；旧 07_bossauto/部分工具需要 | `node -v` |
 | Git | 任意近期版本 | `git --version` |
 | FFmpeg | 完整构建（含 mjpeg/volume/loudnorm/setpts） | `ffmpeg -filters | grep volume` |
 | ffprobe | 能 `-show_format -show_streams` | `ffprobe -version` |
@@ -135,8 +134,8 @@ scripts/ksk plugins install yt-dlp --no-dry-run --approve --allow-permissions
 | `ffmpeg not found` | 系统未装、pip 包缺失 | `bash scripts/install_tools.sh`；或设 `KSK_FFMPEG` |
 | `Unknown filter 'volume'` | 用了 Trae 裁剪版 ffmpeg | 让 `.ksk/bin/ffmpeg` 指向 imageio 完整构建；不要删链接 |
 | `frame extraction failed ... mjpeg` | 同上，裁剪版无 mjpeg | 同上 |
-| `techradar` BLOCKED | 克隆缺 `06_techradar/data/techradar.db` | 从备份恢复数据库；不要伪造情报 |
-| `design` BLOCKED | 克隆没有 `04_design/` | 单独 clone 后再迁移；不要假装有 |
+| `techradar` BLOCKED | 克隆缺 `04_techradar/data/techradar.db` | 从备份恢复数据库；不要伪造情报 |
+| `design` BLOCKED | 克隆没有 `03_design/` | 单独 clone 后再迁移；不要假装有 |
 | MCP 工具不出现 | Trae 未重启/未注册 | `scripts/ksk install-trae --apply` 后重启；或 UI 手工添加 |
 
 ## 8. 更新 / 卸载 / 回滚

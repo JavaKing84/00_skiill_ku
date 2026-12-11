@@ -25,10 +25,10 @@ from skillkit import lifecycle as lc  # noqa: E402
 from skillkit.inteldb import IntelDB, content_hash_for  # noqa: E402
 from _preconditions import require_techradar_db  # noqa: E402
 
-REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
+REAL_DB = ROOT / "04_techradar" / "data" / "techradar.db"
 # 默认隔离：所有写入都落在临时库副本上，真实库只做只读校验
 ALLOW_REAL_DB = "--allow-real-db" in sys.argv
-CLI = ROOT / "06_techradar" / "scripts" / "lifecycle_run.py"
+CLI = ROOT / "04_techradar" / "scripts" / "lifecycle_run.py"
 failures: list[str] = []
 
 
@@ -90,7 +90,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         tmp_db = Path(td) / "techradar.db"
         shutil.copy2(REAL_DB, tmp_db)
-        cfg = lc.load_config(ROOT / "06_techradar" / "data" / "lifecycle_config.json")
+        cfg = lc.load_config(ROOT / "04_techradar" / "data" / "lifecycle_config.json")
         cfg["apply_purge"] = True  # 仅在副本上允许真实删除
 
         with IntelDB(tmp_db) as db:

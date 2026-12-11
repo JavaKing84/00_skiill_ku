@@ -1,0 +1,294 @@
+{
+  "generated_at": "2026-12-10T23:53:31",
+  "log_dir": "/home/user/Dev/Projects/pyproject/00_skill_ku/_logs/test_run_20261210_235244",
+  "counts": {
+    "PASS": 15,
+    "PENDING": 1,
+    "BLOCKED": 7,
+    "FAIL": 0
+  },
+  "results": [
+    {
+      "suite": "skill_sync_check.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.0,
+      "tail": [
+        "  \"status\": \"BLOCKED\",",
+        "  \"reason\": \"客户端 Skill 壳与全局规则均未安装；这是安装态校验，不是仓库代码失败\",",
+        "  \"shells\": {",
+        "    \"crawl\": \"/home/user/.trae-cn/skills/material-sourcing-crawler/SKILL.md\",",
+        "    \"video\": \"/home/user/.trae-cn/skills/aitoearn/SKILL.md\",",
+        "    \"techradar\": \"/home/user/.trae-cn/skills/tech-radar/SKILL.md\"",
+        "  },",
+        "  \"rules_dir\": \"/home/user/.trae-cn/user_rules\",",
+        "  \"ok\": false",
+        "}",
+        "BLOCKED: 未安装 ~/.trae-cn/skills 壳与 user_rules 规则，跳过同步校验",
+        "BLOCKED: 安装后可用 `scripts/ksk install-trae --apply`，或手工复制适配层"
+      ]
+    },
+    {
+      "suite": "test_skillkit_contract.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.0,
+      "tail": [
+        "PASS test_skillkit_contract: 枚举/URL去重/哈希去重/清单持久化/断点/退避/脱敏 全部通过"
+      ]
+    },
+    {
+      "suite": "test_techradar.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.1,
+      "tail": [
+        "PASS test_techradar: 建表/URL去重/状态机/insight/run台账/持久化 全部通过"
+      ]
+    },
+    {
+      "suite": "test_registry.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.1,
+      "tail": [
+        "PASS test_registry: 46 项能力字段/状态枚举/5 适配文档/根文档 全部通过"
+      ]
+    },
+    {
+      "suite": "test_lifecycle.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.0,
+      "tail": [
+        "BLOCKED: 04_techradar/data/techradar.db 不可用（文件不存在）；真实情报库由用户本地维护，*.db 不入库",
+        "BLOCKED: 未执行断言，不记为 PASS / FAIL；恢复本地数据后可重跑。"
+      ]
+    },
+    {
+      "suite": "test_triggers.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.0,
+      "tail": [
+        "BLOCKED: 以下客户端路由规则未安装（安装态校验，不是仓库代码失败）：",
+        "  - /home/user/.trae-cn/user_rules/video-routing.md",
+        "  - /home/user/.trae-cn/user_rules/crawl-routing.md",
+        "  - /home/user/.trae-cn/user_rules/techradar-routing.md",
+        "BLOCKED: 新平台路由请用 `ksk plan` / `ksk_run`（tests/test_ksk_intent.py 覆盖）"
+      ]
+    },
+    {
+      "suite": "test_crawl_tools.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.3,
+      "tail": [
+        "PASS 抽取：builtin 兜底可用（2963 chars）",
+        "PASS 抽取：CLI 落盘成功（exit=0, 2963 B）",
+        "PASS 矩阵：platform_matrix.json 存在",
+        "PASS 矩阵：11 行、公开可达 7",
+        "PASS 矩阵：每行含 platform/kind",
+        "PASS 矩阵：含登录态探测结果",
+        "PASS 矩阵：登录态结论为实测值（BLOCKED_CHALLENGE）",
+        "PASS 渲染：调色预设存在",
+        "PASS 编码：新增脚本无 BOM（none）",
+        "PASS 安全：.gitignore 排除 .env",
+        "",
+        "PASS test_crawl_tools: 分类/抽取/矩阵/探测/渲染/编码/凭据规则 全部通过"
+      ]
+    },
+    {
+      "suite": "test_video_pipeline.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 1.2,
+      "tail": [
+        "PASS test_video_pipeline: fixture生成/参考分析/好片PASS/坏片FAIL/dry-run脱敏 全部通过"
+      ]
+    },
+    {
+      "suite": "test_remediation.py",
+      "status": "PENDING",
+      "exit": 0,
+      "seconds": 5.8,
+      "tail": [
+        "PASS 非法状态被拒绝",
+        "BLOCKED: 真实情报库不可用（文件不存在），跳过 scheduler 只读校验（临时库逻辑已覆盖）",
+        "PASS 生命周期 daily 隔离运行：exit=0 daily mode=dry-run status=PASS run_id=1 purged=0 bytes=0",
+        "PASS 生命周期 weekly 隔离运行：exit=0 weekly mode=dry-run status=PASS run_id=2 purged=0 bytes=0",
+        "PASS 生命周期 monthly 隔离运行：exit=0 monthly mode=dry-run status=PASS run_id=3 purged=0 bytes=0",
+        "PASS 生命周期 quarterly 隔离运行：exit=0 quarterly mode=dry-run status=PASS run_id=4 purged=0 bytes=0",
+        "PENDING: render.py 需要 drawtext 与中文字体，本机不满足；跳过画幅/QC 断言（不是代码断言失败）",
+        "PASS 未登记 BGM 被拒绝：exit=2 BLOCKED: BGM 未登记授权：a.mp4",
+        "提示：先在 02_video/assets/BGM_LICENSES.",
+        "BLOCKED: 真实情报库不可用（文件不存在），跳过完整性校验（临时库逻辑已覆盖）",
+        "",
+        "PASS test_remediation: 规则/同步/FTS/时间/标签/来源/关联/状态机/只读status/四周期/渲染/BGM闸门 全部通过"
+      ]
+    },
+    {
+      "suite": "test_quality_review.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.1,
+      "tail": [
+        "BLOCKED: 04_techradar/data/techradar.db 不可用（文件不存在）；真实情报库由用户本地维护，*.db 不入库",
+        "BLOCKED: 未执行断言，不记为 PASS / FAIL；恢复本地数据后可重跑。"
+      ]
+    },
+    {
+      "suite": "test_dual_channel.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.0,
+      "tail": [
+        "BLOCKED: 04_techradar/data/techradar.db 不可用（文件不存在）；真实情报库由用户本地维护，*.db 不入库",
+        "BLOCKED: 未执行断言，不记为 PASS / FAIL；恢复本地数据后可重跑。"
+      ]
+    },
+    {
+      "suite": "test_scenarios.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.1,
+      "tail": [
+        "BLOCKED: 04_techradar/data/techradar.db 不可用（文件不存在）；真实情报库由用户本地维护，*.db 不入库",
+        "BLOCKED: 未执行断言，不记为 PASS / FAIL；恢复本地数据后可重跑。"
+      ]
+    },
+    {
+      "suite": "test_zcl_integration.py",
+      "status": "BLOCKED",
+      "exit": 3,
+      "seconds": 0.1,
+      "tail": [
+        "BLOCKED: 04_techradar/data/techradar.db 不可用（文件不存在）；真实情报库由用户本地维护，*.db 不入库",
+        "BLOCKED: 未执行断言，不记为 PASS / FAIL；恢复本地数据后可重跑。"
+      ]
+    },
+    {
+      "suite": "test_ksk_state.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.0,
+      "tail": [
+        "PASS test_ksk_state: persistence/reopen/claim/recovery/approval/pause/cancel"
+      ]
+    },
+    {
+      "suite": "test_ksk_dag.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 2.7,
+      "tail": [
+        "PASS test_ksk_dag: parallel/deps/cycle/retry/block/timeout/approval/pause/resume/cancel/crash"
+      ]
+    },
+    {
+      "suite": "test_ksk_registry.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.2,
+      "tail": [
+        "PASS test_ksk_registry: 46 entries, 17 runtime, plan consumes registry"
+      ]
+    },
+    {
+      "suite": "test_ksk_intent.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.1,
+      "tail": [
+        "PASS 意图命中 crawler（实际 crawler）",
+        "PASS 爬虫计划为正文抽取",
+        "PASS 意图命中 techradar（实际 techradar）",
+        "PASS techradar 计划被注册表拒绝：capability 'techradar.query' is registered but status=BLOCKED; do not plan it as if it were available",
+        "PASS 意图命中 design（实际 design）",
+        "PASS design 被拒绝：03_design 未包含在当前克隆中（目录不存在）；设计能力未迁移，不能伪造计划。",
+        "PASS 意图命中 jobsearch（实际 jobsearch）",
+        "PASS jobsearch 被拒绝：jobsearch 目前只有文档/旧脚本，没有 runtime capability；必须先迁移。",
+        "PASS 普通请求 domain=generic（实际 generic）",
+        "PASS generic 请求不创建工作流",
+        "PASS 管理动作识别为 manage（实际 manage）",
+        "PASS test_ksk_intent: 意图识别/9 步视频 DAG/缺库拒绝/未迁移域拒绝/generic 不误触发"
+      ]
+    },
+    {
+      "suite": "test_ksk_router.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.6,
+      "tail": [
+        "PASS test_ksk_router: probe/http/usage/cost/cache/vision-guard/local/budget/no-secret"
+      ]
+    },
+    {
+      "suite": "test_ksk_plugin_manager.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.1,
+      "tail": [
+        "PASS test_ksk_plugin_manager: 12 catalog entries, permission gate/dry-run/config-candidate/system-refusal/lock/health"
+      ]
+    },
+    {
+      "suite": "test_ksk_video_director.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.0,
+      "tail": [
+        "PASS test_ksk_video_director: 8 segments, editorial 92.9/100, EDL/continuity/ASR/duplicate gates"
+      ]
+    },
+    {
+      "suite": "test_ksk_mcp.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.2,
+      "tail": [
+        "PASS test_ksk_mcp: initialize/tools-list/doctor/capabilities/plan/status/ping/error"
+      ]
+    },
+    {
+      "suite": "test_ksk_mcp_video.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 7.4,
+      "tail": [
+        "    \"video_ingest\": \"SUCCEEDED\",",
+        "    \"video_story\": \"SUCCEEDED\",",
+        "    \"video_select\": \"SUCCEEDED\",",
+        "    \"video_storyboard\": \"SUCCEEDED\",",
+        "    \"video_rough\": \"SUCCEEDED\",",
+        "    \"video_final\": \"SUCCEEDED\",",
+        "    \"video_technical_qc\": \"SUCCEEDED\",",
+        "    \"video_editorial_qc\": \"SUCCEEDED\",",
+        "    \"video_package\": \"SUCCEEDED\"",
+        "  }",
+        "}",
+        "PASS test_ksk_mcp_video: real tools/call ksk_video_produce -> SUCCEEDED"
+      ]
+    },
+    {
+      "suite": "test_ksk_video_e2e.py",
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 28.0,
+      "tail": [
+        "    \"workflow_id\": \"wf_20261210235322_56dd5f0c\",",
+        "    \"video\": \"/tmp/tmpm6mjwo0f/workspaces/wf_20261210235322_56dd5f0c/06_final/final.mp4\",",
+        "    \"technical\": \"PASS\",",
+        "    \"editorial\": 92.7,",
+        "    \"editorial_verdict\": \"PASS\",",
+        "    \"segments\": 6,",
+        "    \"beats\": 6,",
+        "    \"rough_attempts\": 1,",
+        "    \"bytes\": 7422655",
+        "  }",
+        "]",
+        "PASS test_ksk_video_e2e: 3/3 cases, technical PASS, editorial >=80, delivery approved"
+      ]
+    }
+  ]
+}

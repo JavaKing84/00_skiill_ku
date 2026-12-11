@@ -4,8 +4,8 @@
 > 定位：不再是一本给模型读的操作手册，而是一个可以被 Trae / MCP 客户端直接调用的**插件运行时**：
 > 能力注册 → 意图识别 → DAG 调度 → 任务状态 → 插件管理 → 模型路由 → 视频导演 → 双重 QC。
 
-**产品范围（2.4 起）**：Crawler · Video Agent · Design Agent · TechRadar Agent。
-求职/招聘（`02_jobsearch`、`07_bossauto`）已从默认注册表移除；历史文件保留，不再开发。
+**产品范围（2.5 起）**：`01_crawler` · `02_video` · `03_design` · `04_techradar`，四个 Agent 连续编号。
+求职/招聘相关 Agent 与 `_interview_prep` 已从工作区删除，仅保留 Git 历史。
 `05_school` 经全仓与 Git 历史核查确认缺失，未编造。
 
 ---
@@ -29,7 +29,7 @@
 | 插件健康/依赖/权限/冲突/锁定 | `scripts/ksk plugins ...` | 已实测 |
 | 模型路由/费用/缓存/预算/降级 | `ksk_platform/router.py` | 本地假 provider 实测；真实 DeepSeek 需配置密钥 |
 | 爬虫正文抽取兼容接入 | `crawler.extract_article` | 本地 HTML 实测 |
-| 技术情报检索 | `techradar.query` | **BLOCKED**：克隆缺少 `06_techradar/data/techradar.db` |
+| 技术情报检索 | `techradar.query` | **BLOCKED**：克隆缺少 `04_techradar/data/techradar.db` |
 | 花叔 Design 技能包校验 | `design.huashu_status` | 已实测：276 文件哈希、v3.4.2、MIT |
 | 页面渲染与视觉事实检查 | `design.huashu_render_check` | 已实测：Chrome 截图 + 结构/空白/字号检查 |
 
@@ -47,6 +47,7 @@ bash scripts/install.sh
 
 # 2) 环境/注册表/插件/模型状态
 scripts/ksk doctor
+scripts/ksk agents
 scripts/ksk capabilities --domain video
 
 # 3) 生成 Trae MCP 配置（先只写候选；--apply 会备份并合并 ~/.trae-cn/mcp.json）
@@ -57,7 +58,10 @@ scripts/ksk install-trae --apply
 scripts/ksk video produce "制作30秒竖屏科技产品宣传片，突出快和省" \
   --materials a.mp4 b.mp4 c.mp4 --duration 30 --aspect 9:16 --video-type promo
 
-# 5) 查状态/恢复
+# 5) 跨 Agent：抓取网页 → Design 生成简报并做浏览器检查
+scripts/ksk run "抓取并生成网页简报" --file page.html
+
+# 6) 查状态/恢复
 scripts/ksk status --workflow <id>
 scripts/ksk resume <id> --retry-failed
 ```
@@ -129,7 +133,7 @@ Editorial 100 分制：叙事逻辑 25 / 镜头相关性 20 / 连续性 20 / 节
 自动评分不是人类审美判断，交付前必须人工看片。
 
 真实对比：同一 30s 素材，旧式文件名等长拼接 46.0 分 / 0 节点；导演链路 93.0 分 / 7 节点。
-见 [`AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md`](./AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md)。
+见 [`_reports/archive/VIDEO_BEFORE_AFTER.md`](./_reports/archive/VIDEO_BEFORE_AFTER.md)。
 
 ### 4.1 插件、模型与看板（2.2）
 
@@ -140,8 +144,8 @@ ksk models --probe              # 模型路由与探测（不打印密钥）
 ```
 
 第三方能力只需 `ksk_plugins/<id>/plugin.yaml` + `plugin.py`，无需修改调度核心；
-详见 `DELIVERY/PLUGIN_SDK.md`。学院模型通过 `KSK_QWEN_PRIMARY_*` /
-`KSK_QWEN_FALLBACK_*` 环境变量接入，主备切换与超时降级见 `DELIVERY/MODEL_ROUTING.md`。
+详见 `_reports/delivery/PLUGIN_SDK.md`。学院模型通过 `KSK_QWEN_PRIMARY_*` /
+`KSK_QWEN_FALLBACK_*` 环境变量接入，主备切换与超时降级见 `_reports/delivery/MODEL_ROUTING.md`。
 可选任务失败记为 `SKIPPED`，工作流降为 `PARTIAL_SUCCESS`，不会伪装成全成功。
 
 ### 4.2 Coding Agent 与沙箱（Phase 2）
@@ -168,26 +172,29 @@ ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK
 | `ksk_platform/video/` | 素材理解、Story、选镜、连续性、Storyboard/EDL、粗剪、Editorial QC |
 | `scripts/` | `ksk` CLI、`ksk-mcp`、安装/更新/卸载/健康检查 |
 | `mcp/` | MCP manifest 与 Trae 配置模板 |
-| `03_video/` | 既有视频脚本、aitoearn 文档、素材/BGM 许可 |
-| `01_crawler/` | 爬虫协议与脚本（兼容接入） |
-| `06_techradar/` | 技术情报脚本；数据库需本地恢复 |
-| `07_bossauto/` | BOSS 投递（Windows/Node，未纳入本轮运行时） |
-| `tests/` | 平台单元测试、MCP 协议测试、3 类视频 E2E、前后对比 |
-| `AUDIT_REPORTS/` | 升级前审计、插件核查、前后对比、最终报告 |
+| `01_crawler/` | Crawler Agent：爬虫协议、适配器与 `crawler.extract_article` |
+| `02_video/` | Video Agent：导演链、素材、授权、发布全量资产 |
+| `03_design/` | Design Agent：huashu-design v3.4.2 原样资产 + 渲染检查 Runtime |
+| `04_techradar/` | TechRadar Agent：采集脚本与情报库（数据库需本地初始化） |
+| `adapters/` | 公共适配层（Trae / Workbuddy / Loomi / Claude Code / Generic） |
+| `ksk_plugins/` | 插件集成与扩展 |
+| `config/agents.yaml` | 四大 Agent 拓扑清单（目录、SKILL、runtime 前缀） |
+| `docs/ARCHITECTURE.md` | 平台与四个 Agent 的边界、跨 Agent DAG、数据路径 |
+| `tests/` | 平台单元测试、四 Agent 测试、MCP 协议、视频 E2E |
+| `_reports/` | 审计、迁移与测试报告 |
 | `_shared/` | skillkit 共享底座（旧脚本仍使用） |
 
-> `04_design/`、`05_school/` 不在当前克隆中；README 旧版把它们列为已存在是过期信息。
-> 相关能力在注册表中标记 BLOCKED，不伪造 PASS。
+> `05_school/` 不存在，相关能力未注册，不伪造 PASS。
 
 ---
 
 ## 6. 测试与证据
 
 ```bash
-# 全量（旧 13 套 + 2.0 平台/视频）
+# 全量（旧套件 + 平台/四 Agent/视频）
 .venv/bin/python tests/run_all.py
-# 2026-12-10 实测：PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0
-# 报告：_reports/TEST_REPORT_20261210_235244.md
+# 2026-12-11 实测：PASS 34 / PENDING 0 / BLOCKED 7 / FAIL 0
+# 报告：_reports/FINAL_TEST_REPORT.md、_reports/TEST_REPORT_20261211_181620.md
 # BLOCKED = 缺本地 techradar.db 或未安装客户端壳/规则，未执行断言，不冒充 PASS
 
 # 平台层
@@ -198,6 +205,9 @@ ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK
 .venv/bin/python tests/test_ksk_router.py
 .venv/bin/python tests/test_ksk_plugin_manager.py
 .venv/bin/python tests/test_ksk_video_director.py
+.venv/bin/python tests/test_ksk_agents.py
+.venv/bin/python tests/test_ksk_cross_agent.py
+.venv/bin/python tests/test_ksk_design.py
 
 # 真实 MCP
 .venv/bin/python tests/test_ksk_mcp.py
@@ -221,7 +231,7 @@ sidecar 只标注 `license_status=owned` 与测试标签，不作为视觉分析
 | 人物访谈故事 | `wf_20261210234811_4529f6d2` | 29.821s | 9/7 | PASS | 92.3 | 是 |
 | 叙事短片 | `wf_20261210234830_a6f429ae` | 30.021s | 8/6 | PASS | 92.4 | 是 |
 
-证据：`AUDIT_REPORTS/ACCEPTANCE_20261210.json`、`AUDIT_REPORTS/ACCEPTANCE_VERIFY_20261210.json`。
+证据：`_reports/archive/ACCEPTANCE_20261210.json`、`_reports/archive/ACCEPTANCE_VERIFY_20261210.json`。
 成片、联系表、Story Brief、Storyboard、EDL、双层 QC 均在 `.ksk/workspaces/<workflow_id>/`。
 
 ---
@@ -242,6 +252,6 @@ sidecar 只标注 `license_status=owned` 与测试标签，不作为视觉分析
 - [INSTALLATION_GUIDE.md](./INSTALLATION_GUIDE.md) — 新机器安装与 Trae 接入
 - [VERIFICATION_RULES.md](./VERIFICATION_RULES.md) — 验收语义与证据规则
 - [CHANGELOG.md](./CHANGELOG.md) — 2.0 变更
-- [AUDIT_REPORTS/PLUGIN_PLATFORM_AUDIT.md](./AUDIT_REPORTS/PLUGIN_PLATFORM_AUDIT.md) — 升级前审计
-- [AUDIT_REPORTS/PLUGIN_RESEARCH.md](./AUDIT_REPORTS/PLUGIN_RESEARCH.md) — 外部插件与 DSH 核查
-- [AUDIT_REPORTS/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md](./AUDIT_REPORTS/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md) — 最终交付报告
+- [_reports/archive/PLUGIN_PLATFORM_AUDIT.md](./_reports/archive/PLUGIN_PLATFORM_AUDIT.md) — 升级前审计
+- [_reports/archive/PLUGIN_RESEARCH.md](./_reports/archive/PLUGIN_RESEARCH.md) — 外部插件与 DSH 核查
+- [_reports/archive/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md](./_reports/archive/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md) — 最终交付报告

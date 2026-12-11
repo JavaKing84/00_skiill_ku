@@ -20,11 +20,11 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from _preconditions import require_techradar_db  # noqa: E402
-REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
+REAL_DB = ROOT / "04_techradar" / "data" / "techradar.db"
 # 默认隔离：真实库只读复制到临时目录后所有写入都落在副本上
 ALLOW_REAL_DB = "--allow-real-db" in sys.argv
 DB = REAL_DB  # main() 中会被替换为临时副本
-SCRIPTS = ROOT / "06_techradar" / "scripts"
+SCRIPTS = ROOT / "04_techradar" / "scripts"
 BASE = "https://radar.zichuanlan.top"
 MARKER = "zcl_test_synthetic_marker"
 

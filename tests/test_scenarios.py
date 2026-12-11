@@ -27,7 +27,7 @@ from skillkit.inteldb import IntelDB  # noqa: E402
 from skillkit.manifest import CollectionManifest, CollectionRecord  # noqa: E402
 from skillkit.policy import CrawlPolicy  # noqa: E402
 
-REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
+REAL_DB = ROOT / "04_techradar" / "data" / "techradar.db"
 failures: list[str] = []
 
 
@@ -110,7 +110,7 @@ def main() -> int:
                   and row["url"] == url and row["canonical_key"],
                   f"A6 溯源完整：origin={row['origin_source']} agg={row['aggregator']} url 保持原样")
 
-        q = subprocess.run([sys.executable, str(ROOT / "06_techradar" / "scripts" / "radar_query.py"),
+        q = subprocess.run([sys.executable, str(ROOT / "04_techradar" / "scripts" / "radar_query.py"),
                             "--db", str(db), "--text", "vision language action", "--limit", "5"],
                            capture_output=True, text=True, cwd=str(ROOT), timeout=300)
         check(q.returncode == 0 and "hits=" in q.stdout and "hits=0" not in q.stdout,
@@ -118,7 +118,7 @@ def main() -> int:
         httpd.shutdown()
 
         # ================= 场景 B：TechRadar → 视频 =================
-        topic = subprocess.run([sys.executable, str(ROOT / "06_techradar" / "scripts" / "radar_query.py"),
+        topic = subprocess.run([sys.executable, str(ROOT / "04_techradar" / "scripts" / "radar_query.py"),
                                 "--db", str(REAL_DB), "--scenario", "ai-robot", "--limit", "5"],
                                capture_output=True, text=True, cwd=str(ROOT), timeout=300)
         check(topic.returncode == 0 and "hits=" in topic.stdout,
@@ -136,14 +136,14 @@ def main() -> int:
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(clip)],
                        capture_output=True, text=True, timeout=300)
         ana = tdp / "analysis"
-        pa = subprocess.run([sys.executable, str(ROOT / "03_video" / "scripts" / "reference_analyze.py"),
+        pa = subprocess.run([sys.executable, str(ROOT / "02_video" / "scripts" / "reference_analyze.py"),
                              "--video", str(clip), "--out", str(ana)],
                             capture_output=True, text=True, cwd=str(ROOT), timeout=600)
         check(pa.returncode == 0 and (ana / "reference_style.json").exists(),
               f"B3 参考分析产出 {pa.stdout.strip().splitlines()[0] if pa.stdout else ''}")
 
         out = tdp / "final.mp4"
-        pr = subprocess.run([sys.executable, str(ROOT / "03_video" / "scripts" / "render.py"),
+        pr = subprocess.run([sys.executable, str(ROOT / "02_video" / "scripts" / "render.py"),
                              "--inputs", str(clip), "--out", str(out), "--aspect", "9:16",
                              "--subtitle", (needs[0]["topic"][:20] if needs else "科技情报"), "--qc"],
                             capture_output=True, text=True, cwd=str(ROOT), timeout=900)
@@ -151,7 +151,7 @@ def main() -> int:
               f"B4 渲染出片并自动 QC：exit={pr.returncode}")
 
         prev = tdp / "publish_preview.md"
-        pp = subprocess.run([sys.executable, str(ROOT / "03_video" / "scripts" / "publish_preview.py"),
+        pp = subprocess.run([sys.executable, str(ROOT / "02_video" / "scripts" / "publish_preview.py"),
                              "--video", str(out), "--platform", "douyin", "--account", "13800001234",
                              "--title", (needs[0]["topic"][:24] if needs else "t"),
                              "--tags", "机器人,AI", "--out", str(prev)],

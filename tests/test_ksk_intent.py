@@ -74,7 +74,7 @@ def main() -> int:
         check("techradar.query" in str(exc), f"techradar 计划被注册表拒绝：{exc}")
 
     # 4) design 已恢复：缺 html 显式拒绝，给 html_content 则生成两步 DAG；
-    #    jobsearch 未迁移，必须显式拒绝。
+    #    求职域已退出产品范围，不再有 domain 与计划。
     di = detect_intent("做一份产品 PPT")
     check(di["domain"] == "design", f"意图命中 design（实际 {di['domain']}）")
     try:
@@ -88,12 +88,13 @@ def main() -> int:
           f"design 计划为校验→渲染两步（实际 {[t['task_id'] for t in dp['tasks']]}）")
 
     ji = detect_intent("帮我优化简历并投递岗位")
-    check(ji["domain"] == "jobsearch", f"意图命中 jobsearch（实际 {ji['domain']}）")
+    check(ji["domain"] not in ("jobsearch", "boss"),
+          f"求职域已退出产品范围，不再被识别（实际 {ji['domain']}）")
     try:
         build_plan(ji, {}, orch.registry)
         check(False, "jobsearch 不应生成计划")
     except ValueError as exc:
-        check("没有 runtime capability" in str(exc), f"jobsearch 被拒绝：{exc}")
+        check("无法为 domain" in str(exc), f"求职请求不生成计划：{exc}")
 
     # 5) 普通请求不误触发工作流
     gi = detect_intent("翻译这段普通文本")

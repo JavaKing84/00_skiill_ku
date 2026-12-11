@@ -21,7 +21,7 @@ DB_PATH = Path(os.environ.get("KSK_DB", RUNTIME_DIR / "ksk.db"))
 REGISTRY_PATH = Path(os.environ.get("KSK_REGISTRY", ROOT / "CAPABILITY_REGISTRY.yaml"))
 MODEL_CONFIG_PATH = Path(os.environ.get("KSK_MODEL_CONFIG", PACKAGE_DIR / "config" / "models.yaml"))
 PLUGIN_CATALOG_PATH = Path(os.environ.get("KSK_PLUGIN_CATALOG", PACKAGE_DIR / "config" / "plugins.yaml"))
-VIDEO_SCRIPTS = ROOT / "03_video" / "scripts"
+VIDEO_SCRIPTS = ROOT / "02_video" / "scripts"
 
 
 def ensure_runtime_dirs() -> None:

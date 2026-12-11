@@ -1,0 +1,17 @@
+# 02_video — verified on Ubuntu 24.04 / Python 3.12.3 (2026-12-09)
+# The platform reuses these packages; install from the repo root:
+#   .venv/bin/pip install -r requirements.txt
+numpy==2.5.5
+Pillow==12.3.0
+opencv-python-headless==4.14.0.94
+scenedetect==0.6.7.1
+imageio-ffmpeg==0.6.0
+av==19.0.2
+
+# External tools: ffmpeg + ffprobe (full build; Trae's bundled ffmpeg is a
+# stripped build without mjpeg/volume/setpts, so the runtime prefers
+# imageio-ffmpeg's full binary and uses the bundled ffprobe only for probing).
+#
+# Optional, explicit approval required:
+# onnxruntime      # YuNet face detection for person_scan.py
+# faster-whisper   # word-level ASR for speech-cut continuity

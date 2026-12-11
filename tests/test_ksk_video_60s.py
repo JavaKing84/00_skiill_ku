@@ -129,7 +129,7 @@ def main() -> int:
         "license_counts": ingest["summary"]["license_counts"],
         "workspace": str(orch.store.db_path.parent),
     }
-    out = ROOT / "AUDIT_REPORTS" / "VIDEO_60S_RUN.json"
+    out = ROOT / "_reports" / "archive" / "VIDEO_60S_RUN.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"RECORD: {out}")

@@ -3,7 +3,7 @@
 ## 1. 技能发现
 
 - Trae CN 技能目录：`~/.trae-cn/skills/<name>/SKILL.md`，按 frontmatter `name`/`description` 触发。
-- 库内 `skills/` 是标准入口；`03_video/SKILL.md` 是 canonical 规则。
+- 库内 `skills/` 是标准入口；`02_video/SKILL.md` 是 canonical 规则。
 - 2.0 起，视频/任务/能力优先通过 **MCP 工具**调用，不再依赖模型手工读几十个 SKILL.md。
 
 ## 2. MCP Server（本仓库实现）

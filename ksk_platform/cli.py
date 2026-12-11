@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("doctor", help="environment + registry + plugin health")
     p_caps = sub.add_parser("capabilities", help="list capabilities")
     p_caps.add_argument("--domain", default="")
+    sub.add_parser("agents", help="four-agent topology and runtime health")
 
     for name in ("plan", "run"):
         p = sub.add_parser(name, help=f"{name} a goal")
@@ -162,6 +163,11 @@ def main(argv: list[str] | None = None) -> int:
             caps = [c for c in caps if c.get("domain") == a.domain]
         _print({"count": len(caps), "capabilities": caps})
         return 0
+    if a.cmd == "agents":
+        from .agents import discover
+        report = discover(orch.registry)
+        _print(report)
+        return 0 if report["ok"] else 1
     if a.cmd == "plan":
         _print(orch.plan(a.goal, _inputs(a)))
         return 0

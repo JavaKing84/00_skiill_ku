@@ -1,0 +1,27 @@
+# 四大 Agent 拓扑清单（唯一目录标准：01-04 连续编号）
+version: "2.5"
+agents:
+  - id: "01"
+    name: crawler
+    domain: crawler
+    directory: 01_crawler
+    skill: 01_crawler/SKILL.md
+    runtime_prefix: "crawler."
+  - id: "02"
+    name: video
+    domain: video
+    directory: 02_video
+    skill: 02_video/SKILL.md
+    runtime_prefix: "video."
+  - id: "03"
+    name: design
+    domain: design
+    directory: 03_design
+    skill: 03_design/huashu-design/SKILL.md
+    runtime_prefix: "design."
+  - id: "04"
+    name: techradar
+    domain: techradar
+    directory: 04_techradar
+    skill: 04_techradar/SKILL.md
+    runtime_prefix: "techradar."

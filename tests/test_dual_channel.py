@@ -25,8 +25,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 from skillkit.inteldb import IntelDB  # noqa: E402
 from _preconditions import require_techradar_db  # noqa: E402
 
-REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
-SCRIPTS = ROOT / "06_techradar" / "scripts"
+REAL_DB = ROOT / "04_techradar" / "data" / "techradar.db"
+SCRIPTS = ROOT / "04_techradar" / "scripts"
 SUITE = SCRIPTS / "collect_public_suite.py"
 FOLO = SCRIPTS / "collect_folo.py"
 REDDIT = SCRIPTS / "collect_reddit.py"

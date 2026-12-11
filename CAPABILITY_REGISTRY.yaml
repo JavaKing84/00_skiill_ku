@@ -106,7 +106,7 @@ capabilities:
 - id: C03
   name: 素材下载与验证
   description: 带退避限速下载，PIL/ffprobe 解码验证，写 assets_manifest.json
-  preferred_impl: 03_video/scripts/verify_asset.py
+  preferred_impl: 02_video/scripts/verify_asset.py
   alternatives:
   - material_crawler.py（Trae 素材技能内置，多源聚合）
   depends_on:
@@ -154,7 +154,7 @@ capabilities:
 - id: C04
   name: 参考视频逆向分析
   description: ffprobe+场景检测+抽帧，输出 timeline CSV 与 reference_style.json
-  preferred_impl: 03_video/scripts/reference_analyze.py
+  preferred_impl: 02_video/scripts/reference_analyze.py
   alternatives:
   - aitoearn byted-mediakit-media-understand（云端，需 MCP）
   depends_on:
@@ -201,7 +201,7 @@ capabilities:
 - id: C05
   name: 本地确定性视频渲染与质检
   description: ffmpeg 渲染 + 多维度 QC（黑屏/音量/画幅/抽帧），退出码之外的门禁
-  preferred_impl: ffmpeg 9.0.2 + 03_video/scripts/video_qc.py
+  preferred_impl: ffmpeg 9.0.2 + 02_video/scripts/video_qc.py
   alternatives:
   - Remotion(程序化模板，待评估)
   - CloudEdit(云端，需 aitoearn MCP)
@@ -250,7 +250,7 @@ capabilities:
 - id: C06
   name: 多平台发布（dry-run 边界内）
   description: 生成脱敏发布预览；真实发布需逐次人工批准
-  preferred_impl: 03_video/scripts/publish_preview.py（dry-run）
+  preferred_impl: 02_video/scripts/publish_preview.py（dry-run）
   alternatives:
   - aitoearn-cn MCP channel-publish（批准后正式发布）
   depends_on:
@@ -395,7 +395,7 @@ capabilities:
 - id: C09
   name: 公开源情报采集与情报库
   description: HN/GitHub 公开 API 采集，SQLite 去重、读取状态、分析台账
-  preferred_impl: 06_techradar/scripts/collect_public.py + skillkit/inteldb.py
+  preferred_impl: 04_techradar/scripts/collect_public.py + skillkit/inteldb.py
   alternatives:
   - WebSearch 手工整理（无持久化，不推荐）
   depends_on:
@@ -585,7 +585,7 @@ capabilities:
 - id: C13
   name: 二级聚合情报源（资源雷达 radar.zichuanlan.top）
   description: 聚合 112 个上游源（LINUX DO/NodeSeek/V2EX/Telegram/RSS/GitHub 清单等）的二级雷达，补充用户未订阅的新技术与新项目
-  preferred_impl: 06_techradar/scripts/collect_zcl.py（公开只读 API：/health /api/items
+  preferred_impl: 04_techradar/scripts/collect_zcl.py（公开只读 API：/health /api/items
     /api/items/{id} /api/rss）
   alternatives:
   - /api/rss 订阅（dc:source 含上游源）
@@ -636,7 +636,7 @@ capabilities:
 - id: C14
   name: 情报持续采集与数据库生命周期管理
   description: 四类周期任务（日/周/月/季）+ 价值动态评分 + 分档保留策略 + 备份/删除日志/恢复 + 任务注册表，独立于 AI 对话运行
-  preferred_impl: 06_techradar/scripts/lifecycle_run.py + scheduler.py + _shared/skillkit/lifecycle.py
+  preferred_impl: 04_techradar/scripts/lifecycle_run.py + scheduler.py + _shared/skillkit/lifecycle.py
   alternatives:
   - cron（Linux/macOS）
   - 手动执行 lifecycle_run.py 各 job
@@ -646,11 +646,11 @@ capabilities:
   - cli
   - api
   install_steps:
-  - python 06_techradar/scripts/scheduler.py --action status（先检查，避免重复）
-  - python 06_techradar/scripts/scheduler.py --action install（幂等创建/同步）
-  - python 06_techradar/scripts/scheduler.py --action trigger-test（首次触发验证）
+  - python 04_techradar/scripts/scheduler.py --action status（先检查，避免重复）
+  - python 04_techradar/scripts/scheduler.py --action install（幂等创建/同步）
+  - python 04_techradar/scripts/scheduler.py --action trigger-test（首次触发验证）
   config_requirements:
-  - 06_techradar/data/lifecycle_config.json（apply_purge 默认 false）
+  - 04_techradar/data/lifecycle_config.json（apply_purge 默认 false）
   verify_steps: &id014
   - python tests/test_lifecycle.py（36 项断言：策略/保护/观察期/降采样/删除日志/恢复/完整性/CLI）
   - job_runs 新记录含开始结束时间、采集/入库/去重/失败/清理数量与状态
@@ -689,7 +689,7 @@ capabilities:
 - id: C15
   name: 情报检索增强（FTS5 全文 / 时间 / 标签 / 来源 / 关联）
   description: 在既有 SQLite 上增量实现 FTS5 全文索引与多条件组合查询，LIKE 自动降级，索引未回填时自愈
-  preferred_impl: _shared/skillkit/search.py + 06_techradar/scripts/radar_query.py
+  preferred_impl: _shared/skillkit/search.py + 04_techradar/scripts/radar_query.py
   alternatives:
   - 纯 LIKE 查询（旧行为，仍可用）
   depends_on:
@@ -737,7 +737,7 @@ capabilities:
 - id: C16
   name: 视频基础渲染（跨客户端最小渲染）
   description: 多段拼接 + 画幅转换 + 字幕 + 可选授权 BGM + loudnorm + 导出 + 自动 QC
-  preferred_impl: 03_video/scripts/render.py
+  preferred_impl: 02_video/scripts/render.py
   alternatives:
   - aitoearn（Trae 内满血剪辑执行）
   depends_on:
@@ -748,7 +748,7 @@ capabilities:
   install_steps:
   - 无需安装；依赖 ffmpeg/libx264/aac/drawtext/中文字体
   config_requirements:
-  - 03_video/assets/BGM_LICENSES.json（未登记 BGM 一律拒绝）
+  - 02_video/assets/BGM_LICENSES.json（未登记 BGM 一律拒绝）
   verify_steps: &id016
   - python tests/test_remediation.py（渲染产出/画幅/QC/授权闸门 4 项断言）
   limits: 只做基础项，复杂混剪仍以 aitoearn 为准；缺编码器/字体/授权 BGM 时明确 BLOCKED
@@ -787,7 +787,7 @@ capabilities:
   name: 双通道技术情报采集（公开 + 认证）
   description: 通道 A 零凭证公开采集（HN/GitHub/HF/arXiv/官方博客 RSS/资源雷达），通道 B 认证采集（Folo Cookie、Reddit
     OAuth），统一入库与 FTS5 检索、互不阻塞
-  preferred_impl: 06_techradar/scripts/collect_public_suite.py + collect_folo.py +
+  preferred_impl: 04_techradar/scripts/collect_public_suite.py + collect_folo.py +
     collect_reddit.py + _shared/skillkit/{pipeline,sources,http}.py
   alternatives:
   - 各采集器单独调用（仍走同一管线）
@@ -838,7 +838,7 @@ capabilities:
   name: 按需深度阅读与溯源校验
   description: title_scanned→content_fetched→content_read→analyzed 四级真实推进；入库前 URL/origin
     校验与隔离区；robots 合规
-  preferred_impl: 06_techradar/scripts/radar_read.py + _shared/skillkit/provenance.py
+  preferred_impl: 04_techradar/scripts/radar_read.py + _shared/skillkit/provenance.py
   alternatives:
   - 人工编辑 read_state（不推荐，无处理日志）
   depends_on:
@@ -887,7 +887,7 @@ capabilities:
   name: 黑客与安全技术情报采集
   description: 12 个全球头部黑客/安全媒体 RSS + GitHub Security Advisories（GHSA/CVE/CVSS）+ CISA
     KEV 在野利用目录，零凭证直采入本地情报库
-  preferred_impl: 06_techradar/scripts/public_sources.py（sec_rss / sec_restricted
+  preferred_impl: 04_techradar/scripts/public_sources.py（sec_rss / sec_restricted
     / github_advisories / cisa_kev）
   alternatives:
   - Camoufox / headless=False 真指纹浏览器（The Record、Packet Storm）
@@ -900,7 +900,7 @@ capabilities:
   install_steps: []
   config_requirements: []
   verify_steps: &id019
-  - python 06_techradar/scripts/collect_public_suite.py --only sec_rss
+  - python 04_techradar/scripts/collect_public_suite.py --only sec_rss
   - sec_restricted
   - github_advisories
   - cisa_kev --limit 10（sec_restricted 三级回退：16 条/10.6s，通道 impersonate 8 + browser
@@ -943,7 +943,7 @@ capabilities:
   name: 情报正文回源抓取
   description: RSS/API 只给标题与摘要（实测均值 254 字符），本能力把条目回源抓成完整正文并落 article_bodies，供 FTS
     检索与技术细节引用
-  preferred_impl: 06_techradar/scripts/fetch_bodies.py
+  preferred_impl: 04_techradar/scripts/fetch_bodies.py
   alternatives:
   - Resource Radar /api/items/<id> 的 content 字段（仅覆盖其上游）
   - WebSearch 摘要（不可持久化，不用）
@@ -958,7 +958,7 @@ capabilities:
   config_requirements:
   - SKILLKIT_BROWSER_EXE（可选，默认 D:/00_skiill_ku/01_crawler/runtime/Playwright/chromium-1243/chrome-win64/chrome.exe）
   verify_steps: &id020
-  - python 06_techradar/scripts/fetch_bodies.py --db 06_techradar/data/techradar.db
+  - python 04_techradar/scripts/fetch_bodies.py --db 04_techradar/data/techradar.db
     --category security --limit 5（实测 5/5 ok，均值 4362 字符）
   - --stats 查看 status 分布与通道占比
   limits: 付费墙/纯 JS 站会落 too_short 或 blocked，不得据此编造内容；单条 1-9 秒，按限速跑，daily 每轮只补 30 条；正文截断上限
@@ -998,7 +998,7 @@ capabilities:
   name: 视频时长守卫与冻结/静音质检
   description: 三道确定性门禁拦截两类怪片——几秒桥段被拉长、只剪前几秒就收工：EDL 段范围校验、逐段实得时长校验、成片 vs 计划时长偏差校验；QC
     复核时长守卫 + freezedetect 冻结 + silencedetect 静音
-  preferred_impl: 03_video/scripts/montage_edit.py（三道守卫）+ 03_video/scripts/video_qc.py
+  preferred_impl: 02_video/scripts/montage_edit.py（三道守卫）+ 02_video/scripts/video_qc.py
     --plan-json（QC 兜底）
   alternatives:
   - render.py 整段拼接（无裁剪场景）
@@ -1011,10 +1011,10 @@ capabilities:
   install_steps: []
   config_requirements: []
   verify_steps: &id022
-  - python 03_video/scripts/montage_edit.py --edl <edl.json> --out out.mp4（2026-11-21
+  - python 02_video/scripts/montage_edit.py --edl <edl.json> --out out.mp4（2026-11-21
     实测：计划 5.5s 实得 5.52s，guard PASS）
   - 恶意 EDL start=4+dur=8（源 8s）→ BLOCKED 且提示该源最多可用 4.00s（实测）
-  - python 03_video/scripts/video_qc.py --video frozen.mp4 --out qc --plan-duration
+  - python 02_video/scripts/video_qc.py --video frozen.mp4 --out qc --plan-duration
     30 → FAIL（冻结 5s + 时长偏差 25s，实测）
   - 大象45s 成片 QC：45.04s vs 计划 45.0 PASS、1920x1080；固定机位雪原长镜冻结 4.28s 以 --max-freeze 6
     显式声明放行（帧差 0.43-1.30 且源素材同量级，非真死帧）（2026-11-22 实测）
@@ -1054,7 +1054,7 @@ capabilities:
   name: 全分类情报正文回源
   description: RSS 只当检索层，命中后回源爬全文落 article_bodies；daily 生命周期每轮补 security 30 条 + 全分类
     15 条，长尾轮次递补
-  preferred_impl: 06_techradar/scripts/fetch_bodies.py --all（等价 --category ""；PowerShell
+  preferred_impl: 04_techradar/scripts/fetch_bodies.py --all（等价 --category ""；PowerShell
     下务必用 --all）+ lifecycle_run.py run_collectors
   alternatives:
   - 仅读 RSS 摘要（约 254 字，不满足引用需求，禁止只做这一层）
@@ -1066,7 +1066,7 @@ capabilities:
   install_steps: []
   config_requirements: []
   verify_steps: &id023
-  - python 06_techradar/scripts/fetch_bodies.py --db 06_techradar/data/techradar.db
+  - python 04_techradar/scripts/fetch_bodies.py --db 04_techradar/data/techradar.db
     --category security --limit 5（2026-11-21 实测 5/5 ok，21,536 字，通道 http）
   - --stats 查看进度：库内 119 篇 ok / 均值 7,536 字（RSS 摘要的 30 倍）
   limits: 付费墙/纯 JS 站落 too_short/blocked 不编造；单条 1-9s 限速；Playwright 通道依赖 chromium-1243
@@ -1155,7 +1155,7 @@ capabilities:
   name: 静音检测与无音轨告警
   description: silencedetect 是音频滤镜，必须走 -af（此前误用 -vf 导致静音段永远检测为空）；montage_edit 在"素材无音轨且无
     BGM"时输出 audio_source=silence 并告警
-  preferred_impl: 03_video/scripts/video_qc.py（silencedetect）+ montage_edit.py（audio_source）
+  preferred_impl: 02_video/scripts/video_qc.py（silencedetect）+ montage_edit.py（audio_source）
   alternatives:
   - 只看 volumedetect 峰值（会漏掉"有声但长时间静音"的片子）
   depends_on:
@@ -1173,7 +1173,7 @@ capabilities:
   - 音频门禁参数备注：能量空档三级分类（<0.8s 自然停顿忽略 / 0.8–1.5s 疑似吃字 warn / >1.5s 吃字 block）由 audio_skill.audio_diagnose
     承载；侧链 ducking 达标线 6dB（is_mix=True 实测 ducking_db ≤ -6dB，不达标自动加强重混）由 montage_edit.measure_duck
     闭环；大象45s 实测压低 7.0dB PASS
-  limits: 静音阈值默认 -50dB / 6s；BGM 必须登记在 03_video/assets/BGM_LICENSES.json，未登记不得混入
+  limits: 静音阈值默认 -50dB / 6s；BGM 必须登记在 02_video/assets/BGM_LICENSES.json，未登记不得混入
   supported_clients:
   - trae
   - workbuddy
@@ -1932,7 +1932,7 @@ capabilities:
     evidence: 93.5 / 93.7 / 92.7, delivery approved
     verified_at: '2026-12-10'
     host: Ubuntu 24.04 / Python 3.12.3
-    before_after: '_reports/VIDEO_BEFORE_AFTER.md / AUDIT_REPORTS/VIDEO_BEFORE_AFTER.md:
+    before_after: '_reports/VIDEO_BEFORE_AFTER.md / _reports/archive/VIDEO_BEFORE_AFTER.md:
       46.0 -> 93.0'
   status_note: verified on this Linux host by the cited test/run
 - id: video.package
@@ -2264,7 +2264,7 @@ capabilities:
   name: 本地情报检索（兼容接入）
   domain: techradar
   description: 通过 subprocess 调用既有 radar_query.py
-  entrypoint: subprocess:06_techradar/scripts/radar_query.py
+  entrypoint: subprocess:04_techradar/scripts/radar_query.py
   input_schema:
     text: string
     limit: integer
@@ -2283,7 +2283,7 @@ capabilities:
   fallback: []
   health_check:
     type: file
-    path: 06_techradar/data/techradar.db
+    path: 04_techradar/data/techradar.db
   acceptance_tests: &id045
   - tests/test_techradar.py
   status: BLOCKED
@@ -2292,7 +2292,7 @@ capabilities:
   tags:
   - techradar
   notes: 本机克隆缺少 techradar.db（文件未随 git 跟踪），运行时需先恢复数据库
-  preferred_impl: subprocess:06_techradar/scripts/radar_query.py
+  preferred_impl: subprocess:04_techradar/scripts/radar_query.py
   alternatives: []
   depends_on:
   - platform.registry
@@ -2308,7 +2308,7 @@ capabilities:
   - '{python}'
   - '{entrypoint}'
   - --db
-  - 06_techradar/data/techradar.db
+  - 04_techradar/data/techradar.db
   - --text
   - '{input.text}'
   - --limit
@@ -2325,13 +2325,13 @@ capabilities:
 - id: design.huashu_status
   name: 花叔 Design 技能包完整性检查
   domain: design
-  description: 校验 04_design/huashu-design v3.4.2 的文件哈希、SKILL.md 版本与 MIT LICENSE
-  preferred_impl: 04_design/huashu-design（v3.4.2 原样纳管）+ ksk_platform/design.py:verify_bundle
+  description: 校验 03_design/huashu-design v3.4.2 的文件哈希、SKILL.md 版本与 MIT LICENSE
+  preferred_impl: 03_design/huashu-design（v3.4.2 原样纳管）+ ksk_platform/design.py:verify_bundle
   alternatives:
   - 直接运行时从上游重新校验 tag（需要网络，不作为默认）
   - 手工核对 UPSTREAM.json 哈希（不可自动化，不推荐）
   install_steps:
-  - 仓库已纳管 04_design/huashu-design（276 个哈希文件 + UPSTREAM.json）
+  - 仓库已纳管 03_design/huashu-design（276 个哈希文件 + UPSTREAM.json）
   - 媒体/BGM 未纳管；如需演示素材，从上游 tag v3.4.2 补取
   config_requirements:
   - 可选环境变量 KSK_HUASHU_DIR 覆盖默认技能包路径
@@ -2443,3 +2443,217 @@ capabilities:
     host: Ubuntu 24.04 / Python 3.12.3
   limits: 上游 design_lint.py 需要 Playwright，未安装时标记 BLOCKED_OPTIONAL；本能力不判断审美
   notes: ''
+- id: crawler.article_json
+  name: 正文抽取（结构化全文）
+  domain: crawler
+  description: 调用既有 extract_article.py，返回完整正文与元数据，供 Design/Video 下游节点消费
+  preferred_impl: ksk_platform/crawler.py:article_json_cap + 01_crawler/scripts/extract_article.py
+  alternatives:
+  - crawler.extract_article（subprocess 兼容入口，不含完整正文）
+  depends_on:
+  - crawler.extract_article
+  install_steps:
+  - 无需额外安装；使用仓库内 extract_article.py 与 _shared/skillkit
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_cross_agent.py
+  entrypoint: python:ksk_platform.crawler:article_json_cap
+  input_schema:
+    url: string
+    file: string
+    engine: string
+  output_schema:
+    title: string
+    text: string
+    chars: integer
+    engine: string
+  dependencies:
+  - crawler.extract_article
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  timeout: 150
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.crawler
+  acceptance_tests:
+  - tests/test_ksk_cross_agent.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - crawler
+  - article
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 只抓公开页面；登录墙/验证码停止，不绕过
+  notes: 输出完整 text，供 DAG 跨 Agent 传递
+- id: design.brief_render
+  name: 网页简报生成与渲染检查
+  domain: design
+  description: 消费 Crawler 正文生成语义化 HTML 简报，并用真实 Chrome 截图检查
+  preferred_impl: ksk_platform/design.py:brief_render_cap + headless Chrome
+  alternatives:
+  - design.huashu_render_check（只检查已有 HTML，不生成）
+  depends_on:
+  - design.huashu_status
+  install_steps:
+  - 需要 Google Chrome/Chromium；本机 /usr/bin/google-chrome
+  - pip install Pillow（本机 12.3.0）
+  config_requirements: []
+  verify_steps:
+  - tests/test_ksk_cross_agent.py
+  entrypoint: python:ksk_platform.design:brief_render_cap
+  input_schema:
+    article: object
+    text: string
+    title: string
+    width: integer
+    height: integer
+    min_body: integer
+  output_schema:
+    verdict: string
+    html: string
+    screenshot: string
+    chars: integer
+  dependencies:
+  - design.huashu_status
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  - subprocess
+  timeout: 180
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.design
+  acceptance_tests:
+  - tests/test_ksk_cross_agent.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - design
+  - brief
+  - cross-agent
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 生成结构化简报，不判断审美；正文来自 Crawler，不编造内容
+  notes: 跨 Agent 示例：01_crawler -> 03_design
+- id: techradar.init_db
+  name: 情报库初始化
+  domain: techradar
+  description: 用 skillkit.inteldb 建库/迁移 schema，并返回真实 integrity_check
+  preferred_impl: ksk_platform/techradar.py:init_db_cap + _shared/skillkit/inteldb.py
+  alternatives:
+  - 手工运行 sqlite3 建表（不推荐，容易与 schema 漂移）
+  depends_on: []
+  install_steps:
+  - 无需安装；标准库 sqlite3
+  config_requirements:
+  - 可选 KSK_TECHRADAR_DB 覆盖默认 04_techradar/data/techradar.db
+  verify_steps:
+  - tests/test_ksk_agents.py
+  entrypoint: python:ksk_platform.techradar:init_db_cap
+  input_schema:
+    db: string
+  output_schema:
+    db: string
+    created: boolean
+    entries: integer
+    integrity: string
+  dependencies: []
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  timeout: 60
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar
+  acceptance_tests:
+  - tests/test_ksk_agents.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - database
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 只建库/迁移，不采集、不伪造数据
+  notes: 数据库文件 *.db 不入库，需本地初始化
+- id: techradar.ingest
+  name: 情报条目持久化
+  domain: techradar
+  description: 把真实来源 URL/标题/摘要写入本地 SQLite，返回 inserted/duplicate 与 entry_id
+  preferred_impl: ksk_platform/techradar.py:ingest_cap + IntelDB.add_entry
+  alternatives:
+  - 04_techradar/scripts/ingest_case_notes.py（批量笔记导入）
+  depends_on:
+  - techradar.init_db
+  install_steps:
+  - 先运行 techradar.init_db（本能力也会自动建 schema）
+  config_requirements:
+  - 可选 KSK_TECHRADAR_DB
+  verify_steps:
+  - tests/test_ksk_agents.py
+  entrypoint: python:ksk_platform.techradar:ingest_cap
+  input_schema:
+    url: string
+    title: string
+    summary: string
+    source: string
+    tags: array
+  output_schema:
+    result: string
+    entry_id: integer
+    entries: integer
+  dependencies:
+  - techradar.init_db
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  timeout: 60
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.techradar
+  acceptance_tests:
+  - tests/test_ksk_agents.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - techradar
+  - ingest
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 调用方必须提供真实 URL；不生成伪情报
+  notes: 真实网络采集脚本仍在 04_techradar/scripts，需配置来源后运行

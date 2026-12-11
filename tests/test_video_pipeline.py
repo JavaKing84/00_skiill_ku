@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / "03_video" / "scripts"
+SCRIPTS = ROOT / "02_video" / "scripts"
 sys.path.insert(0, str(ROOT))
 
 

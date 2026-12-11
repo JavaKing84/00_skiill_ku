@@ -103,16 +103,16 @@
 - 测试日志：`_logs/`（本地生成，git 忽略）。
 - 视频工作流：`.ksk/workspaces/<workflow_id>/`。
 - 任务/模型统计：`.ksk/ksk.db`。
-- 报告：`AUDIT_REPORTS/`（审计、插件核查、前后对比、最终报告）。
-- 验收汇总：`AUDIT_REPORTS/ACCEPTANCE_20261210.json`（3 类 30s 成片 + 产物路径 + QC 分数）。
-- 独立探测：`AUDIT_REPORTS/ACCEPTANCE_VERIFY_20261210.json`（PyAV 复核时长/分辨率/编码/哈希）。
+- 报告：`_reports/archive/`（审计、插件核查、前后对比、最终报告）。
+- 验收汇总：`_reports/archive/ACCEPTANCE_20261210.json`（3 类 30s 成片 + 产物路径 + QC 分数）。
+- 独立探测：`_reports/archive/ACCEPTANCE_VERIFY_20261210.json`（PyAV 复核时长/分辨率/编码/哈希）。
 - 任何 `PASS` 报告必须能指回上述路径之一。
 
 ## 9. 2026-12-10 全量实测
 
 `tests/run_all.py`：**PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0**（报告 `_reports/TEST_REPORT_20261210_235244.md`）。
 
-- BLOCKED 原因：7 套旧测试依赖 `06_techradar/data/techradar.db` 或已安装的客户端壳/规则；
+- BLOCKED 原因：7 套旧测试依赖 `04_techradar/data/techradar.db` 或已安装的客户端壳/规则；
   这些是用户本地数据/安装态，不是仓库代码失败。缺失时测试返回退出码 3，运行器单列为 BLOCKED。
 - PENDING：`test_remediation` 的 `render.py` 字幕渲染需要 drawtext 与中文字体，本机不满足；
   其余断言（FTS/时间/标签/来源/关联/状态机/四周期/BGM 闸门）全部通过。

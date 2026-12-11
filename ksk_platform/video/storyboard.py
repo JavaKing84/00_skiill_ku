@@ -189,7 +189,7 @@ def _snap_cuts_to_beats(segments: list[dict], beat_grid: list[float],
 
 
 def montage_view(edl: dict) -> dict:
-    """The exact JSON shape consumed by 03_video/scripts/montage_edit.py."""
+    """The exact JSON shape consumed by 02_video/scripts/montage_edit.py."""
     return {
         "width": edl["width"], "height": edl["height"], "fps": edl["fps"],
         "grade": edl.get("grade", "none"), "fit": edl.get("fit", "blur_pad"),

@@ -39,9 +39,11 @@
     "skills/video/03-video-pipeline/SKILL.md",
     "skills/crawler/01-crawler/SKILL.md",
     "skills/data/60s-api/SKILL.md",
-    "03_video/SKILL.md",
+    "skills/meta/library-architect/SKILL.md",
+    "02_video/SKILL.md",
     "01_crawler/SKILL.md",
-    "06_techradar/SKILL.md"
+    "03_design/huashu-design/SKILL.md",
+    "04_techradar/SKILL.md"
   ],
   "capabilities": "CAPABILITY_REGISTRY.yaml",
   "dependencies": "requirements.txt",

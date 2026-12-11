@@ -1,6 +1,6 @@
 """Demo capability plugin: text statistics.
 
-Contract (see DELIVERY/PLUGIN_SDK.md):
+Contract (see _reports/delivery/PLUGIN_SDK.md):
     fn(input_data: dict, ctx) -> dict
 
 The plugin never imports scheduler internals; it only uses ``ctx.output_dir`` and

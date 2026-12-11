@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "_shared"))
-sys.path.insert(0, str(ROOT / "06_techradar" / "scripts"))
+sys.path.insert(0, str(ROOT / "04_techradar" / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 from _preconditions import require_techradar_db  # noqa: E402
 
@@ -33,8 +33,8 @@ from skillkit.http import HttpClient  # noqa: E402
 from skillkit.policy import CrawlPolicy  # noqa: E402
 from skillkit.sources import ensure_registry, list_sources  # noqa: E402
 
-REAL_DB = ROOT / "06_techradar" / "data" / "techradar.db"
-SCRIPTS = ROOT / "06_techradar" / "scripts"
+REAL_DB = ROOT / "04_techradar" / "data" / "techradar.db"
+SCRIPTS = ROOT / "04_techradar" / "scripts"
 failures: list[str] = []
 notes: list[str] = []
 skips: list[str] = []
@@ -388,7 +388,8 @@ def main() -> int:
                   "--config", str(cfg), "--report-dir", str(tmp_root / f"rep_{job}"), "--no-collect"])
         check(pj.returncode == 0 and "mode=dry-run" in pj.stdout,
               f"R7 {job} 在副本执行 dry-run（exit={pj.returncode}）")
-    backups = list((ROOT / "_backup" / "lifecycle").glob("*/techradar.db"))
+    runtime_dir = Path(os.environ.get("KSK_RUNTIME_DIR", ROOT / ".ksk"))
+    backups = list((runtime_dir / "backups" / "lifecycle").glob("*/techradar.db"))
     check(bool(backups), f"R7 monthly 备份产物存在（{len(backups)} 个历史备份）")
     if backups:
         b = sqlite3.connect(f"file:{backups[-1]}?mode=ro", uri=True)
@@ -405,7 +406,7 @@ def main() -> int:
                         encoding="mbcs", errors="replace")
     for name in ("TechRadar_Daily", "TechRadar_Weekly", "TechRadar_Monthly", "TechRadar_Quarterly"):
         check(name in ps.stdout, f"R8 计划任务存在且唯一：{name}")
-    reg = json.loads((ROOT / "06_techradar/data/TASK_REGISTRY.json").read_text(encoding="utf-8"))
+    reg = json.loads((ROOT / "04_techradar/data/TASK_REGISTRY.json").read_text(encoding="utf-8"))
     check(len(reg["tasks"]) == 4 and all(t.get("config_hash") for t in reg["tasks"]),
           "R8 任务注册表 4 条且配置哈希齐全")
 

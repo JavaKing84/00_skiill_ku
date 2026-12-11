@@ -15,7 +15,7 @@
 |---|---|
 | 素材采集/爬虫 | 本库 Python 脚本 + Playwright（WS-01~08） |
 | 情报采集 | collect_public.py（HN/GitHub 公开 API）+ SQLite |
-| 视频全链路 | ffmpeg + 03_video 四脚本 |
+| 视频全链路 | ffmpeg + 02_video 四脚本 |
 | 发布 | 只出 dry-run 预览，人工到平台后台发布 |
 | 飞书 | 见 feishu-minimal.md |
 | 笔记 | 本地 Markdown + git 版本化 |

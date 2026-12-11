@@ -18,7 +18,7 @@
 
 ## 2. 缺口补采（主题检索，真实入库）
 
-用新增的 `06_techradar/scripts/collect_topic.py` 按主题从 HN + GitHub 公开接口补采：
+用新增的 `04_techradar/scripts/collect_topic.py` 按主题从 HN + GitHub 公开接口补采：
 
 | 主题 | 抓取 | 新增入库 | 去重 |
 |---|---|---|---|

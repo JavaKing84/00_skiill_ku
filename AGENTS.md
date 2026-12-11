@@ -1,7 +1,7 @@
-# AGENTS.md — 00_skiill_ku 2.0 运行时入口（模型/Agent 先读这份）
+# AGENTS.md — 00_skiill_ku 2.5 运行时入口（模型/Agent 先读这份）
 
 > 库根：当前仓库（不再假设 `D:\00_skiill_ku`）
-> 结构版本：2026-12-09 / 2.0
+> 结构版本：2026-12-11 / 2.5（四个 Agent 连续编号 01–04）
 > 关系：**库是源；`ksk_platform` 是运行时；`skills/` 是标准技能入口；Trae 通过 MCP 调用运行时。**
 
 ---
@@ -20,7 +20,7 @@
 |---|---|
 | Trae / MCP 客户端 | `scripts/ksk-mcp`（stdio JSON-RPC，15 tools） |
 | 命令行 | `scripts/ksk ...` 或 `.venv/bin/python -m ksk_platform.cli ...` |
-| 健康检查 | `scripts/ksk doctor`、`scripts/ksk capabilities` |
+| 健康检查 | `scripts/ksk doctor`、`scripts/ksk agents`、`scripts/ksk capabilities` |
 | 任务状态 | `scripts/ksk status --workflow <id>` / `--task <id>` |
 | 恢复 | `scripts/ksk resume <id> --retry-failed` |
 | 插件 | `scripts/ksk plugins list|check|health|refresh|lock` |
@@ -33,19 +33,21 @@ MCP 工具：
 
 ---
 
-## 2. 路由表（2.0 版）
+## 2. 路由表（2.5 版）
 
 | 请求特征 | 域 | 首选动作 |
 |---|---|---|
 | 剪辑 / 成片 / 宣传片 / 人物故事 / 混剪 / 分镜 / 竖屏 / 30秒 / 60秒 | `video` | `ksk_video_produce`（MCP）或 `scripts/ksk video produce` |
 | 只分析视频/素材 | `video` | `ksk_video_analyze` |
-| 抓网站 / 采集正文 / 批量下载 / 反爬 | `crawler` | `ksk_run`（传 `url` 或 `file`）；正文抽取走 `crawler.extract_article` |
-| 技术选型 / 趋势 / 开源项目 / 本地情报 | `techradar` | `ksk_run`（`techradar.query`）；**本机缺 `techradar.db` 时 BLOCKED** |
-| PPT / 原型 / 信息图 / 设计 | `design` | **BLOCKED**：本克隆没有 `04_design/`；不要伪造 |
-| 求职 / 岗位 / 简历 | `jobsearch` | 只有文档/旧运行时；未迁移前 BLOCKED |
-| BOSS 自动投递 | `boss` | 仅 Windows/Node 旧链路；不纳入跨平台运行时 |
-| 需求分析 / 数据库 / 课程 / 论文 | `school` | 读 `05_school/`（若本地存在）；非运行时能力 |
+| 抓网站 / 采集正文 / 批量下载 / 反爬 | `crawler` | `ksk_run`（传 `url` 或 `file`）；全文走 `crawler.article_json` |
+| 技术选型 / 趋势 / 开源项目 / 本地情报 | `techradar` | `ksk_run`（先 `techradar.init_db`；真实采集脚本在 `04_techradar/scripts/`） |
+| PPT / 原型 / 信息图 / 设计 / 页面检查 | `design` | `ksk_run`（传 `html`/`html_content`）或 `design.brief_render` |
+| 抓取并生成网页简报 | `brief` | `ksk_run`（跨 Agent：`crawl_article → design_brief`） |
+| 需求分析 / 数据库 / 课程 / 论文 | `school` | 不在四大 Agent 范围，未注册 runtime |
 | 维护平台本身（审计/迁移/插件） | `platform` | `ksk_doctor` + `ksk_capabilities` + `tests/test_ksk_*` |
+
+**已退出产品范围**：求职 / 岗位 / 简历 / BOSS 投递。相关目录已从工作区删除，
+不在注册表、不在 Planner、不在 MCP 工具列表中。
 
 **易混边界**
 
@@ -114,8 +116,10 @@ MCP 工具：
 
 | 套件 | 命令 | 断言 |
 |---|---|---|
-| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 46 项、运行时 entrypoint、健康检查 |
-| 意图 | `tests/test_ksk_intent.py` | 用户例句→9 步视频 DAG；缺库/未迁移域拒绝；generic 不误触发 |
+| 注册表 | `.venv/bin/python tests/test_ksk_registry.py` | 53 项（含示例插件）、运行时 entrypoint、健康检查 |
+| 意图 | `tests/test_ksk_intent.py` | 用户例句→11 步视频 DAG；缺库/未迁移域拒绝；generic 不误触发 |
+| 四 Agent | `tests/test_ksk_agents.py` | 01–04 目录/技能/runtime；TechRadar 建库与持久化 |
+| 跨 Agent | `tests/test_ksk_cross_agent.py` | Crawler 全文经 `$ref` 传 Design，Chrome 校验 PASS |
 | 状态 | `tests/test_ksk_state.py` | 持久化/重启/审批/暂停/取消 |
 | DAG | `tests/test_ksk_dag.py` | 并发/依赖/重试/超时/恢复/取消 |
 | 路由 | `tests/test_ksk_router.py` | 真实 HTTP 假 provider/费用/缓存/视觉守卫/预算 |
@@ -124,10 +128,10 @@ MCP 工具：
 | MCP | `tests/test_ksk_mcp.py`、`tests/test_ksk_mcp_video.py` | 真实 stdio + 视频工具 |
 | 视频 E2E | `tests/test_ksk_video_e2e.py` | 3 类素材，技术 PASS，Editorial ≥80 |
 | 前后对比 | `tests/compare_before_after.py` | 真实基线 vs 导演链路 |
-| 全量 | `tests/run_all.py` | **PASS 15 / PENDING 1 / BLOCKED 7 / FAIL 0**（2026-12-10，报告 `_reports/TEST_REPORT_20261210_235244.md`） |
+| 全量 | `tests/run_all.py` | 结果见 `_reports/FINAL_TEST_REPORT.md`（真实 PASS/BLOCKED/FAIL） |
 
-BLOCKED 是退出码 3：缺 `06_techradar/data/techradar.db` 或客户端壳/规则未安装；
-未执行断言，不算 PASS，也不算代码 FAIL。恢复本地数据/安装客户端后重跑即可。
+BLOCKED 是退出码 3：缺 `04_techradar/data/techradar.db`（可用 `techradar.init_db` 初始化）
+或客户端壳/规则未安装；未执行断言，不算 PASS，也不算代码 FAIL。
 
 ---
 
