@@ -53,4 +53,15 @@ REPORT:  _reports/TEST_REPORT_20261211_152740.md
 - 真实 LLM 驱动的 Agent 行为（无凭据）
 - 真实视觉模型语义（无模型）
 - 多租户沙箱/外部命令过滤（未实现）
-- GitHub Actions 实际运行（待推送后触发）
+
+## 6. GitHub Actions
+
+- 首轮（`04a897a`）：**FAIL 10**。artifact 定位根因：runner 无 ffmpeg/ffprobe，
+  `tool_env` 因 ffprobe 缺失整体跳过 PATH 注入。
+- 修复：workflow 安装 `ffmpeg` + `fonts-noto-cjk`；`tool_env` 对 ffmpeg/ffprobe
+  独立降级；夹具改用 `resolve_ffmpeg()`。
+- 第二轮（`1150913`，run `48738111729`）：**completed success**，
+  artifact 统计 `PASS 29 / BLOCKED 8 / FAIL 0`。8 个 BLOCKED 中：
+  - 7 个为缺少 `techradar.db`/客户端壳等外部前置；
+  - `test_ksk_sandbox` 因 GitHub runner 无 bwrap 返回 BLOCKED_SYSTEM（本地 bwrap 环境为 PASS）。
+  这证明 CI 能真实执行，且没有用 BLOCKED 冒充 PASS。

@@ -80,8 +80,16 @@ python    : 3.12.3
   - 顺带修复 render.py 无音轨 `apad` 无限补音挂起、静音 loudnorm NaN 两个真实 Bug；
   - techradar.db：外部业务数据，仓库不含；保持 BLOCKED_DATA，未造假库。
 - CI：`.github/workflows/ci.yml`（编译 + 注册表校验 + 全量测试 + artifact），
-  本地等价流程已跑通；GitHub Actions 尚未实际触发（推送后由平台执行）。
-- 未完成：GitHub Actions 的真实运行结果需要在推送后查看。
+  本地等价流程已跑通。
+- CI 首轮真实结果：**FAIL 10**。拉取 artifact 定位到根因：GitHub runner 没有
+  ffmpeg/ffprobe，`tool_env` 在 ffprobe 缺失时整体跳过 PATH 注入，导致视频类测试
+  直接 `FileNotFoundError: ffmpeg`。已修复：
+  - workflow 增加 `apt-get install ffmpeg fonts-noto-cjk`；
+  - `tool_env` 对 ffmpeg/ffprobe 独立降级，不再因一个缺失放弃另一个；
+  - `make_video_fixtures.py` 改用 `resolve_ffmpeg()`（支持 imageio 兜底）；
+  - 推送 `1150913` 触发第二轮。
+- 未完成：第二轮 CI 结果待平台执行后核验；GitHub 标签推送因鉴权失败未同步
+  （Gitee 标签存在；分支已同步）。
 
 ## 后续每阶段模板
 

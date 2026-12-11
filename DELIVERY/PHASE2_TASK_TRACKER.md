@@ -54,7 +54,7 @@
 | P4-3 | drawtext / 字幕烧录 | DONE | 安装 ffmpeg 6.1.1；`test_ksk_subtitles` 3 |
 | P4-4 | render.py `apad` 挂起 / 静音 NaN | DONE | 修复并测试 |
 | P4-5 | techradar.db 7 个旧套件 | BLOCKED_DATA | 业务库不随仓库分发，拒绝造伪数据 |
-| P4-6 | GitHub Actions CI | PARTIAL | 工作流已写，本地等价流程通过；未实际触发 |
+| P4-6 | GitHub Actions CI | DONE | run `48738111729` success（PASS 29/BLOCKED 8/FAIL 0） |
 
 ## 交付文档
 
