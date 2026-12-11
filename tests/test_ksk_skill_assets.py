@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Legacy / core skill asset integrity.
+
+Fails when a recovered asset is silently dropped, the ignore rules hide it, the
+registry advertises an unexecutable capability, or an excluded job-search skill
+sneaks back into the default registry.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from ksk_platform.design import verify_bundle  # noqa: E402
+from ksk_platform.registry import CapabilityRegistry  # noqa: E402
+
+failures: list[str] = []
+checks = 0
+
+
+def check(cond: bool, msg: str) -> None:
+    global checks
+    checks += 1
+    print(("PASS " if cond else "FAIL ") + msg)
+    if not cond:
+        failures.append(msg)
+
+
+def main() -> int:
+    # 04_design: canonical skill present, complete and not ignored
+    skill = ROOT / "04_design" / "huashu-design" / "SKILL.md"
+    check(skill.exists(), "04_design/huashu-design/SKILL.md exists")
+    if skill.exists():
+        text = skill.read_text(encoding="utf-8", errors="replace")
+        check('version: "3.4.2"' in text[:600], "SKILL.md keeps upstream version 3.4.2")
+        check(len(text) > 8_000, f"SKILL.md is the original-sized file ({len(text)} chars)")
+    check((ROOT / "04_design" / "huashu-design" / "LICENSE").exists(),
+          "upstream MIT LICENSE is vendored")
+    bundle = verify_bundle()
+    check(bundle["ok"] and bundle["files"] >= 270,
+          f"bundle hashes verify ({bundle['files']} files)")
+
+    ignored = subprocess.run(["git", "check-ignore", "-q",
+                              "04_design/huashu-design/SKILL.md"], cwd=ROOT)
+    check(ignored.returncode != 0, "04_design is NOT hidden by .gitignore")
+
+    # 06_techradar: files present; DB absence is an explicit external blocker
+    for rel in ("06_techradar/SKILL.md", "06_techradar/scripts/radar_query.py",
+                "06_techradar/scripts/collect_github_issues.py",
+                "06_techradar/scripts/collect_reddit_topics.py"):
+        check((ROOT / rel).exists(), f"{rel} exists")
+    db = ROOT / "06_techradar" / "data" / "techradar.db"
+    check(not db.exists(), "techradar.db remains absent (BLOCKED_DATA, not fabricated)")
+
+    # 05_school: genuinely missing; must be documented, never invented
+    check(not (ROOT / "05_school").exists(), "05_school is absent (no fabricated skill)")
+    status_file = ROOT / "DELIVERY" / "SKILL_ASSET_STATUS.json"
+    if status_file.exists():
+        status = json.loads(status_file.read_text(encoding="utf-8"))
+        entry = {e.get("name"): e for e in status.get("assets", [])}
+        check(entry.get("school", {}).get("status") == "MISSING",
+              "05_school is recorded as MISSING in SKILL_ASSET_STATUS.json")
+        check(entry.get("huashu-design", {}).get("status") in ("PRESENT", "MOVED"),
+              "04_design is recorded as PRESENT/MOVED")
+        check(entry.get("huashu-design", {}).get("files", 0) >= 270,
+              "04_design file count is recorded")
+    else:
+        check(False, "DELIVERY/SKILL_ASSET_STATUS.json exists")
+
+    # registry: design real, job-search removed
+    registry = CapabilityRegistry()
+    for cap_id in ("design.huashu_status", "design.huashu_render_check"):
+        cap = registry.get(cap_id)
+        check(cap is not None and cap.executable and cap.status == "PASS",
+              f"{cap_id} is registered and executable")
+    ids = {c.id for c in registry.all()}
+    for forbidden in ("C21", "C27", "design.produce", "jobsearch", "boss"):
+        check(not any(forbidden in cid for cid in ids),
+              f"no default capability references {forbidden}")
+    check(not any(c.domain in ("boss", "jobsearch") for c in registry.all()),
+          "no boss/jobsearch domain remains in the default registry")
+    check(any(c.domain == "techradar" for c in registry.all()),
+          "techradar capability entries are still declared (status honest)")
+    check(not any(c.domain == "techradar" and c.status == "PASS" and not c.executable
+                  for c in registry.all()),
+          "no techradar entry claims PASS without runtime")
+    validation = registry.validate()
+    check(validation["ok"], f"registry validates ({validation['errors'][:2]})")
+
+    if failures:
+        print(f"\nFAILED {len(failures)}/{checks}:")
+        for f in failures:
+            print("  -", f)
+        return 2
+    print(f"\nPASS test_ksk_skill_assets: {checks} checks "
+          "(04 present/05 missing/06 partial/job excluded/registry consistent)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

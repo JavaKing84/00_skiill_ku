@@ -994,58 +994,6 @@ capabilities:
     enabled: false
   status_note: legacy PASS came from the Windows host; not re-verified on this Linux
     host
-- id: C21
-  name: 花叔Design 视觉设计与 Deck 导出
-  description: 用 HTML 做高保真网页/幻灯片/信息图/动效；幻灯片按视觉稿渲染后零改造导出可编辑 PPTX（文本、形状、图片分层）
-  preferred_impl: 04_design（canonical v3.4.2，scripts/pptx_from_rendered.py 走渲染后坐标）
-  alternatives:
-  - office-plugin pptx（在既有模板内改）
-  - pptxgenjs 手写坐标（维护成本高，不推荐）
-  depends_on:
-  - skill
-  - mcp
-  - cli
-  - api
-  install_steps:
-  - git clone https://github.com/alchaincyf/huashu-design 到 D:\00_skiill_ku\04_design
-  - Trae 入口 ~\.trae-cn\skills\huashu-design\SKILL.md 指向 canonical（本机已建）
-  config_requirements:
-  - PLAYWRIGHT_BROWSERS_PATH=D:\00_skiill_ku\01_crawler\runtime\Playwright
-  verify_steps: &id021
-  - python 04_design/scripts/capabilities.py
-  - python 04_design/scripts/pptx_from_rendered.py deck.html -o deck.pptx --selector
-    ".slide"
-  limits: 新视觉方向默认需过三方向门；pptx_from_rendered 按 1920px=26.667in 出画布，需再缩放 0.5 到 13.333in；字体只带一种，需按字号后处理衬线/无衬线；改字要回
-    HTML 重出
-  supported_clients:
-  - trae
-  - claude-code
-  - generic-agent
-  status: NOT_TESTED
-  domain: design
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
-  dependencies:
-  - skill
-  - mcp
-  - cli
-  - api
-  required_plugins: []
-  required_models: []
-  permissions: []
-  timeout: 600
-  retry_policy:
-    max_retries: 1
-    backoff_sec: 1.0
-  fallback: []
-  health_check:
-    type: none
-  acceptance_tests: *id021
-  runtime:
-    enabled: false
-  status_note: legacy PASS came from the Windows host; not re-verified on this Linux
-    host
 - id: C22
   name: 视频时长守卫与冻结/静音质检
   description: 三道确定性门禁拦截两类怪片——几秒桥段被拉长、只剪前几秒就收工：EDL 段范围校验、逐段实得时长校验、成片 vs 计划时长偏差校验；QC
@@ -1313,58 +1261,6 @@ capabilities:
     enabled: false
   status_note: legacy PASS came from the Windows host; not re-verified on this Linux
     host
-- id: C27
-  name: BOSS 自动投递（受控）
-  description: Chrome CDP 接管已登录 boss-helper，按星期额度/中厂小厂配额/搜索词权重投递实习岗；资产逐字校验、失败重试、额度用尽安全挂起并写
-    state.json
-  preferred_impl: 07_bossauto/run_scheduled.ps1 + bossctl.js
-  alternatives:
-  - 人工在 BOSS 网页逐个打招呼（无额度计划与台账）
-  - 其他平台自动化（未验证，不推荐）
-  depends_on:
-  - skill
-  - mcp
-  - cli
-  - api
-  install_steps:
-  - 安装 boss-helper 扩展并登录
-  - 准备 assets/resume.png
-  - ensure_chrome.ps1 拉起 CDP 9222
-  config_requirements:
-  - tiers.json
-  - companies.json
-  - 有效 BOSS 登录态
-  verify_steps: &id027
-  - node --test 07_bossauto/tests/test_pipeline.js（10 项离线链路 PASS，2026-11-24 实测）
-  - node bossctl.js plan（输出当日额度计划，不投递）
-  - node bossctl.js extread（招呼语/简历图/limit 校验）
-  limits: 平台免费账号约 100 次/日主动开聊；掉登录/验证码/页面改版即中断；不能绕过风控；实际投递成功率受登录态与平台策略影响
-  supported_clients:
-  - trae
-  status: PARTIAL
-  domain: boss
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
-  dependencies:
-  - skill
-  - mcp
-  - cli
-  - api
-  required_plugins: []
-  required_models: []
-  permissions: []
-  timeout: 600
-  retry_policy:
-    max_retries: 1
-    backoff_sec: 1.0
-  fallback: []
-  health_check:
-    type: none
-  acceptance_tests: *id027
-  runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
 - id: platform.registry
   name: 能力注册表运行时
   domain: platform
@@ -2426,46 +2322,124 @@ capabilities:
     evidence: not runnable on this host
     verified_at: '2026-12-09'
   status_note: 本机克隆缺少 techradar.db（文件未随 git 跟踪），运行时需先恢复数据库
-- id: design.produce
-  name: 设计系统（未迁移）
+- id: design.huashu_status
+  name: 花叔 Design 技能包完整性检查
   domain: design
-  description: 04_design 目录不在当前克隆中，不能伪造能力
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  description: 校验 04_design/huashu-design v3.4.2 的文件哈希、SKILL.md 版本与 MIT LICENSE
+  preferred_impl: 04_design/huashu-design（v3.4.2 原样纳管）+ ksk_platform/design.py:verify_bundle
+  alternatives:
+  - 直接运行时从上游重新校验 tag（需要网络，不作为默认）
+  - 手工核对 UPSTREAM.json 哈希（不可自动化，不推荐）
+  install_steps:
+  - 仓库已纳管 04_design/huashu-design（276 个哈希文件 + UPSTREAM.json）
+  - 媒体/BGM 未纳管；如需演示素材，从上游 tag v3.4.2 补取
+  config_requirements:
+  - 可选环境变量 KSK_HUASHU_DIR 覆盖默认技能包路径
+  verify_steps:
+  - tests/test_ksk_design.py
+  - ksk design status 或 MCP 调用 design.huashu_status
+  entrypoint: python:ksk_platform.design:huashu_status_cap
+  input_schema:
+    bundle: string
+  output_schema:
+    ok: boolean
+    version: string
+    files: integer
   dependencies: []
   required_plugins: []
   required_models: []
-  permissions: []
-  timeout: 600
+  permissions:
+  - filesystem
+  timeout: 120
   retry_policy:
     max_retries: 1
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: file
-    path: 04_design/SKILL.md
-  acceptance_tests: []
-  status: BLOCKED
+    type: python_import
+    module: ksk_platform.design
+  acceptance_tests:
+  - tests/test_ksk_design.py
+  status: PASS
   runtime:
     enabled: true
   tags:
   - design
-  notes: 04_design 不存在于本仓库克隆；需单独 clone 后再迁移
-  preferred_impl: null
-  alternatives: []
+  - huashu
+  - integrity
   depends_on: []
-  install_steps: []
-  config_requirements: []
-  verify_steps: []
-  limits: 04_design 不存在于本仓库克隆；需单独 clone 后再迁移
   supported_clients:
   - trae
   - cli
   - mcp
   verification:
-    test: ''
-    evidence: not runnable on this host
-    verified_at: '2026-12-09'
-  status_note: 04_design 不存在于本仓库克隆；需单独 clone 后再迁移
-schema: capability-registry-v2
+    test: tests/test_ksk_design.py
+    evidence: 276 vendored files match UPSTREAM.json hashes; SKILL.md 3.4.2; MIT LICENSE
+    verified_at: '2026-12-11'
+    host: Ubuntu 24.04 / Python 3.12.3
+  limits: 只校验本地纳管包，不联网更新；媒体/BGM 未纳入（见 UPSTREAM.json）
+  notes: ''
+- id: design.huashu_render_check
+  name: 花叔 Design 页面渲染与视觉检查
+  domain: design
+  description: 用真实 headless Chrome 渲染 HTML，截图并检查标题/视口/字号/alt/控制台错误/空白页
+  preferred_impl: /usr/bin/google-chrome --headless=new + Pillow 截图事实检查
+  alternatives:
+  - 上游 scripts/design_lint.py（需 Playwright，未安装时 BLOCKED_OPTIONAL）
+  - Chromium（路径不同，需在 chrome_bin 参数中指定）
+  install_steps:
+  - 安装 Google Chrome 或 Chromium（本机 /usr/bin/google-chrome）
+  - pip install Pillow（本机已安装 12.3.0）
+  config_requirements:
+  - 无密钥；可选参数 width/height/min_body 调整检查阈值
+  verify_steps:
+  - tests/test_ksk_design.py
+  - MCP 调用 design.huashu_render_check 检查 verdict 与截图
+  entrypoint: python:ksk_platform.design:huashu_render_check_cap
+  input_schema:
+    html: string
+    html_content: string
+    width: integer
+    height: integer
+    min_body: integer
+  output_schema:
+    verdict: string
+    red: integer
+    findings: array
+    screenshot: string
+  dependencies: []
+  required_plugins: []
+  required_models: []
+  permissions:
+  - filesystem
+  - subprocess
+  timeout: 180
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.design
+  acceptance_tests:
+  - tests/test_ksk_design.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - design
+  - render
+  - qa
+  depends_on:
+  - design.huashu_status
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  verification:
+    test: tests/test_ksk_design.py
+    evidence: good page PASS, bad page FAIL with missing_title/tiny_font/blank_render
+    verified_at: '2026-12-11'
+    host: Ubuntu 24.04 / Python 3.12.3
+  limits: 上游 design_lint.py 需要 Playwright，未安装时标记 BLOCKED_OPTIONAL；本能力不判断审美
+  notes: ''

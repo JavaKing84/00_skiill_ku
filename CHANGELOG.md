@@ -1,5 +1,27 @@
 # CHANGELOG.md
 
+## 2026-12-11 · 产品范围收敛：四核能力 + huashu-design v3.4.2 恢复
+
+### 新增
+- `04_design/huashu-design/`：按上游 tag `v3.4.2` 原样纳管 277 个文件（SKILL.md、MIT LICENSE、scripts、references、demos、模板），
+  `UPSTREAM.json` 记录来源/tag/commit/抓取时间与 276 个文件 SHA256；200 个媒体/BGM 因体积未纳管并注明原因。
+- `ksk_platform/design.py`：`design.huashu_status`（哈希/版本/LICENSE 校验）与
+  `design.huashu_render_check`（真实 headless Chrome 渲染 + 截图 + 结构/视觉事实检查）。
+- Planner 新增 `design` 计划：`design_status → design_render` 两步 DAG，经真实 Runner/Executor 执行。
+- `DELIVERY/SKILL_ASSET_STATUS.json`：四大核心能力 + 05/06/求职技能的可机读状态清单。
+- 测试：`test_ksk_design.py`（11）、`test_ksk_skill_assets.py`（26）。
+
+### 变更
+- `.gitignore` 移除 `/04_design/` 整体忽略，防止交付资产被静默排除。
+- 注册表删除 `C21`、`design.produce`（无 runtime/占位）与 `C27`（BOSS 投递）；
+  新增两个 design runtime 条目；求职/招聘目录保留但不再进入默认注册表。
+- 产品范围收敛为 Crawler / Video / Design / TechRadar 四核；05_school 确认为 MISSING，未编造。
+
+### 未完成
+- TechRadar 真实库 `06_techradar/data/techradar.db` 仍缺失（BLOCKED_DATA）。
+- 上游 `scripts/design_lint.py` 需要 Playwright，标记 BLOCKED_OPTIONAL。
+- 四能力跨域组合模板尚未实现（目前只有 Design 两步 DAG）。
+
 ## 2026-12-11 · Phase 2：Coding Agent、插件沙箱、视频语义、可管理控制台
 
 ### 新增

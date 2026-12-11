@@ -1,8 +1,12 @@
-# 00_skiill_ku 2.0 — Agent 插件平台 + AI 视频导演
+# 00_skiill_ku 2.0 — Agent 插件平台 + 四核生产力能力
 
-> 升级日期：2026-12-09（初版）· 验收：2026-12-10
+> 升级日期：2026-12-09（初版）· 验收：2026-12-11
 > 定位：不再是一本给模型读的操作手册，而是一个可以被 Trae / MCP 客户端直接调用的**插件运行时**：
 > 能力注册 → 意图识别 → DAG 调度 → 任务状态 → 插件管理 → 模型路由 → 视频导演 → 双重 QC。
+
+**产品范围（2.4 起）**：Crawler · Video Agent · Design Agent · TechRadar Agent。
+求职/招聘（`02_jobsearch`、`07_bossauto`）已从默认注册表移除；历史文件保留，不再开发。
+`05_school` 经全仓与 Git 历史核查确认缺失，未编造。
 
 ---
 
@@ -26,7 +30,8 @@
 | 模型路由/费用/缓存/预算/降级 | `ksk_platform/router.py` | 本地假 provider 实测；真实 DeepSeek 需配置密钥 |
 | 爬虫正文抽取兼容接入 | `crawler.extract_article` | 本地 HTML 实测 |
 | 技术情报检索 | `techradar.query` | **BLOCKED**：克隆缺少 `06_techradar/data/techradar.db` |
-| 设计系统 | `design.produce` | **BLOCKED**：本克隆没有 `04_design/` |
+| 花叔 Design 技能包校验 | `design.huashu_status` | 已实测：276 文件哈希、v3.4.2、MIT |
+| 页面渲染与视觉事实检查 | `design.huashu_render_check` | 已实测：Chrome 截图 + 结构/空白/字号检查 |
 
 完整状态与证据见 [`CAPABILITY_REGISTRY.yaml`](./CAPABILITY_REGISTRY.yaml)。
 

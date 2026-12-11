@@ -106,9 +106,7 @@ def build_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict
     if domain == "techradar":
         return _techradar_plan(intent, inputs, registry)
     if domain == "design":
-        raise ValueError(
-            "04_design 未包含在当前克隆中（目录不存在）；设计能力未迁移，不能伪造计划。"
-        )
+        return _design_plan(intent, inputs, registry)
     if domain in ("jobsearch", "boss", "school"):
         raise ValueError(f"{domain} 目前只有文档/旧脚本，没有 runtime capability；必须先迁移。")
     if domain == "platform":
@@ -317,4 +315,36 @@ def _techradar_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) ->
                         {"text": inputs.get("text") or intent["goal"],
                          "limit": int(inputs.get("limit", 10))}, timeout=120,
                         success="返回真实 SQLite 行；零命中如实声明")],
+    }
+
+
+def _design_plan(intent: dict, inputs: dict, registry: CapabilityRegistry) -> dict:
+    _require(registry, "design.huashu_status")
+    _require(registry, "design.huashu_render_check")
+    html = str(inputs.get("html") or "")
+    content = str(inputs.get("html_content") or "")
+    if not html and not content:
+        raise ValueError("design 任务需要 html（本地文件路径）或 html_content")
+    return {
+        "workflow_type": "design", "intent": intent,
+        "inputs": {"html": html, "html_content": content,
+                   "bundle": str(inputs.get("bundle") or ""),
+                   "width": int(inputs.get("width", 1440)),
+                   "height": int(inputs.get("height", 900)),
+                   "min_body": int(inputs.get("min_body", 14))},
+        "tasks": [
+            _task("design_status", "design.huashu_status", "花叔 Design 技能包校验", [],
+                  {"bundle": {"$input": "bundle"}}, timeout=120,
+                  success="276 个纳管文件哈希一致、SKILL.md 3.4.2、MIT LICENSE"),
+            _task("design_render", "design.huashu_render_check", "真实浏览器渲染与视觉检查",
+                  ["design_status"],
+                  {"html": {"$input": "html"},
+                   "html_content": {"$input": "html_content"},
+                   "width": {"$input": "width"},
+                   "height": {"$input": "height"},
+                   "min_body": {"$input": "min_body"}}, timeout=180,
+                  success="headless Chrome 截图 + 标题/视口/字号/alt/控制台/空白页检查"),
+        ],
+        "notes": ["设计能力来自本地纳管的 huashu-design v3.4.2，不重写 SKILL.md。",
+                  "design_lint.py 需要 Playwright；未安装时在报告中标记 BLOCKED_OPTIONAL。"],
     }

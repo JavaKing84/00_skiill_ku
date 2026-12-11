@@ -73,17 +73,27 @@ def main() -> int:
     except ValueError as exc:
         check("techradar.query" in str(exc), f"techradar 计划被注册表拒绝：{exc}")
 
-    # 4) 未迁移业务域必须显式拒绝
-    for goal_text, domain in (("做一份产品 PPT", "design"),
-                              ("帮我优化简历并投递岗位", "jobsearch")):
-        di = detect_intent(goal_text)
-        check(di["domain"] == domain, f"意图命中 {domain}（实际 {di['domain']}）")
-        try:
-            build_plan(di, {}, orch.registry)
-            check(False, f"{domain} 不应生成计划")
-        except ValueError as exc:
-            check("未包含" in str(exc) or "没有 runtime capability" in str(exc),
-                  f"{domain} 被拒绝：{exc}")
+    # 4) design 已恢复：缺 html 显式拒绝，给 html_content 则生成两步 DAG；
+    #    jobsearch 未迁移，必须显式拒绝。
+    di = detect_intent("做一份产品 PPT")
+    check(di["domain"] == "design", f"意图命中 design（实际 {di['domain']}）")
+    try:
+        build_plan(di, {}, orch.registry)
+        check(False, "design 缺 html 时不应生成计划")
+    except ValueError as exc:
+        check("html" in str(exc), f"design 缺 html 被拒绝：{exc}")
+    dp = build_plan(di, {"html_content": "<html lang='zh'><title>t</title></html>"},
+                    orch.registry)
+    check([t["task_id"] for t in dp["tasks"]] == ["design_status", "design_render"],
+          f"design 计划为校验→渲染两步（实际 {[t['task_id'] for t in dp['tasks']]}）")
+
+    ji = detect_intent("帮我优化简历并投递岗位")
+    check(ji["domain"] == "jobsearch", f"意图命中 jobsearch（实际 {ji['domain']}）")
+    try:
+        build_plan(ji, {}, orch.registry)
+        check(False, "jobsearch 不应生成计划")
+    except ValueError as exc:
+        check("没有 runtime capability" in str(exc), f"jobsearch 被拒绝：{exc}")
 
     # 5) 普通请求不误触发工作流
     gi = detect_intent("翻译这段普通文本")

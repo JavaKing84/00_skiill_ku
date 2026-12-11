@@ -33,7 +33,8 @@ cookies_*.db
 /03_video/models/
 
 # 独立 git 子仓库（第三方克隆，单独维护）
-/04_design/
+# 04_design/huashu-design 已作为受管技能资产纳管（v3.4.2，含 LICENSE 与哈希清单），
+# 不能再整体忽略，否则交付会静默缺失。
 /05_school/
 /02_jobsearch/job_radar/
 /_interview_prep/repos/
