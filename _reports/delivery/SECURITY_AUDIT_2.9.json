@@ -1,0 +1,71 @@
+{
+  "high": 0,
+  "medium": 0,
+  "low": 4,
+  "info": 7,
+  "findings": [
+    {
+      "severity": "LOW",
+      "kind": "doc-sample",
+      "label": "eval()（文档示例代码，非可执行路径）",
+      "file": "01_crawler/skills/web-scraping/07_js_signature_reverse.md",
+      "line": 316
+    },
+    {
+      "severity": "LOW",
+      "kind": "doc-sample",
+      "label": "eval()（文档示例代码，非可执行路径）",
+      "file": "01_crawler/skills/web-scraping/07_js_signature_reverse.md",
+      "line": 317
+    },
+    {
+      "severity": "LOW",
+      "kind": "third-party-call",
+      "label": "eval()（第三方技能包，未经本仓库审核）",
+      "file": "03_design/huashu-design/scripts/verify-video.sh",
+      "line": 48
+    },
+    {
+      "severity": "LOW",
+      "kind": "third-party-call",
+      "label": "exec()（第三方技能包，未经本仓库审核）",
+      "file": "03_design/huashu-design/scripts/design_lint.py",
+      "line": 50
+    },
+    {
+      "severity": "INFO",
+      "kind": "env-ignore",
+      "label": ".env 被 .gitignore 覆盖"
+    },
+    {
+      "severity": "INFO",
+      "kind": "retry-policy",
+      "label": "采集策略声明 max_retries"
+    },
+    {
+      "severity": "INFO",
+      "kind": "license-gate",
+      "label": "发布前许可证闸门存在"
+    },
+    {
+      "severity": "INFO",
+      "kind": "overwrite-guard",
+      "label": "office 写入默认拒绝覆盖"
+    },
+    {
+      "severity": "INFO",
+      "kind": "delete-guard",
+      "label": "notes 归档走 .trash 而非物理删除"
+    },
+    {
+      "severity": "INFO",
+      "kind": "deps",
+      "label": "requirements 全部固定版本"
+    },
+    {
+      "severity": "INFO",
+      "kind": "path-boundary",
+      "label": "notes 导入跳过库内文件、源目录只读"
+    }
+  ]
+}
