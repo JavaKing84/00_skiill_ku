@@ -8,6 +8,7 @@ returns structured JSON that a DAG can pass to Design or Video.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -20,6 +21,7 @@ import yaml
 from .browser import render_dom
 from .config import ROOT, python_exe, tool_env
 from .executor import CapabilityBlocked
+from .stealth.runner import stealth_fetch_cap
 
 SCRIPT = ROOT / "01_crawler" / "scripts" / "extract_article.py"
 SAFE_BLOCKERS = ("captcha", "login_wall", "access_denied", "risk_control")
@@ -29,6 +31,56 @@ def site_profiles() -> dict:
     path = ROOT / "config" / "crawler_sites.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return data.get("profiles") or {}
+
+
+def stealth_config() -> dict:
+    """config/crawler_sites.yaml 里的 stealth 段（默认 mode=auto）。"""
+    path = ROOT / "config" / "crawler_sites.yaml"
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        data = {}
+    return data.get("stealth") or {}
+
+
+def stealth_mode(input_data: dict | None = None) -> str:
+    """off / auto / force。
+
+    ``auto``（默认）只在**确实装了反检测内核或配了打码 key** 时才升级到 stealth 层：
+    这样没装任何东西的机器仍然得到诚实的 NEEDS_HUMAN，而不是一个假装在解决问题的
+    空转；装好之后同一条链路自动变强。
+    """
+    explicit = str((input_data or {}).get("stealth") or "").strip().lower()
+    if explicit in ("off", "false", "0", "no"):
+        return "off"
+    if explicit in ("force", "on", "true", "1", "yes"):
+        return "force"
+    mode = (os.environ.get("KSK_STEALTH") or stealth_config().get("mode") or "auto").lower()
+    if mode in ("off", "force"):
+        return mode
+    from .stealth.engines import resolve_chain
+    from .stealth.solvers import available_solvers
+
+    strong = [spec.id for spec in resolve_chain("auto") if spec.id != "playwright"]
+    api_solvers = [row for row in available_solvers()
+                   if row["id"] not in ("click", "human") and row["configured"]]
+    return "auto" if (strong or api_solvers) else "off"
+
+
+def _stealth_attempt(url: str, input_data: dict, ctx) -> dict:
+    """把 stealth 层结果翻译成 extract_any 的返回结构。"""
+    payload = {"url": url,
+               "engine": input_data.get("engine") or stealth_config().get("engine") or "auto",
+               "solver": input_data.get("solver") or stealth_config().get("solver") or "auto",
+               "headless": bool(input_data.get("headless", True)),
+               "profile": input_data.get("profile") or None,
+               "locale": input_data.get("locale") or stealth_config().get("locale") or "zh-CN",
+               "wait_ms": input_data.get("wait_ms"),
+               "screenshot": bool(input_data.get("screenshot", True))}
+    report = stealth_fetch_cap({k: v for k, v in payload.items() if v is not None}, ctx)
+    report.update({"kind": "stealth", "profile": "stealth",
+                   "status": "OK" if report.get("chars", 0) >= 200 else "EMPTY"})
+    return report
 
 
 def select_profile(report: dict) -> dict:
@@ -122,8 +174,16 @@ def extract_any_cap(input_data: dict, ctx) -> dict:
         raise RuntimeError(f"NETWORK_ERROR: {probe.get('error') or probe}")
     blocked = _blocked_names(probe)
     if blocked:
+        mode = stealth_mode(input_data)
+        if mode != "off":
+            try:
+                return _stealth_attempt(url, input_data, ctx)
+            except CapabilityBlocked as exc:
+                raise CapabilityBlocked(
+                    f"NEEDS_HUMAN: {','.join(blocked)} detected at {url}; stealth 层未能通过：{exc}")
         raise CapabilityBlocked(
-            f"NEEDS_HUMAN: {','.join(blocked)} detected at {url}; 不绕过验证码/登录墙")
+            f"NEEDS_HUMAN: {','.join(blocked)} detected at {url}; "
+            f"stealth 层未启用（ksk stealth status 查看还缺什么）")
     layer = probe.get("render_layer") or "unknown"
     profile = select_profile(probe)
     if layer == "spa-shell" or (int(probe.get("visible_text_chars") or 0) < 200
@@ -131,6 +191,11 @@ def extract_any_cap(input_data: dict, ctx) -> dict:
         rendered = spa_render_cap({"url": url, "wait_ms": input_data.get("wait_ms", 5000),
                                    "timeout": input_data.get("timeout", 30)}, ctx)
         rendered.update({"profile": profile, "http_status": probe.get("http_status")})
+        if rendered["chars"] < 200 and stealth_mode(input_data) != "off":
+            try:
+                return _stealth_attempt(url, input_data, ctx)
+            except CapabilityBlocked as exc:
+                rendered["notes"] = f"stealth 也未能通过：{exc}"[:300]
         return rendered
     data = article_json_cap({"url": url,
                              "engine": input_data.get("engine", "auto")}, ctx)

@@ -18,3 +18,10 @@ requests==2.34.2
 # - faster-whisper    : local ASR with word timestamps
 # - mcp               : official MCP SDK; the server here implements the protocol directly
 # - trafilatura       : article extraction
+
+# 反检测采集（crawler.stealth_fetch）——按需安装，缺失时 status 会给出对应命令：
+#   .venv/bin/pip install patchright && .venv/bin/patchright install chromium
+#   .venv/bin/pip install cloakbrowser
+#   .venv/bin/pip install 'camoufox[geoip]' && .venv/bin/python -m camoufox fetch
+# 打码后端只用标准库 urllib 调官方 API，无需额外包；key 走环境变量：
+#   TWOCAPTCHA_API_KEY / CAPSOLVER_API_KEY / NOPECHA_API_KEY

@@ -2,7 +2,7 @@
 # 旧条目保留兼容；runtime.enabled=false 表示尚未迁移为可执行能力。
 # PASS 只能由 tests/ 与 _reports/ 的真实证据支撑。
 version: '2.0'
-updated_at: '2026-12-10'
+updated_at: '2026-12-13'
 capabilities:
 - id: C01
   name: "反爬网页采集（Playwright 运行时）"
@@ -3342,3 +3342,139 @@ capabilities:
   - mcp
   limits: 只生成计划；render=false；不声称已出片
   notes: 四 Agent 组合链的最后一步，人工确认后才进入真实剪辑
+- id: crawler.stealth_fetch
+  name: 反检测采集（三层栈）
+  domain: crawler
+  description: 引擎降级链（CloakBrowser/patchright/Camoufox/Playwright）+ 人机验证识别 + 官方打码/点击/人工接管，复检后抽正文
+  preferred_impl: ksk_platform/stealth/（engines+challenge+solvers+runner）+ 01_crawler/scripts/stealth_fetch.py
+  alternatives:
+  - crawler.extract_any（stealth 关闭时退化为 NEEDS_HUMAN，不绕过）
+  - browser-use（123k★，Agent 编排层，超出采集层职责，未引入）
+  depends_on:
+  - crawler.site_probe
+  install_steps:
+  - pip install patchright && patchright install chromium（CDP 反检测，最小改动）
+  - pip install cloakbrowser（源码级补丁内核，过 Turnstile 最强）
+  - pip install 'camoufox[geoip]' && python -m camoufox fetch（Chromium 被针对时换内核）
+  - 打码后端任选：export TWOCAPTCHA_API_KEY / CAPSOLVER_API_KEY / NOPECHA_API_KEY
+  config_requirements:
+  - KSK_STEALTH=off|auto|force（默认 auto：装了内核或配了 key 才升级）
+  - KSK_STEALTH_ENGINE=auto|cloakbrowser|patchright|camoufox|playwright
+  - KSK_STEALTH_SOLVER=auto|click|human|twocaptcha|capsolver|nopecha
+  - TWOCAPTCHA_API_KEY / CAPSOLVER_API_KEY / NOPECHA_API_KEY（任一，可不配）
+  - KSK_STEALTH_LEDGER（默认 .ksk/stealth/attempts.jsonl）
+  verify_steps:
+  - tests/test_ksk_stealth.py
+  entrypoint: python:ksk_platform.stealth.runner:stealth_fetch_cap
+  input_schema:
+    url: string
+    file: string
+    engine: string
+    solver: string
+    headless: boolean
+    profile: string
+    proxy: string
+    locale: string
+    max_rounds: integer
+    challenge_wait_s: number
+    human_timeout_s: number
+    extract: boolean
+    screenshot: boolean
+    out_dir: string
+  output_schema:
+    status: string
+    engine: string
+    http_status: integer
+    rounds: integer
+    challenges: array
+    solver_used: string
+    cost_usd: number
+    chars: integer
+    text: string
+    screenshot: string
+    ledger_path: string
+    unblock: object
+  dependencies:
+  - crawler.site_probe
+  required_plugins: []
+  required_models: []
+  permissions:
+  - network
+  - filesystem
+  - subprocess
+  timeout: 600
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 2.0
+  fallback:
+  - crawler.extract_any
+  health_check:
+    type: python_import
+    module: ksk_platform.stealth.runner
+  acceptance_tests:
+  - tests/test_ksk_stealth.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - crawler
+  - anti-bot
+  - captcha
+  - stealth
+  - mcp
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 不改变数据授权；登录墙需用户自行登录后复用 profile。DataDome/PerimeterX/Akamai 属指纹风控，打码 API 不适用；滑块/点选类成功率取决于站点。无 key 且无头时如实 BLOCKED
+  notes: 选型按绕过能力而非纯 star：CloakBrowser 35.8k★ > patchright 5.4k★ > Camoufox 14.4k★ > Playwright；打码只走官方 API，key 不落盘，账本只记 host 级 URL
+- id: crawler.stealth_status
+  name: 反检测栈自检
+  domain: crawler
+  description: 报告可用内核、解析出的引擎链、打码后端配置状态与下一步缺失项，不联网不采集
+  preferred_impl: ksk_platform/stealth/runner.py:stealth_status_cap
+  alternatives:
+  - ksk stealth status（CLI 同入口）
+  depends_on: []
+  install_steps:
+  - 无需安装；缺依赖时只报告，不自动 pip install
+  config_requirements:
+  - 同 crawler.stealth_fetch（只读取，不消费）
+  verify_steps:
+  - tests/test_ksk_stealth.py
+  entrypoint: python:ksk_platform.stealth.runner:stealth_status_cap
+  input_schema:
+    engine: string
+  output_schema:
+    engines: array
+    engine_chain: object
+    solvers: array
+    configured_api_solvers: array
+    next_steps: array
+  dependencies: []
+  required_plugins: []
+  required_models: []
+  permissions: []
+  timeout: 60
+  retry_policy:
+    max_retries: 1
+    backoff_sec: 1.0
+  fallback: []
+  health_check:
+    type: python_import
+    module: ksk_platform.stealth.engines
+  acceptance_tests:
+  - tests/test_ksk_stealth.py
+  status: PASS
+  runtime:
+    enabled: true
+  tags:
+  - crawler
+  - stealth
+  - doctor
+  supported_clients:
+  - trae
+  - cli
+  - mcp
+  limits: 只做本地可用性判断；不探测目标站点是否需要验证码（那要发请求）
+  notes: 与 ksk doctor 的分工：doctor 看整机，本能力只看反检测栈

@@ -105,6 +105,19 @@ def main(argv: list[str] | None = None) -> int:
     p_models = sub.add_parser("models", help="model routes, probe and token/cost stats")
     p_models.add_argument("--probe", action="store_true", help="probe /models endpoints")
 
+    p_st = sub.add_parser("stealth", help="anti-bot stack: engines + captcha solvers")
+    st_sub = p_st.add_subparsers(dest="st_cmd", required=True)
+    p_sts = st_sub.add_parser("status", help="engines/solvers availability, no network")
+    p_sts.add_argument("--engine", default="auto")
+    p_stf = st_sub.add_parser("fetch", help="collect one page through the stealth chain")
+    p_stf.add_argument("url")
+    p_stf.add_argument("--engine", default="auto")
+    p_stf.add_argument("--solver", default="auto")
+    p_stf.add_argument("--headed", action="store_true")
+    p_stf.add_argument("--profile", default="")
+    p_stf.add_argument("--out", default="")
+    p_stf.add_argument("--json", default="")
+
     p_tr = sub.add_parser("techradar", help="TechRadar database and collectors")
     tr_sub = p_tr.add_subparsers(dest="tr_cmd", required=True)
     for cmd in ("init", "check", "stats"):
@@ -214,6 +227,22 @@ def main(argv: list[str] | None = None) -> int:
                   "entrypoint": c.entrypoint} for c in orch.registry.all() if c.executable]
         _print({"count": len(tools), "tools": tools})
         return 0
+    if a.cmd == "stealth":
+        from .stealth.runner import stealth_fetch, stealth_status_cap
+        if a.st_cmd == "status":
+            _print(stealth_status_cap({"engine": a.engine}))
+            return 0
+        report = stealth_fetch(a.url, engine=a.engine, solver=a.solver,
+                               headless=not a.headed, profile=a.profile or None,
+                               out_dir=a.out or None)
+        if a.json:
+            Path(a.json).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.json).write_text(json.dumps(report, ensure_ascii=False, indent=2),
+                                    encoding="utf-8")
+        _print({k: report[k] for k in ("url", "status", "engine", "rounds", "solver_used",
+                                       "cost_usd", "chars", "elapsed_ms", "blocked_reason",
+                                       "ledger_path") if k in report})
+        return 0 if report["status"] == "OK" else 3
     if a.cmd == "techradar":
         from . import techradar as tr
         from . import techradar_collectors as tc

@@ -21,9 +21,25 @@ profiles:
     when: "验证码/登录墙/访问受限/风控"
     extractor: none
     engine: none
-    note: 立即停止，不绕过登录或验证码
+    note: 先交给 stealth 层判定与处理（见下方 stealth 段）；已启用且仍被拦则停止
   generic:
     when: "其他"
     extractor: crawler.article_json
     engine: auto
     note: 先按通用规则抽取并记录证据
+
+# ---------------------------------------------------------------- stealth 层
+# 反检测采集（ksk_platform/stealth）。mode 语义：
+#   off   —— 永不升级，遇到验证码立即 NEEDS_HUMAN（合规评审场景用）
+#   auto  —— 默认。仅当"装了反检测内核（cloakbrowser/patchright/camoufox）
+#            或配了打码 API key"时才升级；否则保持停止，不空转
+#   force —— 无论本机装了什么，都尝试 stealth 层（用于先打通再补依赖）
+stealth:
+  mode: auto
+  engine: auto          # auto / cloakbrowser / patchright / camoufox / playwright
+  solver: auto          # auto / click / human / twocaptcha / capsolver / nopecha
+  locale: zh-CN
+  human_timeout_s: 180  # 人工接管最长等待
+  challenge_wait_s: 20  # 托管挑战给真内核跑 JS 的时间
+  max_rounds: 3
+  ledger: .ksk/stealth/attempts.jsonl

@@ -1,9 +1,9 @@
 ---
 name: web-scraping-index
 type: manifest
-version: 2.1
+version: 2.2
 entry: ../SKILL.md
-count: 8
+count: 9
 ---
 
 # 技能清单（机器可读索引）
@@ -100,12 +100,26 @@ skills:
     skip_when: 一次性只读侦察且不落盘（走 P0 四连命令）
     outputs: [collection-manifest-v1, CrawlPolicy, RateLimiter, Checkpoint, 两级去重]
     next: [WS-05, WS-06]
+
+  - id: WS-09
+    file: 09_stealth_stack.md
+    title: 三层反检测栈（内核 / 识别 / 打码）
+    level: 高难
+    phase: [P1, P2, P3, P4]
+    triggers: [验证码, 人机验证, Turnstile, reCAPTCHA, hCaptcha, 极验, 滑块, Cloudflare 拦截, CDP 检测, 打码, 无头被识别]
+    use_when: 已定性为验证/指纹层拦截，且目标站允许自动化访问；要把通过率做成工程能力
+    skip_when: 数据在 XHR/API 里（回 P0）；或拦截在 IP/ASN 层（换指纹无效）
+    outputs: [引擎选择, 挑战判定, 打码后端与成本, 端到端命令, 覆盖率与死区]
+    next: [WS-01, WS-02, WS-03, WS-05]
 ```
+
+> WS-09 是 WS-02 的升级版：WS-02 讲怎么让内核不被识别，WS-09 讲被识别之后
+> 怎么用"引擎 + 识别 + 打码"三层把具体那一页拿下来，并明确哪些拿不下来。
 
 ## 文档间依赖
 
 ```
-SKILL.md ──┬─> 01 ──┬─> 02
+SKILL.md ──┬─> 01 ──┬─> 02 ──> 09
            │        └─> 05
            ├─> 03 ──> 06
            ├─> 04 ──> 06

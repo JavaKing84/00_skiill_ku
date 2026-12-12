@@ -1,5 +1,52 @@
 # CHANGELOG.md
 
+## 2026-12-13 · 2.10 三层反检测栈：内核 / 识别 / 打码（crawler.stealth_fetch）
+
+**为什么加**：抓到 403 之后的老答案是"换库重试"，结果在指纹层和验证码层之间反复空转。
+这一版把"被验证码挡住"变成一条可执行、可验证、可计费的链路，并且**明确写出哪些过不去**。
+
+### 新增能力
+- `crawler.stealth_fetch`（`ksk_platform/stealth/runner.py:stealth_fetch_cap`）
+  导航 → 识别 → 求解/注入 → **复检** → 抽正文，返回 `status/engine/challenges/solver_used/cost_usd/unblock`。
+- `crawler.stealth_status`（`stealth_status_cap`）：离线自检内核与打码后端，给出 `next_steps`。
+- CLI：`ksk stealth status|fetch`、`01_crawler/scripts/stealth_fetch.py`（17 个参数，退出码 0/2/3）。
+
+### 三层实现
+- 引擎层 `engines.py`：按**绕过能力**排序的降级链 CloakBrowser(35.8k★) → patchright(5.4k★) →
+  Camoufox(14.4k★) → Playwright → Chrome dump-dom；指定未安装引擎返回空链，不偷偷降级。
+  只在原生 Playwright 上注入 hardening 脚本，避免与 patchright/cloakbrowser 自带补丁冲突。
+- 识别层 `challenge.py`：10 类挑战（Turnstile/CF 托管挑战/reCAPTCHA v2 v3/hCaptcha/Arkose/Geetest/
+  AWS WAF/DataDome/PerimeterX/Akamai/滑块/登录墙）+ sitekey 抽取，**纯函数**，无网络即可断言。
+  v2/v3 用负向断言区分（v3 的 `api.js?render=` 不再误判成 v2）。
+- 打码层 `solvers.py`：2Captcha / CapSolver / NOPECha 官方 API（标准库 urllib，不引第三方 SDK）+
+  本地点击 + 人工接管；key 只读环境变量，多 key 时按单价选（CapSolver 优先）。
+  无 key 抛 `SolverUnavailable` 并带 `credential` unblock，不返回 None。
+
+### 接入既有链路
+- `crawler.extract_any` 新增 `stealth=off|auto|force`（默认读 `KSK_STEALTH`）：
+  `auto` 只在"装了反检测内核或配了打码 key"时升级，否则保持原有 `NEEDS_HUMAN` 语义；
+  SPA 渲染出来 <200 字符时也会尝试 stealth 层。
+- `config/crawler_sites.yaml` 新增 `stealth` 段（mode/engine/solver/locale/超时/账本）。
+- `.env.example`、`requirements.txt`、`docs/ARCHITECTURE.md`、`01_crawler/{SKILL.md,README.md,CLI_REFERENCE.md}`
+  同步；新增 `01_crawler/skills/web-scraping/09_stealth_stack.md`（WS-09，含覆盖率与死区）。
+- 硬约束 C8 改写为"商业打码是可选后端"，新增 C13"注入 token 后必须复检，否则算未完成"。
+
+### 验证
+- `tests/test_ksk_stealth.py` **61 项全 PASS**：10 类挑战识别 + sitekey + 多挑战排序 + 引擎链/未安装不降级 +
+  无 key 报错结构 + 多 key 选低价 + 注入字段正确 + 离线端到端（正常页 OK / Turnstile 无解 BLOCKED）+
+  账本 2 条且不记 query + 能力入口抛 `STEALTH_BLOCKED`。
+- `tests/test_ksk_browser.py` 10 项仍 PASS（captcha 用例行为不变，只是提示词更准）。
+- 注册表 64 条能力 / 45 条可执行，`validate()` 零 error。
+- 本机实测：playwright 内核走通 `file://` 正常页（1924 字符，2.3s）；Turnstile 合成页如实 BLOCKED 并给出
+  三家 key 的 unblock 环境变量。
+
+### 已知边界（不粉饰）
+- DataDome/PerimeterX/Akamai 是设备指纹风控，没有独立验证码可解；滑块/点选靠视觉模型，成功率波动；
+  短信/人脸/活体不在本层范围（转人工或换数据源）。
+- Camoufox 分支按官方 `sync_api` 约定实现，本机未装内核，未实测；装后请先跑 `ksk stealth status`。
+- 打码单价为公开标价量级，仅用于预算提示，真实计费以 provider 后台为准。
+
+
 ## 2026-12-12 · 2.9 62/62 全部可运行：六项历史阻断清零 + 本地替代后端
 
 上一版留下 6 项未通过（C01/C07/C08/C10/C11/C12），共同点是"依赖外部账号或

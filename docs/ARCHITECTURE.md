@@ -37,7 +37,7 @@ Agent 自己负责专业实现：
 
 | Agent | 目录 | 运行入口示例 | 测试 |
 |---|---|---|---|
-| 01 Crawler | `01_crawler/` | `crawler.extract_article`、`crawler.article_json`、`crawler.site_probe`、`crawler.spa_render`、`crawler.extract_any` | `test_crawl_tools.py`、`test_ksk_browser.py`、`test_ksk_cross_agent.py` |
+| 01 Crawler | `01_crawler/` + `ksk_platform/stealth/` | `crawler.extract_article`、`crawler.article_json`、`crawler.site_probe`、`crawler.spa_render`、`crawler.extract_any`、`crawler.stealth_fetch`、`crawler.stealth_status` | `test_crawl_tools.py`、`test_ksk_browser.py`、`test_ksk_stealth.py`、`test_ksk_cross_agent.py` |
 | 02 Video | `02_video/` + `ksk_platform/video/` | `video.material_ingest` … `video.publish_check`、`video.plan_from_brief` | `test_ksk_video_*`、`test_ksk_research_video.py` |
 | 03 Design | `03_design/huashu-design/` + `ksk_platform/design.py` | `design.huashu_status`、`design.huashu_render_check`、`design.brief_render` | `test_ksk_design.py`、`test_ksk_cross_agent.py` |
 | 04 TechRadar | `04_techradar/` + `ksk_platform/techradar.py` | `techradar.init_db`、`techradar.ingest`、`techradar.query`、5 个 source collector | `test_techradar.py`、`test_ksk_agents.py`、`test_ksk_collectors.py`、`test_ksk_techradar_db.py` |
@@ -70,6 +70,10 @@ URL -> crawler.site_probe
 ```
 
 - `ksk_platform/browser.py` 使用本机 Chrome，不引入 Playwright/Selenium。
+- `ksk_platform/stealth/` 是**可选增强层**：`engines`（CloakBrowser/patchright/Camoufox/Playwright 降级链）
+  + `challenge`（10 类人机验证纯正则识别）+ `solvers`（官方打码 API / 本地点击 / 人工接管）+ `runner`（编排与复检）。
+  默认 `KSK_STEALTH=auto`：本机没装内核也没配 key 时行为与旧版一致（`NEEDS_HUMAN`），装了才升级——
+  避免"看起来在解决问题"的空转。账本 `.ksk/stealth/attempts.jsonl` 只记 host 级 URL，不记 token/query。
 - 超时杀进程组、临时 profile 必删、空 DOM/浏览器异常分别报错。
 - 统一入口 `crawler.extract_any` 返回 `kind/status/chars`；空正文 `status=EMPTY`。
 

@@ -1,14 +1,14 @@
 {
   "counts": {
-    "capabilities": 62,
-    "runtime": 43,
-    "available": 43,
+    "capabilities": 64,
+    "runtime": 45,
+    "available": 45,
     "blocked_optional": 0,
     "non_runtime": 0,
     "verified_offline": 19,
     "broken": 0,
     "by_domain": {
-      "crawler": 6,
+      "crawler": 8,
       "design": 3,
       "platform": 14,
       "techradar": 17,
@@ -16,7 +16,7 @@
       "video": 21
     },
     "runtime_by_domain": {
-      "crawler": 6,
+      "crawler": 8,
       "design": 3,
       "platform": 11,
       "techradar": 8,
@@ -573,6 +573,24 @@
       "state": "AVAILABLE",
       "entrypoint": "python:ksk_platform.video.plan:plan_from_brief_cap",
       "detail": "ksk_platform.video.plan:plan_from_brief_cap"
+    },
+    {
+      "id": "crawler.stealth_fetch",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.stealth.runner:stealth_fetch_cap",
+      "detail": "ksk_platform.stealth.runner:stealth_fetch_cap"
+    },
+    {
+      "id": "crawler.stealth_status",
+      "domain": "crawler",
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.stealth.runner:stealth_status_cap",
+      "detail": "ksk_platform.stealth.runner:stealth_status_cap"
     },
     {
       "id": "demo.word_count",

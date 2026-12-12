@@ -1,19 +1,19 @@
 ---
 name: web-scraping-playbook
-description: 爬虫与网站数据采集协议库。当用户要求抓取网站数据、采集正文/列表/表格、批量下载网页资源、自动翻页、提取 API/XHR、编写或排查 Playwright/Camoufox 爬虫、分析 403/429/验证码与反爬、登录态采集、断点续采与去重、或寻找并下载图片视频素材时使用。轻量的"读一篇网页/总结文章/普通搜索"不触发。
-version: 2.2.0
+description: 爬虫与网站数据采集协议库。当用户要求抓取网站数据、采集正文/列表/表格、批量下载网页资源、自动翻页、提取 API/XHR、编写或排查 Playwright/Camoufox/patchright 爬虫、分析 403/429/验证码与反爬、处理人机验证（Turnstile/reCAPTCHA/hCaptcha/极验）与打码/人工接管、登录态采集、断点续采与去重、或寻找并下载图片视频素材时使用。轻量的"读一篇网页/总结文章/普通搜索"不触发。
+version: 2.3.0
 type: entry
 audience: llm-agent
 language: zh-CN
 library_root: 01_crawler
 skills_dir: skills/web-scraping
 protocol: P0-P5
-hard_constraints: 12
-triggers: [抓取, 采集, 爬取, 爬虫, 批量下载, 翻页, 反爬, 403, 429, 验证码, XHR, 签名参数, 登录态, 断点续采, 去重, 找素材]
+hard_constraints: 13
+triggers: [抓取, 采集, 爬取, 爬虫, 批量下载, 翻页, 反爬, 403, 429, 验证码, 人机验证, Turnstile, reCAPTCHA, hCaptcha, 极验, 滑块, 打码, XHR, 签名参数, 登录态, 断点续采, 去重, 找素材]
 not_triggers: [打开网页, 阅读单篇文章, 总结已有文章, 普通搜索, 网页技术概念解释, 视频剪辑, 技术选型与趋势研究]
 executor: 02_video/material-sourcing-crawler/scripts/material_crawler.py（库内源；安装壳可选）
-browser_runtime: 01_crawler/runtime（Playwright + Camoufox；由 PLAYWRIGHT_BROWSERS_PATH 指定）
-browser_ready: Playwright SDK 与 chromium 已实测可用；Camoufox 内核在，Python SDK 未装
+browser_runtime: 01_crawler/runtime（Playwright + Camoufox；由 PLAYWRIGHT_BROWSERS_PATH 指定）；反检测链见 ksk_platform/stealth（cloakbrowser/patchright/camoufox/playwright）
+browser_ready: Playwright 已实测；patchright/cloakbrowser/camoufox 未安装时 stealth 层停在 NEEDS_HUMAN 并给出安装命令（ksk stealth status）
 ---
 
 # 爬虫执行协议（入口文件）
@@ -130,6 +130,8 @@ curl -s "URL" | grep -c "<div id=\"app\"></div>\|<div id=\"root\"></div>"
 | 常规指纹校验 | Playwright + stealth | 01 §三 |
 | 深度指纹（CF/Akamai） | Camoufox（Firefox 基底） | 01 §三 |
 | CDP 级检测 | patchright + persistent context | **02 全文** |
+| 人机验证（Turnstile/reCAPTCHA/hCaptcha） | 三层栈：引擎降级 + 挑战识别 + 官方打码/点击/人工 | **09 全文** |
+| 滑块/极验点选 | 视觉求解模型（GeekedTest 一类）+ 降频，成功率有限 | 09 §5 |
 | 签名参数 | 浏览器内执行 / 扣代码补环境 | **07 全文** |
 | 需登录 + 长期跑 | 持久化 profile + 账号池 + 熔断 | 03 §五 §三 §四 |
 | 多源、低频、要对外供数 | 离线抓取 + 静态快照 + 只读 API | **04 全文** |
@@ -199,7 +201,8 @@ with sync_playwright() as p:
 | 你遇到的情况 | 主读 | 辅读 |
 |---|---|---|
 | 完全不知道从哪下手 | 本文件 §1 | 01 |
-| 403 / 503 / 验证码 / 被拦 | **01** | 02、05 |
+| 403 / 503 / 验证码 / 被拦 | **01** | 02、05、09 |
+| 有验证码/人机验证/滑块，要把这一页拿下来 | **09** | 02、01 |
 | 状态 200 但页面空、`about:blank` | **02** | 05 |
 | 要建一个能长期跑的系统 | **03** | 06 |
 | 多数据源、要对外提供 API | **04** | 06 |
@@ -220,6 +223,7 @@ with sync_playwright() as p:
 | WS-05 | `05_failure_taxonomy.md` | 症状→根因→动作 查表 | 3k |
 | WS-06 | `06_code_templates.md` | 可运行代码模板 | 4k |
 | WS-07 | `07_js_signature_reverse.md` | 签名参数逆向 | 3k |
+| WS-09 | `09_stealth_stack.md` | 三层反检测栈（内核/识别/打码） | 4k |
 
 ---
 
@@ -232,7 +236,7 @@ with sync_playwright() as p:
 | 拿不到数据 / 抓下来是空的 | P0：先判断数据在哪一层 |
 | 被封了 / 被限制了 / 一直报错 | P1：分层归因 |
 | 白屏 / 页面不加载 / 一直转圈 | 05 号 F-03/F-04（多半是 CDP 或 header 污染） |
-| 有验证码 / 滑块 / 要人机验证 | 05 号 F-06（行为风控） |
+| 有验证码 / 滑块 / 要人机验证 | 09 号全文（三层栈：引擎→识别→打码/点击/人工） |
 | 昨天好好的今天不行了 | 05 号 F-20 起（改版 / 凭据过期 / 防护升级） |
 | 要登录 / 要 cookie | 03 §五（登录态复用 + 托管头黑名单） |
 | 有加密 / 有签名 / 参数看不懂 | 07 全文 |
@@ -254,11 +258,12 @@ with sync_playwright() as p:
 | C5 | 不把"绕过检测"当成"可以高频" | 节奏控制优先于任何指纹补丁 |
 | C6 | 不声称成功而无输出 | 必须有实际命令输出 / 数据样本 |
 | C7 | 不把模型生成的选择器、哈希、偏移当作已验证事实 | 必须实跑一次，报错就改 |
-| C8 | 不接商业打码 / 付费代理 | 本库立场：降频 + 自建池 + 开源方案优先 |
+| C8 | 商业打码是**可选后端**，不是默认路径 | 默认 `auto` 只在装好内核或配了 key 时升级；key 只从环境变量读、不落盘、不进日志；先用降频 + 开源内核，仍被误伤才付费 |
 | C9 | 不越合规边界 | 只抓有权访问的数据；遵守 robots 与服务条款；控制频率不造成负担 |
 | C10 | 不提取第三方代理/客户端的加密凭据来换取控制权 | 代理软件的 secret 属于其自身访问控制；需要切换策略时由用户在 UI 操作，脚本只探测「端口是否可用」 |
 | C11 | 不用 `taskkill /F /IM chrome.exe` 清理浏览器 | 会误杀用户在用会话（投递/办公）；必须按专用 `--user-data-dir` 或 PID 精确匹配 |
 | C12 | 不把「换 IP」当作 403 的第一反应 | 先做速率判别（见 §9.4）；无脑轮换节点会把限流打成 IP 级封禁 |
+| C13 | 注入 token / 点完验证后不复检，算未完成 | Turnstile 会在页面侧二次校验；`runner` 必须重新 `detect_all` 才允许报 OK |
 
 > C7 特别重要：**你（模型）最容易犯的错是编造一个看起来合理的 CSS 选择器**。
 > 正确做法是先把候选选择器的**计数**打出来验证（`locator(sel).count()`），count>0 才算存在。
@@ -343,6 +348,8 @@ python ~\Users\<user>\.trae-cn\skills\material-sourcing-crawler\scripts\material
 | `probe_logged_in.py` | `scripts/probe_logged_in.py` | **用户授权范围内**的登录态页面判定；不读取/导出凭据；遇验证码即停 | PASS（3 平台，2 个触发风控即停） |
 | `extract_article.py` | `scripts/extract_article.py` | 正文抽取三引擎：trafilatura → readability → 内置兜底 | PASS（3 站点基准） |
 | `build_platform_matrix.py` | `scripts/build_platform_matrix.py` | 汇总探测产物为兼容矩阵（JSON + MD） | PASS（11 行） |
+| `stealth_fetch.py` | `scripts/stealth_fetch.py` | 三层栈入口：引擎降级 + 挑战识别 + 打码/点击/人工 | PASS（离线 61 项 + 本地端到端） |
+| `ksk stealth status` | `python -m ksk_platform.cli stealth status` | 内核与打码后端可用性自检（不联网） | PASS |
 
 ### 8.1 平台基线（实测，详见 `reports/platform_matrix.md`）
 
@@ -480,3 +487,28 @@ $PY = "D:\00_skiill_ku\.venv\Scripts\python.exe"
 > 真实采集/下载请走执行器：
 > `python ~\.trae-cn\skills\material-sourcing-crawler\scripts\material_crawler.py ...`（库内源在 `02_video\material-sourcing-crawler`）。
 > 本目录脚本只做探测与抽取，不生成 `assets_manifest.json`。
+
+---
+
+## 11. 三层反检测栈（2026-12-13 新增，详见 **WS-09**）
+
+被验证码挡住时不要再"换库重试"，按三层定位：
+
+| 层 | 做什么 | 实现 | 判断标准 |
+|---|---|---|---|
+| 引擎 | 让自己"不像自动化" | CloakBrowser(35.8k★) > patchright(5.4k★) > Camoufox(14.4k★) > Playwright | `ksk stealth status` 里 `engine_chain` 非空 |
+| 识别 | 判断"是什么题" | `challenge.detect_all()` 纯正则，10 类挑战 + sitekey 抽取 | 能打印 `kind`/`sitekey`，不靠猜 |
+| 打码 | 过掉这一题 | 官方 API（CapSolver/2Captcha/NOPECha）+ 本地点击 + 人工接管 | 注入 token 后**复检**通过（C13） |
+
+一条命令：
+
+```bash
+.venv/bin/python -m ksk_platform.cli stealth status                  # 先看缺什么
+.venv/bin/python 01_crawler/scripts/stealth_fetch.py --url "URL"     # 再采
+```
+
+`crawler.extract_any` 默认 `KSK_STEALTH=auto`：装了内核或配了 key 才升级，
+否则仍然如实 `NEEDS_HUMAN`——不允许"看起来在解决问题"的空转。
+
+覆盖率口径（WS-09 §5）：常见英文站约 80% 免人工；国内滑块站 50–70%；
+DataDome/PerimeterX/Akamai 与短信/活体不在可解范围。

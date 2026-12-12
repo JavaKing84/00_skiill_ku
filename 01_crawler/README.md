@@ -7,7 +7,7 @@
 
 | 部分 | 位置 | 是什么 | 谁来用 |
 |---|---|---|---|
-| **① 自研爬虫执行协议** | `SKILL.md` + `skills/web-scraping/`（索引 1 篇 + WS-01～08 共 8 篇） | 自己沉淀的 P0→P5 方法论、SOP、故障查表、代码模板、统一采集契约 | 模型按协议执行；人按需学习 |
+| **① 自研爬虫执行协议** | `SKILL.md` + `skills/web-scraping/`（索引 1 篇 + WS-01～09 共 9 篇） | 自己沉淀的 P0→P5 方法论、SOP、故障查表、代码模板、统一采集契约 | 模型按协议执行；人按需学习 |
 | **② GitHub 热门技能收藏** | `repos/`（7 个仓库） | 从 GitHub 精选的高星爬虫技能源码 | 想装新技能、想抄成熟方案时查 |
 | **③ 浏览器运行时** | 实际位置 `D:\00_skiill_ku\01_crawler\runtime\`（Camoufox 2444.4 MB / Playwright 705.6 MB，2026-11-17 实测） | 浏览器内核二进制（勿动、勿删，体积大）；由环境变量 `PLAYWRIGHT_BROWSERS_PATH` 接管，**库内原同名目录已迁移不存在** | 被 ①② 的脚本调用 |
 
@@ -38,13 +38,14 @@
 | 06 | [可运行代码模板](./skills/web-scraping/06_code_templates.md) | 12 个可直接跑的模板，从侦察到通知 | 实现 |
 | 07 | [签名参数与加密参数逆向](./skills/web-scraping/07_js_signature_reverse.md) | 三条路线 + 六种定位手法 + 四步验证 | 高难 |
 | 08 | [统一采集接口契约](./skills/web-scraping/08_unified_collection_contract.md) | 素材/情报双适配器共用的 manifest、去重、断点、限速、元数据契约（v1，2026-11 新增） | 架构 |
+| 09 | [三层反检测栈](./skills/web-scraping/09_stealth_stack.md) | 被验证码挡住之后：内核降级链 + 10 类挑战识别 + 官方打码/点击/人工接管，含覆盖率与死区（2026-12 新增） | 高难 |
 
 ### 按情况查：我该读哪篇
 
 | 你现在的情况 | 读 |
 |---|---|
 | 完全不知道从哪下手 | [SKILL.md](./SKILL.md) 第 1 节 |
-| 403 / 503 / 验证码 / 被拦了 | [01](./skills/web-scraping/01_anti_scraping_sop.md) |
+| 403 / 503 / 验证码 / 被拦了 | [01](./skills/web-scraping/01_anti_scraping_sop.md)，验证为主则 [09](./skills/web-scraping/09_stealth_stack.md) |
 | 状态 200 但页面是空的 / `about:blank` | [02](./skills/web-scraping/02_cdp_detection_bypass.md) |
 | 白屏，但请求头看着都正常 | [05](./skills/web-scraping/05_failure_taxonomy.md) F-13 |
 | 要建一个能长期跑的系统 | [03](./skills/web-scraping/03_deep_site_scraper_engineering.md) |
@@ -54,6 +55,24 @@
 | 昨天能跑今天不行了 | [05](./skills/web-scraping/05_failure_taxonomy.md) F-24（三 diff 法） |
 | 想直接抄代码 | [06](./skills/web-scraping/06_code_templates.md) |
 | 数字是乱码 / 数据看着是假的 | [05](./skills/web-scraping/05_failure_taxonomy.md) D-15 / D-16 |
+
+### 反检测执行层（2026-12-13 新增，代码不在本目录）
+
+协议层（本目录）只负责"怎么判断、怎么选型"；真正的执行实现在仓库根：
+
+```bash
+.venv/bin/python -m ksk_platform.cli stealth status    # 内核/打码后端自检
+.venv/bin/python 01_crawler/scripts/stealth_fetch.py --url "URL"
+```
+
+| 层 | 文件 | 作用 |
+|---|---|---|
+| 引擎 | `ksk_platform/stealth/engines.py` | CloakBrowser 35.8k★ → patchright 5.4k★ → Camoufox 14.4k★ → Playwright 降级链 |
+| 识别 | `ksk_platform/stealth/challenge.py` | 10 类挑战 + sitekey 抽取，纯函数可离线单测 |
+| 打码 | `ksk_platform/stealth/solvers.py` | CapSolver/2Captcha/NOPECha 官方 API + 本地点击 + 人工接管 |
+| 编排 | `ksk_platform/stealth/runner.py` | 导航→求解→**复检**→抽取，能力 id `crawler.stealth_fetch` |
+
+详见 [WS-09](./skills/web-scraping/09_stealth_stack.md)。
 
 ### 三条学习路径
 
@@ -75,6 +94,7 @@ SKILL.md §0 §1 P0-P2  →  06 的 T-01 侦察脚本  →  05 §0 黄金排查�
 遇到 about:blank        → 02
 遇到 sign/token          → 07
 遇到 CF/Akamai/DataDome  → 01 §三 + 06 T-04
+遇到验证码/Turnstile/滑块 → 09（先 ksk stealth status 看本机缺什么）
 搞不定报错               → 05（先查表，别重读方法论）
 ```
 
@@ -116,7 +136,8 @@ D:\00_skiill_ku\01_crawler\
 ├── README.md                      ← 人类入口（本文件）
 ├── SKILL.md                       ← 模型入口（执行协议，library_root 已指向本目录）
 ├── skills\
-│   └── web-scraping\              ← 自研协议库（8 篇 + YAML 索引）
+│   ├── web-scraping\              ← 自研协议库（9 篇 + YAML 索引）
+│   └── stealth_fetch.py           ← 三层栈命令行入口（在 scripts\ 下）
 ├── repos\                         ← GitHub 热门技能收藏（浅克隆，可 git pull 更新）
 │   ├── claude-code-skill-scrapling\   ⭐488
 │   ├── skilless.ai\                   ⭐228
