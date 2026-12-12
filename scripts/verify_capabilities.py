@@ -146,7 +146,7 @@ def main() -> int:
             replacement = block
             replacement = re.sub(r"(?m)^  status: \S+$", "  status: PASS", replacement, count=1)
             replacement = re.sub(
-                r"(?ms)^  verification:\n(?:    .*\n)*", 
+                r"(?m)^  verification:\n(?:    [^\n]*\n)*", 
                 ("  verification:\n"
                  f"    test: tests/{r['tests'][0]['test']}\n"
                  f"    evidence: {evidence}\n"
@@ -154,7 +154,7 @@ def main() -> int:
                  f"    host: {HOST}\n"),
                 replacement, count=1)
             replacement = re.sub(
-                r"(?ms)^  status_note: .*$", "  status_note: verified by the cited test on this host",
+                r"(?m)^  status_note: [^\n]*$", "  status_note: verified by the cited test on this host",
                 replacement, count=1)
             if replacement != block:
                 text = text[:start] + replacement + text[end:]

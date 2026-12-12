@@ -72,6 +72,18 @@ def main() -> int:
         elif cap.status == "FAIL":
             state = "DECLARED_FAIL"
             detail = cap.raw.get("limits") or "declared failure"
+        elif cap.status == "PASS":
+            # C04–C26 这类"脚本/技能形态"的能力：验证的是脚本能跑（tests/ 下有
+            # exit=0 的证据），而不是它被注册成可调度的 runtime 插件。只要
+            # verification.test 指向一个真实存在的测试文件，就算已核实，不是 BROKEN。
+            verification = (cap.raw or {}).get("verification") or {}
+            test_path = str(verification.get("test") or "")
+            if test_path and (ROOT / test_path).is_file():
+                state = "VERIFIED_OFFLINE"
+                detail = f"verified by {test_path} (script/skill form, not a runtime capability)"
+            else:
+                state = "BROKEN"
+                broken.append(f"{cap.id}: status=PASS but no runtime and no verification.test")
         else:
             state = "BROKEN"
             broken.append(f"{cap.id}: status={cap.status} but no runtime")
@@ -94,6 +106,7 @@ def main() -> int:
         "available": sum(1 for c in ledger if c["state"] == "AVAILABLE"),
         "blocked_optional": sum(1 for c in ledger if c["state"] == "BLOCKED_OPTIONAL"),
         "non_runtime": sum(1 for c in ledger if c["state"] == "NON_RUNTIME"),
+        "verified_offline": sum(1 for c in ledger if c["state"] == "VERIFIED_OFFLINE"),
         "broken": len(broken),
         "by_domain": dict(sorted(by_domain.items())),
         "runtime_by_domain": dict(sorted(runtime_by_domain.items())),

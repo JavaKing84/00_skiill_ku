@@ -282,13 +282,20 @@ class CapabilityRegistry:
         for cap in self.all():
             entry_ok, entry_detail = self.check_entrypoint(cap) if cap.entrypoint else (False, "no entrypoint")
             health_ok, health_detail = self.health_check(cap) if cap.executable else (False, "not runtime-enabled")
-            report.append({
+            entry = {
                 **cap.to_dict(),
                 "entrypoint_ok": entry_ok,
                 "entrypoint_detail": entry_detail,
                 "health_ok": health_ok,
                 "health_detail": health_detail,
-            })
+            }
+            # 未 PASS 的条目必须自带"为什么 + 怎么解锁"，否则调用方只能看到
+            # 一个状态词，分不清是坏了、没重跑，还是在等外部凭据。
+            if cap.status != "PASS":
+                unblock = (cap.raw or {}).get("unblock")
+                if unblock:
+                    entry["unblock"] = unblock
+            report.append(entry)
         return report
 
     def dependency_check(self, cap_id: str) -> dict:

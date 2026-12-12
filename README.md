@@ -17,6 +17,7 @@
 | Trae / MCP 客户端调用统一工具 | `scripts/ksk-mcp`（stdio JSON-RPC，15 tools） | MCP 协议已实测；Trae UI 工具列表待重启确认 |
 | 一句话生成视频工作流 | `ksk_video_produce` / `scripts/ksk video produce` | 已实测 3 类素材 |
 | 素材理解（镜头/音频/质量/缓存） | `video.material_ingest` | 已实测 |
+| 素材检索（Openverse/Wikimedia/本地） | `video.material_search` | 已实测：免密钥，许可证逐条归一，UNKNOWN 不进成片 |
 | Story Brief（故事先行） | `video.story_brief` | 已实测 |
 | 可解释选镜（评分+理由+证据） | `video.shot_select` | 已实测 |
 | Storyboard / EDL | `video.storyboard` | 已实测 |

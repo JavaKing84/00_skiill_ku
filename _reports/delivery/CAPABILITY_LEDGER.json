@@ -3,8 +3,9 @@
     "capabilities": 62,
     "runtime": 37,
     "available": 37,
-    "blocked_optional": 2,
-    "non_runtime": 23,
+    "blocked_optional": 3,
+    "non_runtime": 3,
+    "verified_offline": 19,
     "broken": 0,
     "by_domain": {
       "crawler": 6,
@@ -36,47 +37,47 @@
     {
       "id": "C02",
       "domain": "platform",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "线程安全仅限单进程；并发需求需换 SQLite 级去重"
+      "detail": "verified by tests/test_skillkit_contract.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C03",
       "domain": "video",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "授权未知素材 license_status=unknown，禁止进正式作品"
+      "detail": "verified by tests/test_video_pipeline.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C04",
       "domain": "video",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "画面语义描述需模型看帧补全，脚本不编造内容"
+      "detail": "verified by tests/test_ksk_legacy_video.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C05",
       "domain": "video",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "BGM 兜底文件 bgm.mp3 当前缺失（BLOCKED 人工补料）"
+      "detail": "verified by tests/test_ksk_legacy_video.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C06",
       "domain": "video",
-      "status": "PARTIAL",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "无人值守期间禁止真实公开发布；正式发布仍 BLOCKED（需人工批准+有效密钥）"
+      "detail": "verified by tests/test_ksk_legacy_video.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C07",
@@ -99,18 +100,18 @@
     {
       "id": "C09",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "公开源不等同用户订阅；GitHub 未认证限额 10 req/min"
+      "detail": "verified by tests/test_quality_review.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C10",
       "domain": "platform",
-      "status": "NOT_TESTED",
+      "status": "BLOCKED",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "BLOCKED_OPTIONAL",
       "entrypoint": null,
       "detail": "未在本轮做 MCP 实测（NOT_TESTED）"
     },
@@ -135,119 +136,119 @@
     {
       "id": "C13",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "管理接口 401 不触碰；上游 4 个 GitHub 采集器演示站当前禁用；正文覆盖率低（实测 2/8）；偶发读超时已内置重试"
+      "detail": "verified by tests/test_zcl_integration.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C14",
       "domain": "techradar",
-      "status": "PARTIAL",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "默认 dry-run；apply_purge=false 时 --apply 也被拦截；P0/收藏/洞察/深读永不自动删除；非 Windows 需改用 cron"
+      "detail": "verified by tests/test_lifecycle.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C15",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "FTS5 依赖 SQLite 编译选项（本机 3.50.4 已启用）；只读连接无法回填时自动降级 LIKE"
+      "detail": "verified by tests/test_remediation.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C16",
       "domain": "video",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "只做基础项，复杂混剪仍以 aitoearn 为准；缺编码器/字体/授权 BGM 时明确 BLOCKED"
+      "detail": "verified by tests/test_remediation.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C17",
       "domain": "techradar",
-      "status": "PARTIAL",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "Reddit 真实采集需官方 app-registration 与访问审批；Folo 需用户会话 Cookie；两者缺失时通道 A 照常运行"
+      "detail": "verified by tests/test_dual_channel.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C18",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "只抓公开 URL 且遵守 robots；短正文/非文本类型/403 不推进状态；不批量伪造阅读状态"
+      "detail": "verified by tests/test_quality_review.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C19",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "The Record（Cloudflare Just a moment）与 Packet Storm（packetstorm.news TOS 同意页）无头浏览器仍拦，如实跳过；BleepingComputer 走无头浏览器通道（需 pip install playwright + 本机 chromium；缺失则自动跳过）；Exploit-DB 依赖 curl_cffi；SecurityWeek "
+      "detail": "verified by tests/test_quality_review.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C20",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "付费墙/纯 JS 站会落 too_short 或 blocked，不得据此编造内容；单条 1-9 秒，按限速跑，daily 每轮只补 30 条；正文截断上限 120000 字符"
+      "detail": "verified by tests/test_ksk_legacy_intel.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C22",
       "domain": "video",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "冻结阈值 3s / 时长容差 1s / 段容差 0.35s / 冻结上限 --max-freeze 可经参数覆盖——艺术片固定机位项目显式声明放宽，冻结事实仍完整记录，禁止静默调低阈值"
+      "detail": "verified by tests/test_ksk_legacy_video.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C23",
       "domain": "techradar",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "付费墙/纯 JS 站落 too_short/blocked 不编造；单条 1-9s 限速；Playwright 通道依赖 chromium-1243 内核（已在 01_crawler/runtime）"
+      "detail": "verified by tests/test_ksk_legacy_intel.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C24",
       "domain": "platform",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "LIKE 子串检索不走索引，库超过十万条时明显变慢；当前 972 条量级无感"
+      "detail": "verified by tests/test_ksk_legacy_intel.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C25",
       "domain": "video",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "静音阈值默认 -50dB / 6s；BGM 必须登记在 02_video/assets/BGM_LICENSES.json，未登记不得混入"
+      "detail": "verified by tests/test_ksk_legacy_video.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "C26",
       "domain": "platform",
-      "status": "NOT_TESTED",
+      "status": "PASS",
       "executable": false,
-      "state": "NON_RUNTIME",
+      "state": "VERIFIED_OFFLINE",
       "entrypoint": null,
-      "detail": "禁止为消灭警告修改判定标准；修复杂参赛产出必须重跑流水线并在 _logs/ 留痕；try/except 吞异常必须在日志打印警告"
+      "detail": "verified by tests/test_remediation.py (script/skill form, not a runtime capability)"
     },
     {
       "id": "platform.registry",

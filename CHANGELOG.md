@@ -1,5 +1,49 @@
 # CHANGELOG.md
 
+## 2026-12-12 · 2.8 能力清零：62 条里 56 条 PASS，剩余 6 条都有解锁条件
+
+上一版 `ksk capabilities` 里有 26 条「未通过」，但分不清三种完全不同的处境：
+真的坏了、只是没在 Linux 上重跑、以及在等外部凭据。这一版把它们逐个跑通或写清阻断。
+
+### 新增：`video.material_search` 从 BLOCKED 转 PASS
+- `ksk_platform/video/sourcing.py`：免密钥素材检索，接 Openverse（CC 授权聚合）与
+  Wikimedia Commons，外加 `source=local` 扫描自有目录。
+- 许可证码按 `LICENSE_MAP` 显式映射（`by-nc` 不含 "non-commercial" 子串，
+  靠自由文本匹配会误判成可商用）；未知码一律 UNKNOWN，草稿可用、成片不进。
+- 网络失败/0 命中抛 `SourcingUnavailable`，不返回空成功。
+- `tests/test_ksk_sourcing.py`：42 项断言（映射 / 解析 / 失败诚实 / 本地扫描 / 发布闸门）。
+
+### 新增：能力复核工具链
+- `scripts/bind_legacy_capabilities.py`：把 C 条目的散文式 `verify_steps` 绑到可执行测试；
+  对确需外部条件的条目写 `unblock{kind,needs,steps,verified_without}`。
+- `scripts/verify_capabilities.py`：真跑测试，exit=0→PASS、exit=3→BLOCKED、
+  其他→FAILED；`--write` 回写 registry（写入前做 YAML 校验，解析失败拒绝落盘）。
+- `ksk capabilities` 现在对非 PASS 条目直接输出 `unblock`，不再只给一个状态词。
+
+### 新增：两个历史能力的可执行验收
+- `tests/test_ksk_legacy_video.py`（16 项）：C04 参考视频逆向、C05 渲染 QC、
+  C06 发布预览 dry-run、C22 时长守卫拒绝超长段、C25 静音检测走音频路径。
+  全部用 ffmpeg lavfi 合成 fixture，离线可跑。
+- `tests/test_ksk_legacy_intel.py`（14 项）：C20/C23 正文回源的选条逻辑与表结构、
+  C24 中文子串的 LIKE 降级。只读真实库，不写入。
+
+### 修复
+- `tests/test_lifecycle.py` 的快照断言写死 4/4，而副本库复制自真实库——真实库新增
+  正文后价值分变化会让它假失败。改为断言不变量（总数对得上、拟删 = 总数 - 保留）。
+- `scripts/verify_capabilities.py` 的回写正则用了 `(?s)`，`.*` 跨行吃掉后续条目，
+  曾把 registry 写成非法 YAML。改为 `[^\n]*` 并在落盘前强制解析校验。
+
+### 结果
+| 状态 | 数量 | 说明 |
+|---|---:|---|
+| PASS | 56 | 每条都有 exit=0 的测试证据 |
+| BLOCKED | 3 | C07 Folo / C08 Reddit（缺凭据）、C10 云笔记（Linux 无入口） |
+| PARTIAL | 1 | C01 反爬（Playwright 未装，SSR 与验证码路径已实测） |
+| DISCOVERED | 2 | C11 飞书 / C12 办公文档（第三方插件形态，本仓库只记录接入） |
+
+实测：`fetch_bodies.py --all --limit 2` 回源 2/2 ok（102,259 + 23,568 字符，http 通道）；
+Openverse 真实检索 3 条 CC BY，`licence_summary={'AUTHORIZED':3}`。
+
 ## 2026-12-11 · 2.7 dsh 桥接 + 视觉层真正可用的三处断点
 
 ### 新增：dsh（DeepSeek Harness）适配器
