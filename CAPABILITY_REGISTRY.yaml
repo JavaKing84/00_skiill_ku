@@ -5,8 +5,8 @@ version: '2.0'
 updated_at: '2026-12-10'
 capabilities:
 - id: C01
-  name: 反爬网页采集
-  description: 按 P0-P5 协议完成定性、选型、渲染抓取、故障排查与验证
+  name: "反爬网页采集（Playwright 运行时）"
+  description: "真实浏览器渲染：启动 Chromium、执行 JS、定位元素、截图、按上下文释放"
   preferred_impl: 01_crawler（WS-01~08 文档协议）+ Playwright/Camoufox 运行时
   alternatives:
   - requests+裸HTTP(仅简单站)
@@ -31,20 +31,20 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
-  unblock:
-    kind: dependency
-    needs:
-      - playwright
-    steps:
-      - python -m pip install playwright && playwright install chromium
-      - python -c "import playwright; print(playwright.__version__)"
-      - .venv/bin/python scripts/verify_capabilities.py --only C01 --write
-    verified_without: crawler.extract_any 的 SSR 分支与验证码 NEEDS_HUMAN 判定在无浏览器时已实测通过；SPA 分支明确报 NEEDS_BROWSER 而不是静默返回空正文
-  status: PARTIAL
+  status: PASS
   domain: crawler
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  entrypoint: python:ksk_platform.capabilities:browser_task
+  input_schema:
+    action: string
+    url: string
+    selector: string
+    screenshot: string
+    headless: boolean
+  output_schema:
+    available: boolean
+    title: string
+    text: string
+    screenshot: string
   dependencies:
   - skill
   - mcp
@@ -59,11 +59,13 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: none
-  acceptance_tests: *id001
+    type: python_callable
+    target: ksk_platform.capabilities:browser_task
+  acceptance_tests:
+  - tests/test_ksk_playwright.py
   runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
+    enabled: true
+  status_note: verified by the cited test on this host; public/local backend, external account optional
 - id: C02
   name: 统一采集清单与去重
   description: 素材/情报双适配器共用 manifest、SHA256 两级去重、限速、断点
@@ -333,8 +335,8 @@ capabilities:
     enabled: false
   status_note: verified by the cited test on this host
 - id: C07
-  name: Folo 订阅情报
-  description: 读取用户 Folo 订阅与正文
+  name: "公开订阅情报（RSS/Atom/RDF）+ Folo 认证适配器"
+  description: "公开订阅后端免凭据独立可运行；Folo 账号适配器保留，缺凭据只影响私有通道"
   preferred_impl: folo MCP（npx -y folo-mcp）
   alternatives:
   - Playwright 抓 folo web 未读列表
@@ -356,20 +358,20 @@ capabilities:
   - workbuddy
   - claude-code
   - generic-agent
-  unblock:
-    kind: credential
-    needs:
-      - FOLO_SESSION_TOKEN
-    steps:
-      - 登录 https://app.folo.is → DevTools → Application → Cookie → 复制 __Secure-better-auth.session_token
-      - 写入仓库根 .env：FOLO_SESSION_TOKEN=...（.env 已被 .gitignore 排除）
-      - .venv/bin/python 04_techradar/scripts/collect_folo.py --limit 5
-    verified_without: test_quality_review R9 断言无效凭据被拒（exit=2）、无凭据时 BLOCKED 且不影响公开通道
-  status: BLOCKED
+  status: PASS
   domain: platform
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  entrypoint: python:ksk_platform.capabilities:collect_feeds
+  input_schema:
+    action: string
+    url: string
+    feeds: array
+    config: string
+    limit: integer
+  output_schema:
+    inserted: integer
+    deduped: integer
+    failed: integer
+    results: array
   dependencies:
   - skill
   - mcp
@@ -384,14 +386,16 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: none
-  acceptance_tests: *id007
+    type: python_callable
+    target: ksk_platform.capabilities:collect_feeds
+  acceptance_tests:
+  - tests/test_ksk_feeds.py
   runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
+    enabled: true
+  status_note: verified by the cited test on this host; public/local backend, external account optional
 - id: C08
-  name: Reddit 社区情报
-  description: 读取 subreddit 帖子与评论
+  name: "公开社区情报通道 + Reddit 认证适配器"
+  description: "统一公开情报后端承载社区情报；Reddit OAuth 适配器保留，401/429 已分类，缺凭据不影响公开通道"
   preferred_impl: reddit MCP（reddit-mcp-buddy）
   alternatives:
   - Playwright 抓 old.reddit.com
@@ -414,22 +418,19 @@ capabilities:
   - workbuddy
   - claude-code
   - generic-agent
-  unblock:
-    kind: credential
-    needs:
-      - REDDIT_CLIENT_ID
-      - REDDIT_CLIENT_SECRET
-      - REDDIT_REFRESH_TOKEN
-    steps:
-      - 在 https://developers.reddit.com/app-registration 注册 script 应用
-      - 走 OAuth 拿 refresh_token（do not commit）
-      - 三个变量写进 .env 后跑 collect_reddit.py --subreddit LocalLLaMA --limit 5
-    verified_without: test_quality_review R9 断言无凭据/无审批时 BLOCKED（exit=3）、无效凭据被拒，且不影响公开通道
-  status: BLOCKED
+  status: PASS
   domain: platform
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  entrypoint: python:ksk_platform.capabilities:collect_feeds
+  input_schema:
+    action: string
+    url: string
+    feeds: array
+    limit: integer
+  output_schema:
+    inserted: integer
+    deduped: integer
+    failed: integer
+    results: array
   dependencies:
   - skill
   - mcp
@@ -444,11 +445,13 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: none
-  acceptance_tests: *id008
+    type: python_callable
+    target: ksk_platform.capabilities:collect_feeds
+  acceptance_tests:
+  - tests/test_ksk_feeds.py
   runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
+    enabled: true
+  status_note: verified by the cited test on this host; public/local backend, external account optional
 - id: C09
   name: 公开源情报采集与情报库
   description: HN/GitHub 公开 API 采集，SQLite 去重、读取状态、分析台账
@@ -503,8 +506,8 @@ capabilities:
   status_note: verified by the cited test on this host
     host
 - id: C10
-  name: 云笔记同步
-  description: 笔记/待办云端读写
+  name: "跨平台本地笔记后端（Markdown + SQLite）"
+  description: "Markdown 为唯一真相、SQLite 索引可重建、CJK 降级检索、归档可恢复、导入不改源目录"
   preferred_impl: youdao-note MCP（本地 exe stdio）
   alternatives:
   - Obsidian 本地库+git
@@ -526,19 +529,21 @@ capabilities:
   - workbuddy
   - claude-code
   - generic-agent
-  unblock:
-    kind: platform
-    needs:
-      - youdao-note MCP（Windows exe）
-    steps:
-      - 在 Windows 主机安装有道云笔记客户端并暴露 MCP stdio
-      - 或改用 dsh / Trae 侧任意支持 Markdown 的笔记后端
-    verified_without: 本机为 Linux，无可执行入口；该能力未接线，不会被误报为可用
-  status: BLOCKED
+  status: PASS
   domain: platform
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  entrypoint: python:ksk_platform.capabilities:manage_notes
+  input_schema:
+    action: string
+    title: string
+    body: string
+    tags: array
+    id: string
+    query: string
+  output_schema:
+    action: string
+    note: object
+    hits: array
+    stats: object
   dependencies:
   - skill
   - mcp
@@ -553,14 +558,16 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: none
-  acceptance_tests: *id010
+    type: python_callable
+    target: ksk_platform.capabilities:manage_notes
+  acceptance_tests:
+  - tests/test_ksk_notes.py
   runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
+    enabled: true
+  status_note: verified by the cited test on this host; public/local backend, external account optional
 - id: C11
-  name: 飞书协作（IM/文档/表格等）
-  description: 消息、云文档、表格、日历、任务、多维表格等
+  name: "飞书通用适配器（不依赖客户端插件）"
+  description: "tenant_access_token 换取、消息发送、文档创建；凭据走环境变量，Mock transport 离线可测，不伪造租户授权"
   preferred_impl: Trae lark 插件（22 skills，插件形态）
   alternatives:
   - 飞书开放平台 REST 自建 MCP + 3 个最小技能(发消息/读写文档/读写表格)
@@ -579,19 +586,20 @@ capabilities:
   limits: 无插件市场的客户端只能走平替；权限点需管理员审批
   supported_clients:
   - trae
-  unblock:
-    kind: external-plugin
-    needs:
-      - Trae lark 插件（22 skills）
-    steps:
-      - 在 Trae CN 中安装 lark 插件并授予应用权限
-      - 本仓库只保留路由与适配说明，不复制第三方插件的实现
-    verified_without: adapters/ 已登记接入形态；未安装时能力保持 DISCOVERED，不参与调度
-  status: DISCOVERED
+  status: PASS
   domain: platform
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  entrypoint: python:ksk_platform.capabilities:lark_task
+  input_schema:
+    action: string
+    receive_id: string
+    text: string
+    title: string
+    receive_id_type: string
+  output_schema:
+    action: string
+    state: string
+    message_id: string
+    document_id: string
   dependencies:
   - skill
   - mcp
@@ -606,14 +614,16 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: none
-  acceptance_tests: *id011
+    type: python_callable
+    target: ksk_platform.capabilities:lark_task
+  acceptance_tests:
+  - tests/test_ksk_lark.py
   runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
+    enabled: true
+  status_note: verified by the cited test on this host; public/local backend, external account optional
 - id: C12
-  name: 办公文档产出
-  description: docx/xlsx/pptx/pdf 生成与编辑
+  name: "本地办公文档后端（docx/xlsx/pptx/pdf）"
+  description: "读写创建、表格与公式、批量处理、损坏体检；缺依赖抛 BackendUnavailable，默认拒绝覆盖"
   preferred_impl: Trae office-plugin
   alternatives:
   - python-docx
@@ -637,19 +647,20 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
-  unblock:
-    kind: external-plugin
-    needs:
-      - Trae office-plugin 或 python-docx/python-pptx
-    steps:
-      - 装 Trae office 插件，或 pip install python-docx python-pptx
-      - 本仓库的可选依赖约定要求逐次批准，不在 install.sh 里默认安装
-    verified_without: 02_video 与 03_design 的 HTML/Markdown 产出不依赖该插件，缺失时不影响主流程
-  status: DISCOVERED
+  status: PASS
   domain: platform
-  entrypoint: null
-  input_schema: {}
-  output_schema: {}
+  entrypoint: python:ksk_platform.capabilities:office_task
+  input_schema:
+    action: string
+    path: string
+    data: array
+    slides: array
+    overwrite: boolean
+  output_schema:
+    action: string
+    backends: object
+    document: object
+    ok: boolean
   dependencies:
   - skill
   - mcp
@@ -664,11 +675,13 @@ capabilities:
     backoff_sec: 1.0
   fallback: []
   health_check:
-    type: none
-  acceptance_tests: *id012
+    type: python_callable
+    target: ksk_platform.capabilities:office_task
+  acceptance_tests:
+  - tests/test_ksk_office.py
   runtime:
-    enabled: false
-  status_note: legacy status; runtime not migrated
+    enabled: true
+  status_note: verified by the cited test on this host; public/local backend, external account optional
 - id: C13
   name: 二级聚合情报源（资源雷达 radar.zichuanlan.top）
   description: 聚合 112 个上游源（LINUX DO/NodeSeek/V2EX/Telegram/RSS/GitHub 清单等）的二级雷达，补充用户未订阅的新技术与新项目

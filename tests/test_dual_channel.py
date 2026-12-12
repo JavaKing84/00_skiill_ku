@@ -46,7 +46,7 @@ def note(msg: str) -> None:
     print("NOTE " + msg)
 
 
-def run(args: list[str], env: dict | None = None, timeout: int = 1200) -> subprocess.CompletedProcess:
+def run(args: list[str], env: dict | None = None, timeout: int = 600) -> subprocess.CompletedProcess:
     e = dict(os.environ)
     e.pop("FOLO_SESSION_TOKEN", None)
     e.pop("REDDIT_CLIENT_ID", None)
@@ -230,7 +230,7 @@ def main() -> int:
     # 只跑快速代表套件；test_scenarios / test_zcl_integration 由 run_all.py 单独跑，避免嵌套拖长。
     for t in ("test_skillkit_contract", "test_techradar", "test_registry", "test_video_pipeline",
               "test_lifecycle", "test_triggers"):
-        pt = run([str(ROOT / "tests" / f"{t}.py")], timeout=1800)
+        pt = run([str(ROOT / "tests" / f"{t}.py")], timeout=420)
         check(pt.returncode == 0, f"D2 回归测试 {t} 通过（exit={pt.returncode}）")
 
     after = entries_count(str(REAL_DB))

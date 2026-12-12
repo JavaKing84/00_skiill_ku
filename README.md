@@ -18,6 +18,11 @@
 | 一句话生成视频工作流 | `ksk_video_produce` / `scripts/ksk video produce` | 已实测 3 类素材 |
 | 素材理解（镜头/音频/质量/缓存） | `video.material_ingest` | 已实测 |
 | 素材检索（Openverse/Wikimedia/本地） | `video.material_search` | 已实测：免密钥，许可证逐条归一，UNKNOWN 不进成片 |
+| 公开订阅（RSS/Atom/RDF） | `collect_feeds` / `feeds.collect` | 已实测：免凭据零依赖解析，ETag 增量，44 项断言 |
+| 本地笔记（Markdown+SQLite） | `manage_notes` | 已实测：CJK 降级检索、归档可恢复、索引损坏自愈，48 项断言 |
+| 本地文档处理（docx/xlsx/pptx/pdf） | `office_task` | 已实测：读写/公式/批量/体检，30 项断言 |
+| 飞书通用适配器 | `lark_task` | 已实测（Mock transport 离线）：换 token/发消息/建文档，30 项断言 |
+| 真实浏览器渲染 | `browser_task` | 已实测：Chromium 启动/定位/截图/无进程残留，12 项断言 |
 | Story Brief（故事先行） | `video.story_brief` | 已实测 |
 | 可解释选镜（评分+理由+证据） | `video.shot_select` | 已实测 |
 | Storyboard / EDL | `video.storyboard` | 已实测 |
@@ -89,7 +94,14 @@ ffmpeg 放 PATH 或设 `KSK_FFMPEG` / `KSK_FFPROBE`。通用执行器不硬编�
 
 ---
 
-## 3. 架构
+## 3. 本地后端与可选适配器
+
+六项历史阻断（C01 / C07 / C08 / C10 / C11 / C12）已全部换成本机可独立运行的实现：
+公开订阅后端（RSS/Atom/RDF）、本地笔记后端（Markdown+SQLite）、本地文档后端
+（docx/xlsx/pptx/pdf）、飞书通用适配器、Playwright 浏览器。边界、开关与降级方式见
+[`docs/LOCAL_BACKENDS.md`](./docs/LOCAL_BACKENDS.md)。
+
+## 4. 架构
 
 ```text
 Trae / CLI / MCP 客户端
@@ -118,7 +130,7 @@ Plugin SDK · Model Router · Video Director · Licensing · Web Dashboard
 
 ---
 
-## 4. 视频导演
+## 5. 视频导演
 
 ```text
 素材理解 + 授权台账 → Story Brief → Music（BPM/节拍）→ 可解释选镜
@@ -182,7 +194,7 @@ ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK
 
 ---
 
-## 5. 目录
+## 6. 目录
 
 | 目录 | 内容 |
 |---|---|
@@ -206,7 +218,7 @@ ksk serve --port 8787                    # Agent 控制台（管理接口需 KSK
 
 ---
 
-## 6. 测试与证据
+## 7. 测试与证据
 
 ```bash
 # 全量（旧套件 + 平台/四 Agent/视频）
@@ -254,7 +266,7 @@ sidecar 只标注 `license_status=owned` 与测试标签，不作为视觉分析
 
 ---
 
-## 7. 安全边界
+## 8. 安全边界
 
 - 第三方安装默认 dry-run；需 `--approve`，声明权限的还需 `--allow-permissions`。
 - 系统工具不自动 sudo；不修改活动 Trae 配置，除非显式 `--apply`（有备份）。
@@ -264,12 +276,14 @@ sidecar 只标注 `license_status=owned` 与测试标签，不作为视觉分析
 
 ---
 
-## 8. 文档
+## 9. 文档
 
 - [AGENTS.md](./AGENTS.md) — 模型/Agent 入口与运行时协议
 - [INSTALLATION_GUIDE.md](./INSTALLATION_GUIDE.md) — 新机器安装与 Trae 接入
 - [VERIFICATION_RULES.md](./VERIFICATION_RULES.md) — 验收语义与证据规则
-- [CHANGELOG.md](./CHANGELOG.md) — 2.0 变更
+- [docs/LOCAL_BACKENDS.md](./docs/LOCAL_BACKENDS.md) — 本地后端与可选适配器（订阅/笔记/文档/飞书/浏览器）
+- [adapters/dsh/README.md](./adapters/dsh/README.md) — dsh（DeepSeek Harness）接入
+- [CHANGELOG.md](./CHANGELOG.md) — 变更记录（最新 2.9）
 - [_reports/archive/PLUGIN_PLATFORM_AUDIT.md](./_reports/archive/PLUGIN_PLATFORM_AUDIT.md) — 升级前审计
 - [_reports/archive/PLUGIN_RESEARCH.md](./_reports/archive/PLUGIN_RESEARCH.md) — 外部插件与 DSH 核查
 - [_reports/archive/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md](./_reports/archive/PLUGIN_PLATFORM_2.0_FINAL_REPORT.md) — 最终交付报告

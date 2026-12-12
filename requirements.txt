@@ -9,10 +9,12 @@ imageio-ffmpeg==0.6.0
 av==19.0.2
 requests==2.34.2
 
-# Optional integrations are intentionally not installed without explicit approval:
+# 可选依赖（缺失时对应能力明确报错，不会静默降级）：
+#   .venv/bin/pip install playwright && .venv/bin/playwright install chromium
+#     → C01 真实浏览器渲染；缺 Chromium 时 browser_task(status) 返回 unblock 步骤
+#   .venv/bin/pip install python-docx openpyxl python-pptx pypdf
+#     → C12 本地文档处理；缺库时抛 BackendUnavailable 并给出安装命令
 # - yt-dlp            : lawful material download, network permission
 # - faster-whisper    : local ASR with word timestamps
 # - mcp               : official MCP SDK; the server here implements the protocol directly
-# - playwright        : browser automation / crawler
 # - trafilatura       : article extraction
-# - python-pptx       : design/deck export

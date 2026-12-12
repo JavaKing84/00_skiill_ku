@@ -98,7 +98,7 @@ def child_env() -> dict[str, str]:
     return env
 
 
-def run_one(name: str, log_dir: Path, env: dict[str, str], timeout: int = 1800) -> dict:
+def run_one(name: str, log_dir: Path, env: dict[str, str], timeout: int = 900) -> dict:
     path = TESTS / name
     t0 = time.time()
     proc = subprocess.run([sys.executable, str(path)], capture_output=True, text=True,
@@ -121,9 +121,20 @@ def run_one(name: str, log_dir: Path, env: dict[str, str], timeout: int = 1800) 
     }
 
 
+# 已知的长测试：全流程视频渲染 / 多次 DAG 回放，单独给预算
+LONG_RUNNING = {
+    "test_ksk_license_degrade.py": 1500,
+    "test_ksk_video_e2e.py": 900,
+    "test_ksk_video_60s.py": 1200,
+    "test_ksk_mcp_video.py": 600,
+}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="逗号分隔的测试文件名")
+    ap.add_argument("--timeout", type=int, default=900,
+                    help="单个测试的墙钟上限（秒），默认 900；卡死时按 FAIL 记账而不是拖住整轮")
     args = ap.parse_args()
     suites = [s.strip() for s in args.only.split(",") if s.strip()] or SUITES
 
@@ -136,11 +147,14 @@ def main() -> int:
     results = []
     for name in suites:
         print(f"\n===== {name} =====", flush=True)
+        # 少数套件本身要十几分钟（全流程视频渲染），给它们单独的墙钟预算；
+        # 其余用统一默认值，卡死就按 FAIL 记账而不是拖住整轮。
+        budget = LONG_RUNNING.get(name, args.timeout)
         try:
-            r = run_one(name, log_dir, env)
+            r = run_one(name, log_dir, env, timeout=budget)
         except subprocess.TimeoutExpired:
-            r = {"suite": name, "status": "FAIL", "exit": "TIMEOUT", "seconds": 1800,
-                 "tail": ["TIMEOUT > 1800s"]}
+            r = {"suite": name, "status": "FAIL", "exit": "TIMEOUT", "seconds": budget,
+                 "tail": [f"TIMEOUT > {budget}s"]}
         results.append(r)
         print(f"{r['status']} {name} exit={r['exit']} {r['seconds']}s", flush=True)
         for line in r["tail"]:

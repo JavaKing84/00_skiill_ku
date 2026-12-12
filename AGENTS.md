@@ -34,6 +34,19 @@ MCP 工具：
 
 ---
 
+## 1.5 本地后端（2.9 起，不依赖外部账号/客户端插件）
+
+| 需求 | 入口 | 凭据 |
+|---|---|---|
+| 抓公开订阅（RSS/Atom/RDF） | `collect_feeds` / `04_techradar/scripts/collect_feeds.py` | 不需要 |
+| 记笔记 / 检索 / 备份 | `manage_notes`（`ksk_platform.notes`） | 不需要 |
+| 读写 docx/xlsx/pptx/pdf | `office_task`（`ksk_platform.office`） | 不需要 |
+| 飞书发消息 / 建文档 | `lark_task`（`ksk_platform.lark`） | `LARK_APP_ID`/`LARK_APP_SECRET`（可选） |
+| 真实浏览器渲染 | `browser_task`（playwright + chromium） | 不需要 |
+
+三个硬规则仍然适用：**先调用运行时**、**没有产物不算完成**、**状态只认实测**。
+细节与降级方式见 `docs/LOCAL_BACKENDS.md`。
+
 ## 2. 路由表（2.5 版）
 
 | 请求特征 | 域 | 首选动作 |

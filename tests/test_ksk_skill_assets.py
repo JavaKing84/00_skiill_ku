@@ -110,9 +110,17 @@ def main() -> int:
           "no boss/jobsearch domain remains in the default registry")
     check(any(c.domain == "techradar" for c in registry.all()),
           "techradar capability entries are still declared (status honest)")
-    check(not any(c.domain == "techradar" and c.status == "PASS" and not c.executable
+    # 允许"脚本/技能形态"的 PASS：它们不注册成可调度 runtime，但必须有 verification.test
+    # 指向真实存在的测试（与 CAPABILITY_LEDGER 的 VERIFIED_OFFLINE 同一口径）。
+    def _verified_offline(cap) -> bool:
+        ver = (cap.raw or {}).get("verification") or {}
+        test = str(ver.get("test") or "")
+        return bool(test) and (ROOT / test).is_file()
+
+    check(not any(c.domain == "techradar" and c.status == "PASS"
+                  and not c.executable and not _verified_offline(c)
                   for c in registry.all()),
-          "no techradar entry claims PASS without runtime")
+          "no techradar entry claims PASS without runtime or verification.test")
     validation = registry.validate()
     check(validation["ok"], f"registry validates ({validation['errors'][:2]})")
 

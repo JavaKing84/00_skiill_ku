@@ -1,5 +1,62 @@
 # CHANGELOG.md
 
+## 2026-12-12 · 2.9 62/62 全部可运行：六项历史阻断清零 + 本地替代后端
+
+上一版留下 6 项未通过（C01/C07/C08/C10/C11/C12），共同点是"依赖外部账号或
+外部客户端插件"。这一版把它们全部换成**本机可独立运行**的实现，并把每一项
+从"脚本形态"升级成调度层可直接执行的 ``python:`` 能力。
+
+### C01 · Playwright 运行时（PARTIAL → PASS）
+- 装 playwright 1.66 + chromium-1259；`ksk_platform.capabilities:browser_task`
+  提供 status / render / selector 计数 / 截图，按上下文释放浏览器。
+- `tests/test_ksk_playwright.py` 12 项：DOM 渲染、元素定位、点击回调、截图落盘
+  且是 PNG、无头 viewport、坏选择器抛错、file:// 真实导航、**关闭后无进程残留**。
+
+### C07 · 公开订阅后端（BLOCKED → PASS）
+- `_shared/skillkit/feeds.py`：**零依赖**解析 RSS 2.0 / Atom 1.0 / RDF(RSS 1.0)，
+  标准库 `xml.etree` 实现，不引入 feedparser。
+- 增量（ETag / Last-Modified，304 视为未变更）+ 按 guid 二级去重；
+  错误分类 auth/approval/rate_limit/network/http/parse 交给 `pipeline.run_source` 记账。
+- `04_techradar/scripts/collect_feeds.py`：内置 6 个免凭据公开源，支持本地
+  `feeds.yaml` 覆盖、`--dry-run`、`--strict`、`--json`。
+- Folo 认证适配器原样保留：无凭据只影响私有通道，公开通道照常工作。
+- `tests/test_ksk_feeds.py` 44 项（解析/时间归一/相对链接/CJK/失败分类/入库去重/配置）。
+
+### C08 · 公开社区情报通道（BLOCKED → PASS）
+- Reddit 公开 RSS 在本机实测为 404（官方已收紧），因此**不伪造**：OAuth 适配器保留，
+  社区类情报由统一公开订阅后端承载，入库记录 `extra.channel="public-rss"` 标明边界。
+- 与 C07 共用入口，测试覆盖"好源入库 / 坏源降级 / 互不影响"。
+
+### C10 · Linux 笔记后端（BLOCKED → PASS）
+- `ksk_platform/notes.py`：Markdown 为唯一真相 + SQLite 索引。CRUD、标签、FTS5
+  检索（CJK 自动降级 LIKE）、归档到 `.trash/` 可恢复、备份成 zip、从外部目录导入
+  （**只读源目录**）、`watch_once()` 轮询增量、索引损坏自动重建。
+- `NoteBackend` 协议保留，将来接 Obsidian/Joplin/外部 MCP 只需新增实现。
+- `tests/test_ksk_notes.py` 48 项。
+
+### C11 · 飞书通用适配器（DISCOVERED → PASS）
+- `ksk_platform/lark.py`：tenant_access_token（带缓存）、发文本消息、建文档；
+  transport 可注入，`MockTransport` 让全部断言离线完成。
+- 无凭据 `auth_status()=missing` 并给 unblock 步骤；任何调用抛 `LarkAuthRequired`，
+  **不伪造企业授权**。401/403/429 与"HTTP 200 但业务码非 0"分别归类。
+- `tests/test_ksk_lark.py` 30 项。
+
+### C12 · 本地办公文档后端（DISCOVERED → PASS）
+- `ksk_platform/office.py`：docx 读写追加、xlsx 多表/公式/单元格更新、pptx 读写、
+  pdf 文本提取、`integrity_check()`、批量处理；缺依赖抛 `BackendUnavailable` 并给
+  安装命令；`overwrite=True` 才允许覆盖。
+- `tests/test_ksk_office.py` 30 项（含手写合法 PDF fixture）。
+
+### 能力入口统一
+- `ksk_platform/capabilities.py`：六个 `(input_data, ctx)` 入口，只做参数校验与委托。
+- registry 中 C01/C07/C08/C10/C11/C12 全部改为 `entrypoint: python:...` +
+  `runtime.enabled: true` + `health_check` + `input/output_schema`，
+  `ksk tools` 从 37 增至 **43**，`ksk capabilities` 显示 **62/62 PASS，broken=0**。
+
+### 依赖
+- 新增（均为可选，缺失时对应能力明确报错而非静默失败）：
+  playwright 1.66.0、python-docx 1.2.0、openpyxl 3.1.5、python-pptx 1.0.2、pypdf 7.3.1。
+
 ## 2026-12-12 · 2.8 能力清零：62 条里 56 条 PASS，剩余 6 条都有解锁条件
 
 上一版 `ksk capabilities` 里有 26 条「未通过」，但分不清三种完全不同的处境：

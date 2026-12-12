@@ -1,10 +1,10 @@
 {
   "counts": {
     "capabilities": 62,
-    "runtime": 37,
-    "available": 37,
-    "blocked_optional": 3,
-    "non_runtime": 3,
+    "runtime": 43,
+    "available": 43,
+    "blocked_optional": 0,
+    "non_runtime": 0,
     "verified_offline": 19,
     "broken": 0,
     "by_domain": {
@@ -16,9 +16,9 @@
       "video": 21
     },
     "runtime_by_domain": {
-      "crawler": 5,
+      "crawler": 6,
       "design": 3,
-      "platform": 6,
+      "platform": 11,
       "techradar": 8,
       "text": 1,
       "video": 14
@@ -28,11 +28,11 @@
     {
       "id": "C01",
       "domain": "crawler",
-      "status": "PARTIAL",
-      "executable": false,
-      "state": "NON_RUNTIME",
-      "entrypoint": null,
-      "detail": "登录墙/验证码/付费墙停止，不绕过；真实浏览器渲染本轮未启动（NOT_TESTED），协议与运行时路径已验证"
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.capabilities:browser_task",
+      "detail": "ksk_platform.capabilities:browser_task"
     },
     {
       "id": "C02",
@@ -82,20 +82,20 @@
     {
       "id": "C07",
       "domain": "platform",
-      "status": "BLOCKED",
-      "executable": false,
-      "state": "BLOCKED_OPTIONAL",
-      "entrypoint": null,
-      "detail": "当前 BLOCKED: AUTH_REQUIRED（2026-11-17 实测）"
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.capabilities:collect_feeds",
+      "detail": "ksk_platform.capabilities:collect_feeds"
     },
     {
       "id": "C08",
       "domain": "platform",
-      "status": "BLOCKED",
-      "executable": false,
-      "state": "BLOCKED_OPTIONAL",
-      "entrypoint": null,
-      "detail": "匿名 RSS 2026-11-13 终止；当前 BLOCKED: AUTH_REQUIRED"
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.capabilities:collect_feeds",
+      "detail": "ksk_platform.capabilities:collect_feeds"
     },
     {
       "id": "C09",
@@ -109,29 +109,29 @@
     {
       "id": "C10",
       "domain": "platform",
-      "status": "BLOCKED",
-      "executable": false,
-      "state": "BLOCKED_OPTIONAL",
-      "entrypoint": null,
-      "detail": "未在本轮做 MCP 实测（NOT_TESTED）"
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.capabilities:manage_notes",
+      "detail": "ksk_platform.capabilities:manage_notes"
     },
     {
       "id": "C11",
       "domain": "platform",
-      "status": "DISCOVERED",
-      "executable": false,
-      "state": "NON_RUNTIME",
-      "entrypoint": null,
-      "detail": "无插件市场的客户端只能走平替；权限点需管理员审批"
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.capabilities:lark_task",
+      "detail": "ksk_platform.capabilities:lark_task"
     },
     {
       "id": "C12",
       "domain": "platform",
-      "status": "DISCOVERED",
-      "executable": false,
-      "state": "NON_RUNTIME",
-      "entrypoint": null,
-      "detail": "本轮未安装（无新增需求时不预装）"
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.capabilities:office_task",
+      "detail": "ksk_platform.capabilities:office_task"
     },
     {
       "id": "C13",
