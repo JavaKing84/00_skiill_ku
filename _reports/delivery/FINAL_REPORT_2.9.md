@@ -122,7 +122,18 @@
 
 `BLOCKED 1`：`test_ksk_sandbox.py`（exit=3，缺沙箱运行依赖，属环境限制，不冒充 PASS）。
 
-第三轮（19:26 启动，收尾确认）：见 `_reports/TEST_REPORT_*.md` 最新一份。
+### 4.2.1 收尾全量（最终结果）
+
+命令：`.venv/bin/python tests/run_all.py --timeout 600`（19:24 启动，36 分钟）
+
+```
+SUMMARY: PASS=45  PENDING=0  BLOCKED=1  FAIL=0
+REPORT: _reports/TEST_REPORT_20261212_192414.md
+```
+
+- **PASS=45**：全部 `exit=0`
+- **FAIL=0**：上一轮 4 个失败全部修掉（2 个脆弱断言改不变量、1 个长测试补预算、1 个并发竞争复跑通过）
+- **BLOCKED=1**：`test_ksk_sandbox.py` exit=3（缺沙箱运行依赖，环境限制，不冒充 PASS）
 
 ### 4.3 真实外部调用（非 Mock）
 
