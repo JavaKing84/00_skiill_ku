@@ -1,9 +1,9 @@
 {
   "counts": {
     "capabilities": 62,
-    "runtime": 36,
-    "available": 36,
-    "blocked_optional": 3,
+    "runtime": 37,
+    "available": 37,
+    "blocked_optional": 2,
     "non_runtime": 23,
     "broken": 0,
     "by_domain": {
@@ -20,7 +20,7 @@
       "platform": 6,
       "techradar": 8,
       "text": 1,
-      "video": 13
+      "video": 14
     }
   },
   "capabilities": [
@@ -414,11 +414,11 @@
     {
       "id": "video.material_search",
       "domain": "video",
-      "status": "BLOCKED",
-      "executable": false,
-      "state": "BLOCKED_OPTIONAL",
-      "entrypoint": null,
-      "detail": "No search API/credentials configured on this host; local materials must be supplied."
+      "status": "PASS",
+      "executable": true,
+      "state": "AVAILABLE",
+      "entrypoint": "python:ksk_platform.video.sourcing:material_search",
+      "detail": "ksk_platform.video.sourcing:material_search"
     },
     {
       "id": "crawler.extract_article",

@@ -31,6 +31,15 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  unblock:
+    kind: dependency
+    needs:
+      - playwright
+    steps:
+      - python -m pip install playwright && playwright install chromium
+      - python -c "import playwright; print(playwright.__version__)"
+      - .venv/bin/python scripts/verify_capabilities.py --only C01 --write
+    verified_without: crawler.extract_any 的 SSR 分支与验证码 NEEDS_HUMAN 判定在无浏览器时已实测通过；SPA 分支明确报 NEEDS_BROWSER 而不是静默返回空正文
   status: PARTIAL
   domain: crawler
   entrypoint: null
@@ -173,6 +182,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_video.py
   status: NOT_TESTED
   domain: video
   entrypoint: null
@@ -222,6 +233,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_video.py
   status: NOT_TESTED
   domain: video
   entrypoint: null
@@ -271,6 +284,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_video.py
   status: PARTIAL
   domain: video
   entrypoint: null
@@ -319,6 +334,15 @@ capabilities:
   - workbuddy
   - claude-code
   - generic-agent
+  unblock:
+    kind: credential
+    needs:
+      - FOLO_SESSION_TOKEN
+    steps:
+      - 登录 https://app.folo.is → DevTools → Application → Cookie → 复制 __Secure-better-auth.session_token
+      - 写入仓库根 .env：FOLO_SESSION_TOKEN=...（.env 已被 .gitignore 排除）
+      - .venv/bin/python 04_techradar/scripts/collect_folo.py --limit 5
+    verified_without: test_quality_review R9 断言无效凭据被拒（exit=2）、无凭据时 BLOCKED 且不影响公开通道
   status: BLOCKED
   domain: platform
   entrypoint: null
@@ -368,6 +392,17 @@ capabilities:
   - workbuddy
   - claude-code
   - generic-agent
+  unblock:
+    kind: credential
+    needs:
+      - REDDIT_CLIENT_ID
+      - REDDIT_CLIENT_SECRET
+      - REDDIT_REFRESH_TOKEN
+    steps:
+      - 在 https://developers.reddit.com/app-registration 注册 script 应用
+      - 走 OAuth 拿 refresh_token（do not commit）
+      - 三个变量写进 .env 后跑 collect_reddit.py --subreddit LocalLLaMA --limit 5
+    verified_without: test_quality_review R9 断言无凭据/无审批时 BLOCKED（exit=3）、无效凭据被拒，且不影响公开通道
   status: BLOCKED
   domain: platform
   entrypoint: null
@@ -414,6 +449,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_quality_review.py
   status: NOT_TESTED
   domain: techradar
   entrypoint: null
@@ -463,6 +500,14 @@ capabilities:
   - workbuddy
   - claude-code
   - generic-agent
+  unblock:
+    kind: platform
+    needs:
+      - youdao-note MCP（Windows exe）
+    steps:
+      - 在 Windows 主机安装有道云笔记客户端并暴露 MCP stdio
+      - 或改用 dsh / Trae 侧任意支持 Markdown 的笔记后端
+    verified_without: 本机为 Linux，无可执行入口；该能力未接线，不会被误报为可用
   status: NOT_TESTED
   domain: platform
   entrypoint: null
@@ -508,6 +553,14 @@ capabilities:
   limits: 无插件市场的客户端只能走平替；权限点需管理员审批
   supported_clients:
   - trae
+  unblock:
+    kind: external-plugin
+    needs:
+      - Trae lark 插件（22 skills）
+    steps:
+      - 在 Trae CN 中安装 lark 插件并授予应用权限
+      - 本仓库只保留路由与适配说明，不复制第三方插件的实现
+    verified_without: adapters/ 已登记接入形态；未安装时能力保持 DISCOVERED，不参与调度
   status: DISCOVERED
   domain: platform
   entrypoint: null
@@ -558,6 +611,14 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  unblock:
+    kind: external-plugin
+    needs:
+      - Trae office-plugin 或 python-docx/python-pptx
+    steps:
+      - 装 Trae office 插件，或 pip install python-docx python-pptx
+      - 本仓库的可选依赖约定要求逐次批准，不在 install.sh 里默认安装
+    verified_without: 02_video 与 03_design 的 HTML/Markdown 产出不依赖该插件，缺失时不影响主流程
   status: DISCOVERED
   domain: platform
   entrypoint: null
@@ -914,6 +975,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_quality_review.py
   status: NOT_TESTED
   domain: techradar
   entrypoint: null
@@ -969,6 +1032,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_intel.py
   status: NOT_TESTED
   domain: techradar
   entrypoint: null
@@ -1025,6 +1090,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_video.py
   status: NOT_TESTED
   domain: video
   entrypoint: null
@@ -1077,6 +1144,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_intel.py
   status: NOT_TESTED
   domain: techradar
   entrypoint: null
@@ -1126,6 +1195,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_intel.py
   status: NOT_TESTED
   domain: platform
   entrypoint: null
@@ -1180,6 +1251,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_ksk_legacy_video.py
   status: NOT_TESTED
   domain: video
   entrypoint: null
@@ -1236,6 +1309,8 @@ capabilities:
   - loomi
   - claude-code
   - generic-agent
+  acceptance_tests:
+  - tests/test_remediation.py
   status: NOT_TESTED
   domain: platform
   entrypoint: null
@@ -2146,56 +2221,70 @@ capabilities:
     host: Ubuntu 24.04 / Python 3.12.3
   status_note: verified by the cited test on this host
 - id: video.material_search
-  name: 素材搜索（未配置）
+  name: 素材搜索（免密钥后端）
   domain: video
-  description: 素材搜索/下载后端；未配置时明确 BLOCKED，不伪造结果
-  entrypoint: null
+  description: 免密钥素材检索：Openverse（CC 授权聚合）/ Wikimedia Commons / 本地目录；许可证逐条归一，UNKNOWN 不进成片
+  entrypoint: python:ksk_platform.video.sourcing:material_search
   input_schema:
     query: string
+    limit: integer
+    source: string
+    local_dir: string
+    download: boolean
+    license: string
   output_schema:
     materials: array
+    licence_summary: object
+    publishable_count: integer
   dependencies:
   - platform.plugin_manager
-  required_plugins:
-  - yt-dlp
+  required_plugins: []
   required_models: []
   permissions:
   - network
-  timeout: 600
+  timeout: 120
   retry_policy:
     max_retries: 1
     backoff_sec: 1.0
-  fallback: []
+  fallback:
+  - local directory scan
   health_check:
-    type: none
-  acceptance_tests: []
-  status: BLOCKED
+    type: python_callable
+    target: ksk_platform.video.sourcing:material_search
+  acceptance_tests:
+  - tests/test_ksk_sourcing.py
+  status: PASS
   runtime:
     enabled: true
   tags:
   - video
   - sourcing
-  notes: No search API/credentials configured on this host; local materials must be
-    supplied.
-  preferred_impl: null
-  alternatives: []
+  notes: Openverse/Wikimedia 均无需 API key；许可证码按 LICENSE_MAP 显式映射（by-nc
+    不含 'non-commercial' 子串，靠自由文本匹配会误判），未知码一律 UNKNOWN。
+  preferred_impl: ksk_platform.video.sourcing:material_search
+  alternatives:
+  - source=local 扫描已有素材目录（无网络）
   depends_on:
   - platform.plugin_manager
-  install_steps: []
+  install_steps:
+  - 无需安装；requests 已在 requirements.txt
   config_requirements: []
-  verify_steps: []
-  limits: No search API/credentials configured on this host; local materials must
-    be supplied.
+  verify_steps:
+  - .venv/bin/python tests/test_ksk_sourcing.py
+  - scripts/ksk run "找 3 条 CC0 科技素材" --query technology --limit 3
+  limits: 只接免密钥源；Pexels/Pixabay/Unsplash 需 key，未接线。网络不可用时抛 SourcingUnavailable，
+    不返回空成功。
   supported_clients:
   - trae
   - cli
   - mcp
   verification:
-    test: ''
-    evidence: not runnable on this host
-    verified_at: '2026-12-10'
-  status_note: No search API/credentials configured on this host; local materials
-    must be supplied.
+    test: tests/test_ksk_sourcing.py
+    evidence: Openverse 真实返回 3 条 CC BY 素材，licence_summary={'AUTHORIZED':3}，
+      publishable_count=3；无结果/网络失败路径抛 SourcingUnavailable
+    verified_at: '2026-12-11'
+    host: Ubuntu 24.04 / Python 3.12.3
+  status_note: verified by the cited test on this host
 - id: crawler.extract_article
   name: 正文抽取（兼容接入）
   domain: crawler
